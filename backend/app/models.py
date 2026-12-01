@@ -71,3 +71,38 @@ class PolicyCategory(db.Model):
         String(30), ForeignKey("policies.policy_id", ondelete="CASCADE"), primary_key=True
     )
     category: Mapped[str] = mapped_column(String(50), primary_key=True, index=True)
+
+
+class User(db.Model):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    email: Mapped[str] = mapped_column(String(255), unique=True)
+    # werkzeug의 scrypt 해시는 160자가 넘는다
+    password_hash: Mapped[str] = mapped_column(String(255))
+    nickname: Mapped[str] = mapped_column(String(50), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+
+    # 아래 프로필 컬럼은 POST /api/recommend 요청 필드와 이름·단위·None의 의미를 그대로 맞춘다.
+    # 나이는 생일이 지나면 바뀌므로 저장하지 않고 birth_date로 그때그때 계산한다 (validators.calc_age)
+    birth_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    region_code: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    marital_status: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    job_status: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    education: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    # 단위는 만 원이다
+    annual_income: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    household_size: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    categories: Mapped[list] = mapped_column(JSON, default=list)
+    profile_updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
+
+# sync-policies --prune 으로 정책이 삭제되면 관심 목록에서도 함께 사라진다
+class UserFavorite(db.Model):
+    __tablename__ = "user_favorites"
+
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    policy_id: Mapped[str] = mapped_column(
+        String(30), ForeignKey("policies.policy_id", ondelete="CASCADE"), primary_key=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
