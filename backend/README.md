@@ -33,7 +33,17 @@ tests/
 
 ## API
 
-모든 에러는 `{ "error": "INVALID_REQUEST" | "NOT_FOUND" | "INTERNAL_ERROR", "message": "..." }` 형식으로 응답한다.
+모든 에러는 `{ "error": "<코드>", "message": "..." }` 형식으로 응답한다.
+
+| 코드 | 상태 | 언제 |
+|---|---|---|
+| `INVALID_REQUEST` | 400 | 필수값 누락, 형식·범위 오류 (415도 이 코드로 응답한다) |
+| `UNAUTHORIZED` | 401 | 토큰이 없거나, 만료됐거나, 비밀번호가 틀림 *(회원 API, 구현 전)* |
+| `NOT_FOUND` | 404 | 없는 정책 id 등 |
+| `METHOD_NOT_ALLOWED` | 405 | 허용되지 않은 메서드 |
+| `EMAIL_TAKEN` | 409 | 이미 가입된 이메일로 가입 시도 *(회원 API, 구현 전)* |
+| `INTERNAL_ERROR` | 500 | 처리되지 않은 서버 오류 |
+| `HTTP_ERROR` | 그 외 | 위에 없는 HTTP 오류 |
 
 | 메서드 | 경로 | 설명 |
 |---|---|---|
@@ -129,12 +139,9 @@ tests/
 Authorization: Bearer <token>
 ```
 
-로그아웃은 프론트에서 토큰을 지우면 끝이라 API가 없다. 에러 코드는 둘이 늘어난다.
-
-| 코드 | 상태 | 언제 |
-|---|---|---|
-| `UNAUTHORIZED` | 401 | 토큰이 없거나, 만료됐거나, 비밀번호가 틀림 |
-| `EMAIL_TAKEN` | 409 | 이미 가입된 이메일로 가입 시도 |
+로그아웃은 프론트에서 토큰을 지우면 끝이라 API가 없다.
+에러 코드 `UNAUTHORIZED`(401)와 `EMAIL_TAKEN`(409)이 늘어난다. 위 에러 표에 같이 적어 뒀다.
+토큰에 서명할 `JWT_SECRET`은 루트 `.env`에 넣는다 (`.env.example` 참고).
 
 ### POST /api/auth/signup
 
@@ -198,19 +205,25 @@ Authorization: Bearer <token>
 
 ### GET /api/me/favorites
 
-토큰이 필요하다.
+토큰이 필요하다. 쿼리는 `page`, `size`(최대 100)로 `GET /api/policies`와 같다.
 
 ```json
 {
   "total": 2,
+  "page": 1,
+  "size": 10,
   "results": [
     {
       "policy_id": "20261123005400214892",
       "name": "청년월세 한시 특별지원",
       "category": "주거",
+      "sub_category": "전월세 및 주거급여 지원",
       "summary": "...",
+      "support": "월 20만원 지원",
       "apply_status": "open",
       "apply_period": "2026-02-01 ~ 2026-12-31",
+      "apply_url": "https://...",
+      "ref_url": "https://...",
       "days_left": 12,
       "favorited_at": "2026-12-01T18:00:00"
     }
@@ -218,8 +231,10 @@ Authorization: Bearer <token>
 }
 ```
 
-- 정책 쪽 필드는 `GET /api/policies` 목록과 같은 형식이라 **목록 카드 컴포넌트를 그대로 재사용할 수 있다.**
-- `days_left`는 신청 종료일까지 남은 일수다. 상시 모집이거나 종료일이 없으면 `null`이다. **마감 임박 표시는 이 값으로 그린다.**
+- 정책 쪽 10개 필드는 `GET /api/policies` 목록과 **완전히 같다.** 거기에 `days_left`와 `favorited_at`만 더 붙는다. 목록 카드 컴포넌트를 그대로 재사용할 수 있다.
+- `days_left`는 신청 종료일까지 남은 일수다. **마감 임박 표시는 이 값으로 그린다.**
+  - 상시 모집이거나 종료일이 없으면 `null`
+  - 이미 마감됐으면 음수다. 사흘 전에 끝났으면 `-3`
 - 마감이 지난 정책도 목록에서 빼지 않는다. 저장해 둔 게 조용히 사라지면 혼란스럽기 때문이고, 이때 `apply_status`가 `closed`로 온다.
 
 ### PUT·DELETE /api/me/favorites/\<policy_id\>
