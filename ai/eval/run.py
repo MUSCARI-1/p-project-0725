@@ -61,7 +61,7 @@ def run_understand() -> list[dict]:  # 조건 뽑기(understood) 시험을 돌�
         checks = {}  # 칸별 정답 여부
         for field, want in expected.items():  # 정답에 적힌 칸마다
             value = got.get(field)  # AI가 뽑은 값
-            checks[field] = want in (value or []) if field == "categories" else value == want  # 분야는 목록에 들어 있으면 정답, 나머지는 값이 같아야 정답
+            checks[field] = want in (value or []) if field == "categories" else (value in want if isinstance(want, tuple) else value == want)  # 분야는 목록에 들어 있으면 정답, 정답이 여러 개(괄호)면 그중 하나면 정답, 나머지는 값이 같아야 정답
         rows.append({"id": cid, "message": message, "why": why, "expected": expected, "got": got,  # 번호, 문장, 설명, 정답, AI 결과
                      "checks": checks, "ok": all(checks.values())})  # 칸별 결과, 전부 맞았는지
         print(f"  {cid} {'✅' if all(checks.values()) else '❌'} {message} → {got.get('summary', '')} / 키워드 {got.get('keywords', [])}")  # 진행 상황 출력
