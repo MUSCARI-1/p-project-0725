@@ -44,6 +44,11 @@ tests/
 | GET | `/api/policies` | 정책 목록과 검색 |
 | GET | `/api/policies/<policy_id>` | 정책 상세 가이드 (기능 2) |
 | POST | `/api/chat` | 정책 상담 챗봇 (기능 3) |
+| POST | `/api/auth/signup` | 회원가입 *(설계안, 구현 전)* |
+| POST | `/api/auth/login` | 로그인 *(설계안, 구현 전)* |
+| GET·PATCH | `/api/me` | 내 정보·프로필 조회/수정 *(설계안, 구현 전)* |
+| GET | `/api/me/favorites` | 관심 정책 목록 *(설계안, 구현 전)* |
+| PUT·DELETE | `/api/me/favorites/<policy_id>` | 관심 정책 추가/해제 *(설계안, 구현 전)* |
 
 ### POST /api/recommend
 
@@ -103,6 +108,140 @@ tests/
 ```
 
 응답은 `{ "answer": "...", "sources": [{ "policy_id": "...", "text": "참고한 원문", "name": "정책 이름", "url": "공고 링크" }] }` 형식이다. `url`이 없으면 빈 문자열이다. `policy_id`는 선택이고, `history`는 최대 20개까지 받는다.
+
+## 회원 API (설계안, 아직 구현 전)
+
+제안서 기능 4번(관심 정책 저장, 마감일 알림)은 "누구의" 관심인지 알아야 만들 수 있어서 로그인을 넣는다.
+**아직 구현되지 않았다. 프론트에서 호출하면 404가 난다.** 형식에 의견이 있으면 PR 코멘트로 남겨 주면 반영한다.
+
+### 전제
+
+- **추천·상세·챗봇은 로그인 없이 지금 그대로 쓴다.** 기존 요청·응답 형식은 하나도 바뀌지 않는다. 로그인은 "하면 편해지는" 것이지 "해야 쓸 수 있는" 것이 아니다.
+- 로그인해서 좋아지는 건 세 가지다. ① 프로필을 저장해 두고 매번 8개 입력하는 걸 생략 ② 관심 정책 저장 ③ 관심 정책의 마감 임박 표시
+- 소셜 로그인은 넣지 않는다. 리디렉트 주소가 배포 도메인에 묶여서 4주 일정에 위험하다. 이메일·비밀번호만 받는다.
+
+### 인증 방식
+
+가입·로그인에 성공하면 **JWT 토큰**을 돌려준다. 유효기간은 7일이다.
+프론트는 토큰을 `localStorage`에 두고, 로그인이 필요한 요청에 헤더를 붙인다.
+
+```
+Authorization: Bearer <token>
+```
+
+로그아웃은 프론트에서 토큰을 지우면 끝이라 API가 없다. 에러 코드는 둘이 늘어난다.
+
+| 코드 | 상태 | 언제 |
+|---|---|---|
+| `UNAUTHORIZED` | 401 | 토큰이 없거나, 만료됐거나, 비밀번호가 틀림 |
+| `EMAIL_TAKEN` | 409 | 이미 가입된 이메일로 가입 시도 |
+
+### POST /api/auth/signup
+
+```json
+{ "email": "user@example.com", "password": "8자 이상", "nickname": "진서" }
+```
+
+응답은 로그인과 같다. 가입하면 바로 로그인된 상태가 되므로 프론트가 로그인 화면으로 다시 보내지 않아도 된다.
+
+### POST /api/auth/login
+
+```json
+{ "email": "user@example.com", "password": "..." }
+```
+
+```json
+{
+  "token": "eyJhbGciOi...",
+  "user": { "id": 1, "email": "user@example.com", "nickname": "진서" }
+}
+```
+
+이메일이 없거나 비밀번호가 틀리면 `UNAUTHORIZED`다. 둘을 구분해서 알려주지 않는다(가입 여부가 새어 나가지 않게).
+
+### GET /api/me
+
+토큰이 필요하다.
+
+```json
+{
+  "id": 1,
+  "email": "user@example.com",
+  "nickname": "진서",
+  "profile": {
+    "birth_date": "1999-05-12",
+    "region_code": "11380",
+    "region_name": "서울특별시 은평구",
+    "marital_status": "single",
+    "job_status": "unemployed",
+    "education": "university_enrolled",
+    "annual_income": null,
+    "household_size": null,
+    "categories": ["주거"]
+  }
+}
+```
+
+- **`profile`은 `POST /api/recommend` 요청 바디와 같은 모양이다.** 그대로 펼친 뒤 `message`, `page`, `size`만 붙이면 추천 요청이 된다.
+- 프로필을 한 번도 안 채웠으면 값이 모두 `null`이다(`categories`는 `[]`). `birth_date`가 `null`이면 아직 안 채운 것으로 보면 된다.
+- `region_name`은 DB에 저장하지 않고 `region_code`로 서버가 채워서 준다.
+
+### PATCH /api/me
+
+바꿀 항목만 보낸다. 토큰이 필요하다.
+
+```json
+{ "region_code": "11290", "annual_income": 2400 }
+```
+
+값 검증 규칙은 추천 요청과 같다(정해진 enum 값만, `region_code`는 `GET /api/regions` 목록에 있는 것만). 응답은 `GET /api/me`와 같다.
+
+### GET /api/me/favorites
+
+토큰이 필요하다.
+
+```json
+{
+  "total": 2,
+  "results": [
+    {
+      "policy_id": "20261123005400214892",
+      "name": "청년월세 한시 특별지원",
+      "category": "주거",
+      "summary": "...",
+      "apply_status": "open",
+      "apply_period": "2026-02-01 ~ 2026-12-31",
+      "days_left": 12,
+      "favorited_at": "2026-12-01T18:00:00"
+    }
+  ]
+}
+```
+
+- 정책 쪽 필드는 `GET /api/policies` 목록과 같은 형식이라 **목록 카드 컴포넌트를 그대로 재사용할 수 있다.**
+- `days_left`는 신청 종료일까지 남은 일수다. 상시 모집이거나 종료일이 없으면 `null`이다. **마감 임박 표시는 이 값으로 그린다.**
+- 마감이 지난 정책도 목록에서 빼지 않는다. 저장해 둔 게 조용히 사라지면 혼란스럽기 때문이고, 이때 `apply_status`가 `closed`로 온다.
+
+### PUT·DELETE /api/me/favorites/\<policy_id\>
+
+토큰이 필요하다. 본문은 없다.
+
+```json
+{ "policy_id": "20261123005400214892", "favorited": true }
+```
+
+`DELETE`면 `favorited`가 `false`다. 둘 다 여러 번 호출해도 결과가 같아서, 이미 저장된 걸 또 `PUT`해도 에러가 아니다. 없는 `policy_id`면 `NOT_FOUND`다.
+
+### 프론트에서 알아야 할 것
+
+1. **하트 채우기** — 로그인하면 `GET /api/me/favorites`를 한 번 불러 `policy_id` 집합을 만들어 두고 화면에서 대조한다. 추천·목록 응답에는 저장 여부를 넣지 않는다. 게스트와 회원이 같은 응답을 받아야 경로가 갈리지 않기 때문이다.
+2. **입력 폼 미리 채우기** — 로그인 상태면 `GET /api/me`의 `profile`로 추천 입력 폼을 채워 준다. 이게 로그인의 가장 큰 효용이다.
+3. **401 처리** — 토큰을 지우고 로그인 화면으로 보낸다. 7일이 지나면 그렇게 된다.
+
+### 아직 안 정한 것
+
+- **"마감일 알림"을 어디까지 할지.** 지금 설계는 화면에 남은 일수를 보여 주는 데까지다. 실제 이메일·푸시 발송은 SMTP와 스케줄러, 상주 프로세스가 필요해서 4주차 배포와 겹치면 위험하다. 화면 표시로 충분한지 의견이 필요하다.
+- 비밀번호 재설정과 이메일 인증은 넣지 않을 생각이다.
 
 ## 데이터 메모 (온통청년 실제 데이터 확인 결과)
 
