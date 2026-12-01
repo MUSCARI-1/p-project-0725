@@ -37,7 +37,9 @@ SYSTEM = """너는 청년정책 상담 챗봇이다.
 
 
 def answer_question(question: str, policy: dict | None, history: list[dict]) -> dict:  # 챗봇 질문에 답하는 함수입니다
-    policies = [policy] if policy else load_by_ids(search(question, k=3))  # 고른 정책이 있으면 그것만, 없으면 질문과 비슷한 정책 3개를 찾습니다
+    recent = [h.get("content", "") for h in (history or []) if h.get("role") == "user"][-2:]  # 사용자가 최근에 한 말 2개입니다
+    query = " ".join([*recent, question])  # '그거 소득 기준은요?'처럼 이어서 묻는 질문도 어떤 정책 얘기인지 알 수 있게 이전 말을 붙여서 찾습니다
+    policies = [policy] if policy else load_by_ids(search(query, k=3))  # 고른 정책이 있으면 그것만, 없으면 질문과 비슷한 정책 3개를 찾습니다
     context = "\n\n".join(f"[정책 원문]\n{prompt_text(p)}" for p in policies) or "(관련 정책을 찾지 못함)"  # 정책 원문을 프롬프트용 글로 합칩니다
     talk = "\n".join(  # 이전 대화를 글로 만듭니다
         f"{'사용자' if h.get('role') == 'user' else '챗봇'}: {h.get('content', '')}" for h in (history or [])[-6:]  # 최근 6개 대화만 씁니다

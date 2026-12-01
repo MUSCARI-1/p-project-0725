@@ -63,7 +63,7 @@ UNDERSTAND_CASES = [
     ("U01", "휴학 중이고 알바하는데 월세가 부담돼요", {"education": "university_enrolled", "job_status": "etc", "categories": "주거"}, "휴학생, 알바, 주거"),
     ("U02", "졸업하고 취업 준비 중인데 학원비가 부담돼요", {"education": None, "job_status": "unemployed", "categories": "교육"}, "구직, 교육비 ('졸업'만으로는 고졸인지 대졸인지 모르므로 학력은 비워야 정답)"),
     ("U03", "회사 다니는데 곧 결혼해서 전세집을 구해야 해요", {"job_status": "employed", "marital_status": "single", "categories": "주거"}, "재직, 예비 신혼(아직 미혼), 주거"),
-        ("U04", "작년에 결혼했고 지금은 일을 쉬고 있어요", {"marital_status": "married", "job_status": ("unemployed", None)}, "기혼, 미취업 또는 비움 ('일을 쉰다'는 휴직일 수도 있으므로 비워도 정답)"),
+    ("U04", "작년에 결혼했고 지금은 일을 쉬고 있어요", {"marital_status": "married", "job_status": ("unemployed", None)}, "기혼, 미취업 또는 비움 ('일을 쉰다'는 휴직일 수도 있으므로 비워도 정답)"),
     ("U05", "카페 창업을 준비하고 있어요", {"job_status": "startup", "categories": "일자리"}, "예비 창업"),
     ("U06", "고등학교 졸업하고 바로 공장에서 일하고 있어요", {"education": "high_school", "job_status": "employed"}, "고졸, 재직"),
     ("U07", "빚이 많아서 너무 힘들어요", {"categories": "금융·복지·문화"}, "채무 → 금융 분야"),
