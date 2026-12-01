@@ -17,7 +17,7 @@ class Understood(BaseModel):  # 문장에서 뽑아낸 조건의 모양입니다
     job_status: Optional[Literal["employed", "unemployed", "self_employed", "startup", "etc"]] = Field(  # 취업 상태
         None, description="employed=재직, unemployed=미취업·구직, self_employed=자영업, startup=(예비)창업, etc=아르바이트 등 기타. 문장에 없으면 null")
     education: Optional[Literal["high_school", "university_enrolled", "university_graduated", "etc"]] = Field(  # 학력
-        None, description="university_enrolled=대학 재학·휴학, university_graduated=대학 졸업, high_school=고졸. 문장에 없으면 null")
+               None, description="university_enrolled=대학 재학·휴학, university_graduated=대학 졸업이라고 분명히 말한 경우만, high_school=고졸. 무엇을 졸업했는지 없으면 null. 문장에 없으면 null")
     marital_status: Optional[Literal["single", "married"]] = Field(  # 결혼 여부
         None, description="결혼했으면 married, 미혼이라고 했으면 single. 곧 결혼할 예정이면 single. 문장에 없으면 null")
     categories: list[Category] = Field(  # 관심 분야
@@ -30,6 +30,7 @@ class Understood(BaseModel):  # 문장에서 뽑아낸 조건의 모양입니다
 PROMPT = """너는 청년정책 서비스에서 사용자가 쓴 문장을 읽고 조건을 정리하는 도우미다.
 규칙:
 1. 문장에 분명히 적힌 것만 채운다. 짐작하지 않는다. 알 수 없는 칸은 null 또는 빈 목록으로 둔다.
+   두 가지 이상으로 읽힐 수 있으면 null로 둔다 (예: 무엇을 졸업했는지 없이 '졸업'만 있으면 고졸인지 대졸인지 모르므로 education은 null). 틀리게 채우는 것보다 비워 두는 게 낫다.
 2. 아르바이트만 하는 사람은 job_status를 etc로 한다. 휴학생은 education을 university_enrolled로 한다.
 3. keywords는 사용자 말을 정책 이름에 자주 나오는 말로 바꾼다 (집세→월세, 빚→채무·신용회복, 학원비→교육비·응시료).
 4. 이름, 연락처, 정확한 주소 같은 개인을 알아볼 수 있는 정보는 어디에도 넣지 않는다.
