@@ -13,7 +13,7 @@ frontend/  React(Vite): 지금은 연결 확인용 임시 화면 (프론트)
 
 ## 실행하기
 
-준비물: Python 3.10 이상 권장, Node 18 이상
+준비물: Python 3.11 이상, Node 18 이상
 
 **처음 한 번만**
 1. `.env.example`을 복사해서 `.env`로 이름을 바꾸고, `YOUTHCENTER_API_KEY=` 뒤에 키를 붙여 넣는다. 키는 [온통청년](https://www.youthcenter.go.kr) Open API에서 발급받는다.

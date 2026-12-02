@@ -128,7 +128,8 @@ def test_chat(client):
     resp = client.post("/api/chat", json={"question": "소득 기준이 어떻게 돼요?", "policy_id": "P2", "history": []})
     assert resp.status_code == 200
     body = resp.get_json()
-    assert body["sources"] == [{"policy_id": "P2", "text": "청년 5천만원 이하"}]
+    # 정책 이름·공고 링크가 없으면 빈 문자열로 채워서 항상 같은 키를 돌려준다
+    assert body["sources"] == [{"policy_id": "P2", "text": "청년 5천만원 이하", "name": "", "url": ""}]
 
     assert client.post("/api/chat", json={"question": "질문", "policy_id": "NOPE"}).status_code == 404
     assert client.post("/api/chat", json={"question": ""}).status_code == 400
