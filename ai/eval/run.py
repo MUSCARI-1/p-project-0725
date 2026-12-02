@@ -1,10 +1,12 @@
-# 페르소나 테스트를 실행하고 정확도를 출력·저장하는 스크립트입니다 (실행: python -m ai.eval.run)
+# 페르소나 테스트를 실행하고 정확도를 출력·저장하는 스크립트입니다 (실행: python -m ai.eval.run, 3번 반복: python -m ai.eval.run --runs 3)
+import argparse  # --runs 같은 실행 옵션을 읽기 위한 모듈입니다
 import json  # 결과를 파일로 저장하기 위한 모듈입니다
 import re  # 정답 패턴을 확인하기 위한 정규식 모듈입니다
 import time  # 걸린 시간을 재기 위한 모듈입니다
 from datetime import datetime  # 결과 파일에 실행 시각을 적기 위한 모듈입니다
 from pathlib import Path  # 결과 파일 경로를 다루기 위한 모듈입니다
 
+from .. import judge as judge_module, understand as understand_module  # 반복할 때 캐시를 비우기 위해 가져옵니다
 from .. import settings  # 지금 쓰는 모델 이름을 결과에 적기 위해 설정을 가져옵니다
 from ..judge import judge_policies  # 시험할 자격 판단 함수입니다
 from ..service import rank_policies, understand_message  # 실제 서비스와 똑같이 정렬·조건 뽑기를 하는 함수입니다
@@ -68,7 +70,7 @@ def run_understand() -> list[dict]:  # 조건 뽑기(understood) 시험을 돌�
     return rows  # 전체 결과를 돌려줍니다
 
 
-def save(judge: list[dict], rank: list[dict], seconds: float, und: list[dict] | None = None) -> Path:  # 결과를 사람이 읽기 쉬운 파일로 저장하는 함수입니다
+def save(judge: list[dict], rank: list[dict], seconds: float, und: list[dict] | None = None, suffix: str = "") -> Path:  # 결과를 사람이 읽기 쉬운 파일로 저장하는 함수입니다
     OUT.mkdir(exist_ok=True)  # 결과 폴더가 없으면 만듭니다
     acc = sum(r["ok"] for r in judge) / len(judge)  # 자격 판단 정확도
     danger = sum(r["danger"] for r in judge)  # 위험한 오답 수
@@ -77,7 +79,7 @@ def save(judge: list[dict], rank: list[dict], seconds: float, und: list[dict] | 
     und = und or []  # 조건 뽑기 결과 (없으면 빈 목록)
     fields = [v for r in und for v in r["checks"].values()]  # 칸별 정답 여부를 모두 모읍니다
     u_acc = sum(fields) / len(fields) if fields else 0  # 조건 뽑기 칸별 정확도
-    stamp = datetime.now().strftime("%Y%m%d_%H%M")  # 파일 이름에 쓸 시각
+    stamp = datetime.now().strftime("%Y%m%d_%H%M") + suffix  # 파일 이름에 쓸 시각 (반복 실행이면 _r1, _r2를 붙임)
     lines = [  # 결과 파일 내용입니다
         f"# 페르소나 테스트 결과 ({stamp})", "",  # 제목
         f"- 모델: `{settings.GEMINI_MODEL}` / 임베딩: `{settings.EMBED_MODEL}` / 생각 단계: `{settings.GEMINI_THINKING_LEVEL}` / 핵심 단어 덧붙이기: `{settings.RANK_USE_KEYWORDS}` / 키워드 보정: `{settings.RANK_KEYWORD_BOOST}`",  # 설정
@@ -106,7 +108,12 @@ def save(judge: list[dict], rank: list[dict], seconds: float, und: list[dict] | 
     return path  # 저장한 파일 경로를 돌려줍니다
 
 
-if __name__ == "__main__":  # 'python -m ai.eval.run'으로 실행했을 때만 아래가 돌아갑니다
+def clear_caches() -> None:  # 저장해 둔 AI 답을 비우는 함수입니다 (안 비우면 2번째부터 AI를 부르지 않고 같은 답이 나옴)
+    understand_module._understand.cache_clear()  # 조건 뽑기 캐시
+    judge_module._cache.clear()  # 자격 판단 캐시
+
+
+def run_once(suffix: str = "") -> dict:  # 시험 전체를 한 번 돌리고 점수를 돌려주는 함수입니다
     t = time.time()  # 시작 시각
     print("[자격 판단]")  # 1부 제목
     judge = run_judge()  # 자격 판단 시험
@@ -114,4 +121,49 @@ if __name__ == "__main__":  # 'python -m ai.eval.run'으로 실행했을 때만 
     und = run_understand()  # 조건 뽑기 시험
     print("\n[정렬]")  # 3부 제목
     rank = run_rank()  # 정렬 시험
-    print("결과 파일:", save(judge, rank, time.time() - t, und))  # 결과를 저장하고 경로를 알려 줍니다
+    print("결과 파일:", save(judge, rank, time.time() - t, und, suffix))  # 결과를 저장하고 경로를 알려 줍니다
+    fields = [v for r in und for v in r["checks"].values()]  # 조건 뽑기 칸별 정답 여부
+    scored = [r["score"] for r in rank if r["score"] is not None]  # 점수가 있는 정렬 문제
+    return {  # 회차 요약입니다
+        "자격 판단": sum(r["ok"] for r in judge) / len(judge), "위험한 오답": sum(r["danger"] for r in judge),  # 판단 점수, 위험한 오답 수
+        "정렬": sum(scored) / len(scored), "조건 뽑기": sum(fields) / len(fields),  # 정렬, 조건 뽑기 점수
+        "wrong": [r["id"] for r in judge + und if not r["ok"]],  # 틀린 문제 번호 (자격 판단, 조건 뽑기)
+    }
+
+
+def summary(results: list[dict]) -> str:  # 여러 번 돌린 점수를 글로 정리하는 함수입니다
+    n = len(results)  # 반복 횟수
+    lines = [f"# {n}번 반복 결과", "", "| 항목 | " + " | ".join(f"{i}회" for i in range(1, n + 1)) + " | 평균 | 최저 | 최고 |", "|---" * (n + 4) + "|"]  # 표 머리
+    for name in ("자격 판단", "정렬", "조건 뽑기"):  # 점수 항목마다
+        v = [r[name] for r in results]  # 회차별 점수
+        lines.append(f"| {name} | " + " | ".join(f"{x:.0%}" for x in v) + f" | {sum(v) / n:.1%} | {min(v):.0%} | {max(v):.0%} |")  # 표 한 줄
+    danger = [r["위험한 오답"] for r in results]  # 회차별 위험한 오답 수
+    lines.append("| 위험한 오답 | " + " | ".join(f"{x}건" for x in danger) + f" | {sum(danger) / n:.1f}건 | {min(danger)}건 | {max(danger)}건 |")  # 표 한 줄
+    wrong = sorted({i for r in results for i in r["wrong"]})  # 한 번이라도 틀린 문제
+    lines += ["", "한 번이라도 틀린 문제: " + (", ".join(f"{i} ({n}번 중 {sum(i in r['wrong'] for r in results)}번 틀림)" for i in wrong) or "없음")]  # 흔들리는 문제를 알려 줍니다
+    return "\n".join(lines)  # 글로 합칩니다
+
+
+def positive(value: str) -> int:  # --runs에 1 이상의 숫자만 받게 하는 함수입니다
+    n = int(value)  # 숫자로 바꿉니다
+    if n < 1:  # 0이나 음수면
+        raise argparse.ArgumentTypeError("1 이상이어야 합니다")  # 안내하고 멈춥니다
+    return n  # 숫자를 돌려줍니다
+
+
+if __name__ == "__main__":  # 'python -m ai.eval.run'으로 실행했을 때만 아래가 돌아갑니다
+    parser = argparse.ArgumentParser(description="페르소나 테스트")  # 실행 옵션을 읽을 준비를 합니다
+    parser.add_argument("--runs", type=positive, default=1, help="반복 횟수 (기본 1)")  # 반복 횟수 옵션
+    runs = parser.parse_args().runs  # 반복 횟수를 읽습니다
+    results = []  # 회차별 점수를 모을 곳
+    for i in range(1, runs + 1):  # 정한 횟수만큼
+        if runs > 1:  # 여러 번 돌릴 때만
+            print(f"\n===== {i}/{runs}회 =====")  # 몇 번째인지 출력합니다
+        clear_caches()  # 이전 회차의 답을 재사용하지 않게 비웁니다
+        results.append(run_once(f"_r{i}" if runs > 1 else ""))  # 한 번 돌리고 점수를 모읍니다
+    if runs > 1:  # 여러 번 돌렸으면
+        text = summary(results)  # 점수를 정리해서
+        path = OUT / f"summary_{datetime.now():%Y%m%d_%H%M}_runs{runs}.md"  # 요약 파일 경로
+        path.write_text(text, encoding="utf-8")  # 저장하고
+        print("\n" + text)  # 출력합니다
+        print("요약 파일:", path)  # 경로를 알려 줍니다

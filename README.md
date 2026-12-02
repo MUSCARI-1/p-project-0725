@@ -6,7 +6,7 @@
 
 ```
 backend/   Flask API 서버 + DB + 온통청년 수집      (백엔드)
-ai/        AI 모듈: 지금은 가짜(stub) 구현          (AI)
+ai/        AI 모듈: 정책 정렬 · 자격 판단 · 챗봇 · 조건 뽑기 (Gemini, 키가 없으면 stub)  (AI)
 frontend/  React(Vite): 지금은 연결 확인용 임시 화면 (프론트)
 .env.example  환경변수 양식 (.env는 절대 커밋하지 않는다)
 ```

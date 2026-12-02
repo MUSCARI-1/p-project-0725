@@ -1,6 +1,6 @@
 # AI 모듈 (LangChain + Chroma + Gemini)
 
-백엔드(Flask)는 이 패키지를 `import ai`로 불러서 아래 함수 3개만 호출한다.
+백엔드(Flask)는 이 패키지를 `import ai`로 불러서 아래 함수 4개만 호출한다.
 루트 `.env`에 `GEMINI_API_KEY`가 있으면 실제 구현([service.py](service.py))을, 없으면 가짜 구현([stub.py](stub.py))을 쓴다. 그래서 키가 없는 팀원도 백엔드·프론트를 그대로 돌릴 수 있다.
 
 ## 실행 방법 (AI 담당)
@@ -85,6 +85,54 @@ DB 필터와 규칙 체크를 통과한 후보 `policy_id` 목록을 사용자 �
 ```python
 {"answer": "...", "sources": [{"policy_id": "...", "text": "참고한 원문"}]}
 ```
+
+## 4. `understand_message(message) -> dict`
+
+사용자가 쓴 상황 문장(앞 1000자까지)에서 조건을 뽑는다. 화면의 "이렇게 이해했어요"(응답의 `understood`)에 쓴다.
+
+```python
+ai.understand_message("휴학 중이고 알바하는데 월세가 부담돼요")
+# 실제 실행 예시 (AI 답이라 실행마다 조금 다를 수 있다)
+{"job_status": "etc", "education": "university_enrolled", "marital_status": None,
+ "categories": ["주거"], "keywords": ["월세", "주거비"], "summary": "휴학 중인 대학생, 알바, 월세 부담"}
+```
+
+| 칸 | 값 | 모를 때 |
+|---|---|---|
+| `job_status` | `employed`(재직), `unemployed`(미취업·구직), `self_employed`(자영업), `startup`((예비)창업), `etc`(아르바이트 등 기타) | `None` |
+| `education` | `high_school`(고졸), `university_enrolled`(대학 재학·휴학), `university_graduated`(대학 졸업), `etc`(기타) | `None` |
+| `marital_status` | `single`(미혼, 결혼 예정 포함), `married`(기혼) | `None` |
+| `categories` | `일자리`, `주거`, `교육`, `금융·복지·문화`, `참여·기반` 중 여러 개 | `[]` |
+| `keywords` | 정책 용어로 바꾼 핵심 단어, 최대 5개 (예: 집세→월세) | `[]` |
+| `summary` | 상황 요약 한 줄 (20자 안팎, 화면 표시용) | `""` |
+
+- `None`은 JSON에서 `null`이 된다. `job_status`, `education`, `marital_status`의 값은 백엔드 `profile`에서 쓰는 값과 같다.
+- 문장에 분명히 적힌 것만 채우고, 애매하면 비우도록 AI에게 지시한다. 예를 들어 "요즘 쉬고 있어요"는 `job_status`와 `education`이 모두 `None`이어야 한다.
+- 대학이나 고등학교를 나타내는 단어가 문장에 없으면 AI가 채운 대학·고졸 학력은 코드가 지운다.
+- **빈 dict `{}`가 올 수 있다.** 문장이 비었거나, Gemini 호출이 실패했거나, `GEMINI_API_KEY`가 없을 때다. 칸은 `.get()`으로 읽고, `{}`면 "이렇게 이해했어요"를 보여 주지 않는다.
+
+### 백엔드에서 쓰는 법
+
+1. **체크박스 값이 우선이다.** 사용자가 고른 값은 덮어쓰지 않고 빈 칸만 채운다.
+2. **사용자가 확인하기 전 값은 자격 판단에 넣지 않는다.** 확인 전에는 화면 표시에만 쓴다. `rule_checks`와 `judge_policies`에 쓰는 `profile`에는 사용자가 확인한 값만 넣는다.
+3. **`keywords`는 회원 정보에 저장해서 오늘의 추천 정렬(`rank_policies`)에 쓴다.** `rank_policies`는 `profile["message"]`만 읽고 `profile["keywords"]`는 읽지 않는다. 그래서 저장한 단어를 `message`에 넣어 부른다.
+
+```python
+# 1. 화면에 보여 줄 값: 체크박스가 비어 있는 칸만 채운 제안
+understood = ai.understand_message(profile["message"])
+suggested = {}
+for key in ("job_status", "education", "marital_status", "categories"):
+    if not profile.get(key) and understood.get(key):
+        suggested[key] = understood[key]
+
+# 2. 사용자가 화면에서 확인한 값(confirmed)만 profile에 넣은 뒤 자격 판단
+profile.update(confirmed)
+
+# 3. 오늘의 추천: 회원 정보에 저장해 둔 keywords로 정렬
+ranked = ai.rank_policies({"message": " ".join(member_keywords)}, candidate_ids)
+```
+
+`confirmed`와 `member_keywords`는 설명용 이름이다. 저장한 단어가 없어 `message`가 비면 `rank_policies`는 `candidate_ids`를 받은 순서 그대로 돌려준다.
 
 ## 참고
 

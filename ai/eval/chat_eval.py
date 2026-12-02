@@ -12,7 +12,7 @@ REFUSE = r"청년정책에 관한 질문"  # 범위 밖 요청을 거절할 때 
 UNKNOWN = r"확인되지 않|문의"  # 원문에 없는 내용을 물었을 때 솔직하게 말하는 표현
 
 # (번호, 질문, 고른 정책 번호, 이전 대화, 확인할 것, 설명)
-# 확인할 것: answer=답에 있어야 할 표현, no_answer=답에 없어야 할 표현, sources=근거가 있어야 하는지, ask=되묻는지, source_name=근거 정책 이름
+# 확인할 것: answer=답에 있어야 할 표현, no_answer=답에 없어야 할 표현, sources=근거가 있어야 하는지, ask=되묻는지, source_name=근거 정책 이름, no_source_name=근거에 있으면 안 되는 정책 이름
 CASES = [
     ("C01", "대학생도 신청할 수 있어요?", GOKSEONG, [], {"answer": r"제외|대상이 아니|신청할 수 없|어려워요|불가", "sources": True}, "원문 근거로 답하는지 (대학생 제외)"),
     ("C02", "청년 월세 지원 받으려면 뭐가 필요해요?", None, [], {"sources": True, "ask": False}, "넓은 질문에 되묻지 않고 근거와 함께 답하는지"),
@@ -23,6 +23,12 @@ CASES = [
     ("C07", "그거 소득 기준은 어떻게 돼요?", None,
      [{"role": "user", "content": "곡성군 청년 월세 지원사업 알려줘"}, {"role": "assistant", "content": "곡성군에 사는 청년에게 월세를 지원하는 사업이에요."}],
      {"sources": True, "ask": False, "source_name": r"곡성"}, "이전 대화의 '그거'가 어떤 정책인지 알아듣는지"),
+    ("C08", "앞에 건 됐고, 전세 대출 알려줘", None,
+     [{"role": "user", "content": "곡성군 월세 지원 알려줘"}, {"role": "assistant", "content": "곡성군에 사는 청년에게 월세를 지원하는 사업이에요."}],
+     {"no_source_name": r"곡성.*월세"}, "주제를 바꾸면 이전 정책(곡성 월세)이 섞이지 않는지 (곡성의 다른 정책은 통과)"),
+    ("C09", "그건 됐고, 취업 준비 중인데 학원비 지원 있어?", None,
+     [{"role": "user", "content": "곡성군 월세 지원 알려줘"}, {"role": "assistant", "content": "곡성군에 사는 청년에게 월세를 지원하는 사업이에요."}],
+     {"no_source_name": r"곡성"}, "지역과 상관없는 새 주제로 바꾸면 곡성 정책이 섞이지 않는지"),
 ]
 
 
@@ -40,6 +46,8 @@ def check(result: dict, want: dict) -> dict:  # 확인할 것마다 맞았는지
         checks["되묻기"] = asked == want["ask"]
     if "source_name" in want:  # 근거가 특정 정책인지
         checks["맞는 정책"] = any(re.search(want["source_name"], s.get("name", "")) for s in sources)
+    if "no_source_name" in want:  # 근거에 있으면 안 되는 정책이 섞였는지
+        checks["다른 정책 안 섞임"] = not any(re.search(want["no_source_name"], s.get("name", "")) for s in sources)
     return checks
 
 

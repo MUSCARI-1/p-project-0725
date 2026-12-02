@@ -52,22 +52,23 @@ def _check_education(data: dict, message: str) -> None:  # AI가 학력을 짐�
     elif edu == "high_school" and not HIGH_WORDS.search(message):  # 고등학교 관련 단어가 없는데 고졸로 채웠으면
         data["education"] = None  # 비웁니다
 
-@lru_cache(maxsize=1024)  # 같은 문장은 다시 AI에게 묻지 않고 저장해 둔 결과를 씁니다 (최근 1024개)
-def _understand(message: str) -> Understood | None:  # 문장 하나를 AI에게 보내 조건을 뽑는 내부 함수입니다
-    try:  # 실패해도 서비스가 멈추지 않게 감쌉니다
-        return structured(Understood).invoke(PROMPT + message)  # 규칙 + 문장을 보내고 정해진 모양으로 답을 받습니다
-    except Exception as e:  # Gemini가 끝내 실패하면
-        log.warning("understand 실패: %s: %s", type(e).__name__, e)  # 이유를 남기고
-        return None  # 결과 없음으로 둡니다 (추천은 문장 없이도 동작함)
+@lru_cache(maxsize=1024)  # 같은 문장은 다시 AI에게 묻지 않고 저장해 둔 결과를 씁니다 (최근 1024개, 오류가 난 호출은 저장되지 않음)
+def _understand(message: str) -> Understood:  # 문장 하나를 AI에게 보내 조건을 뽑는 내부 함수입니다 (실패하면 오류를 그대로 냄)
+    u = structured(Understood).invoke(PROMPT + message)  # 규칙 + 문장을 보내고 정해진 모양으로 답을 받습니다
+    if u is None:  # AI가 정해진 모양으로 답하지 못했으면
+        raise ValueError("AI가 빈 결과를 돌려줌")  # 실패로 처리해서 캐시에 남지 않게 합니다
+    return u  # 성공한 결과만 캐시에 남습니다
 
 
 def understand_message(message: str) -> dict:  # [백엔드가 부르는 함수 4] 상황 문장에서 조건을 뽑아 '이렇게 이해했어요'용으로 돌려줍니다
     message = (message or "").strip()[:1000]  # 앞뒤 공백을 지우고 1000자까지만 씁니다
     if not message:  # 문장이 없으면
         return {}  # 빈 결과를 돌려줍니다
-    u = _understand(message)  # AI에게 조건을 뽑게 합니다 (같은 문장은 캐시 사용)
-    if u is None:  # 실패했으면
-        return {}  # 빈 결과를 돌려줍니다
+    try:  # 실패해도 서비스가 멈추지 않게 감쌉니다
+        u = _understand(message)  # AI에게 조건을 뽑게 합니다 (같은 문장은 캐시 사용)
+    except Exception as e:  # Gemini가 끝내 실패하면
+        log.warning("understand 실패: %s: %s", type(e).__name__, e)  # 이유를 남기고
+        return {}  # 빈 결과를 돌려줍니다 (추천은 문장 없이도 동작하고, 다음에 같은 문장이 오면 다시 AI에게 묻습니다)
     data = u.model_dump()  # dict로 바꿉니다
     _check_education(data, message)  # 문장에 근거 없는 학력은 지웁니다
     data["keywords"] = [k.strip() for k in data["keywords"] if k and k.strip()][:5]  # 빈 키워드를 빼고 5개까지만 남깁니다
