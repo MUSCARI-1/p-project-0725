@@ -96,6 +96,12 @@ class User(db.Model):
     categories: Mapped[list] = mapped_column(JSON, default=list)
     profile_updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
 
+    # AI가 상황 문장에서 뽑은 관심 키워드다 (ai.understand_message의 keywords).
+    # 위 categories는 사용자가 직접 고른 값이라 서로 덮어쓰지 않게 따로 둔다.
+    # '최근 OO 질문 기준 추천' 문구를 만들려면 언제 뽑았는지도 있어야 한다.
+    ai_keywords: Mapped[list] = mapped_column(JSON, default=list)
+    ai_keywords_updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
 
 # sync-policies --prune 으로 정책이 삭제되면 관심 목록에서도 함께 사라진다
 class UserFavorite(db.Model):

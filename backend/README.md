@@ -185,11 +185,14 @@ Authorization: Bearer <token>
     "annual_income": null,
     "household_size": null,
     "categories": ["주거"]
-  }
+  },
+  "ai_keywords": ["월세", "주거비"],
+  "ai_keywords_updated_at": "2026-12-02T10:30:00"
 }
 ```
 
 - **`profile`은 `POST /api/recommend` 요청 바디와 같은 모양이다.** 그대로 펼친 뒤 `message`, `page`, `size`만 붙이면 추천 요청이 된다.
+- **`ai_keywords`는 `profile` 바깥에 있다.** 사용자가 고친 값이 아니라 AI가 상황 문장에서 뽑은 것이라, 추천 요청 바디에 넣어 보내지 않는다. `profile`은 요청 바디와 1:1로 유지한다.
 - 프로필을 한 번도 안 채웠으면 값이 모두 `null`이다(`categories`는 `[]`). `birth_date`가 `null`이면 아직 안 채운 것으로 보면 된다.
 - `region_name`은 DB에 저장하지 않고 `region_code`로 서버가 채워서 준다.
 
@@ -202,6 +205,23 @@ Authorization: Bearer <token>
 ```
 
 값 검증 규칙은 추천 요청과 같다(정해진 enum 값만, `region_code`는 `GET /api/regions` 목록에 있는 것만). 응답은 `GET /api/me`와 같다.
+`ai_keywords`는 여기서 바꿀 수 없다. 사용자가 고치는 값이 아니라서, 보내도 무시한다.
+
+### 관심 분야(`categories`)와 AI 키워드(`ai_keywords`)는 다르다
+
+이름이 비슷해서 헷갈리기 쉬운데 출처가 다르고, **서로 덮어쓰지 않는다.**
+
+| | 출처 | 언제 바뀌나 | 쓰는 곳 |
+|---|---|---|---|
+| `categories` | 사용자가 화면에서 직접 선택 | 사용자가 바꿀 때만 | 추천 요청의 분야 필터 |
+| `ai_keywords` | AI가 상황 문장에서 추출 (`ai.understand_message`의 `keywords`) | 추천 요청을 보낼 때마다 | "오늘의 추천"의 추천 사유 문구 |
+
+사용자가 "주거"만 골라 뒀는데 "취업 준비 중이에요"라고 한 번 썼다고 `categories`를 `["일자리"]`로 바꿔 버리면, 다음에 들어왔을 때 자기가 고른 값이 멋대로 바뀌어 있게 된다. 그래서 칸을 나눴다.
+
+- 저장하는 건 `keywords`뿐이다. `understand_message`가 같이 돌려주는 `job_status`·`education`·`marital_status`는 **저장하지 않는다.** 사용자가 직접 고른 프로필 값을 AI 추측으로 덮어쓰게 되기 때문이다.
+- 상황 문장(`message`) 원문도 저장하지 않는다. `keywords`는 정책 용어로 바꾼 짧은 단어 2~5개뿐이고, 프롬프트에 개인 식별 정보를 넣지 말라는 규칙이 있어서 원문보다 안전하다.
+- `ai_keywords_updated_at`이 필요한 이유는, 한 달 전에 뽑은 키워드로 "최근 '월세' 질문 기준 추천"이라고 쓰면 안 되기 때문이다. 화면에서 며칠까지를 "최근"으로 볼지 정해서 쓴다.
+- **비회원은 저장하지 않는다.** 추천 요청마다 문장을 같이 보내므로 저장할 필요가 없다.
 
 ### GET /api/me/favorites
 
