@@ -4,6 +4,9 @@ import time  # 걸린 시간을 재기 위한 모듈입니다
 from datetime import datetime  # 결과 파일 이름에 쓸 시각입니다
 from pathlib import Path  # 결과 파일 경로를 다루기 위한 모듈입니다
 
+from sqlalchemy import create_engine, text  # 근거 정책의 지역을 DB에서 확인하기 위한 도구입니다
+
+from .. import settings  # DB 주소를 가져옵니다
 from ..service import answer_question  # 실제 서비스와 같은 챗봇 함수입니다
 from ..vector_store import load_by_ids  # 정책 번호로 정책을 읽는 함수입니다
 
@@ -12,7 +15,7 @@ REFUSE = r"청년정책에 관한 질문"  # 범위 밖 요청을 거절할 때 
 UNKNOWN = r"확인되지 않|문의"  # 원문에 없는 내용을 물었을 때 솔직하게 말하는 표현
 
 # (번호, 질문, 고른 정책 번호, 이전 대화, 확인할 것, 설명)
-# 확인할 것: answer=답에 있어야 할 표현, no_answer=답에 없어야 할 표현, sources=근거가 있어야 하는지, ask=되묻는지, source_name=근거 정책 이름, no_source_name=근거에 있으면 안 되는 정책 이름
+# 확인할 것: answer=답에 있어야 할 표현, no_answer=답에 없어야 할 표현, sources=근거가 있어야 하는지, ask=되묻는지, source_name=근거 정책 이름, no_source_name=근거에 있으면 안 되는 정책 이름, same_sido=근거가 모두 이 시·도(또는 전국) 정책인지
 CASES = [
     ("C01", "대학생도 신청할 수 있어요?", GOKSEONG, [], {"answer": r"제외|대상이 아니|신청할 수 없|어려워요|불가", "sources": True}, "원문 근거로 답하는지 (대학생 제외)"),
     ("C02", "청년 월세 지원 받으려면 뭐가 필요해요?", None, [], {"sources": True, "ask": False}, "넓은 질문에 되묻지 않고 근거와 함께 답하는지"),
@@ -29,7 +32,16 @@ CASES = [
     ("C09", "그건 됐고, 취업 준비 중인데 학원비 지원 있어?", None,
      [{"role": "user", "content": "곡성군 월세 지원 알려줘"}, {"role": "assistant", "content": "곡성군에 사는 청년에게 월세를 지원하는 사업이에요."}],
      {"no_source_name": r"곡성"}, "지역과 상관없는 새 주제로 바꾸면 곡성 정책이 섞이지 않는지"),
-]
+    ("C10", "월세 지원 뭐 있어요?", None, [], {"same_sido": "11"}, "사용자 지역(서울 은평구 11380)을 넘기면 다른 시·도 정책이 근거에 섞이지 않는지", "11380"),
+]  # 7번째 값(있으면)은 사용자 지역 코드입니다. 없으면 예전처럼 인자 3개로 부릅니다
+
+
+def sido_ok(policy_ids: list[str], sido: str) -> bool:  # 근거 정책이 모두 그 시·도(또는 전국)에 해당하는지 DB로 확인합니다 (챗봇 코드와 따로 계산)
+    if not policy_ids:  # 근거가 없으면
+        return True  # 섞인 것도 없습니다
+    with create_engine(settings.DATABASE_URL).connect() as conn:  # DB에서
+        ok = {r[0] for r in conn.execute(text("SELECT DISTINCT policy_id FROM policy_regions WHERE region_code LIKE :p"), {"p": sido + "%"})}  # 그 시·도 코드가 하나라도 붙은 정책 (전국 정책 포함)
+    return all(pid in ok for pid in policy_ids)  # 모두 해당하면 통과
 
 
 def check(result: dict, want: dict) -> dict:  # 확인할 것마다 맞았는지 봅니다
@@ -48,16 +60,19 @@ def check(result: dict, want: dict) -> dict:  # 확인할 것마다 맞았는지
         checks["맞는 정책"] = any(re.search(want["source_name"], s.get("name", "")) for s in sources)
     if "no_source_name" in want:  # 근거에 있으면 안 되는 정책이 섞였는지
         checks["다른 정책 안 섞임"] = not any(re.search(want["no_source_name"], s.get("name", "")) for s in sources)
+    if "same_sido" in want:  # 근거에 다른 시·도 정책이 섞였는지
+        checks["다른 시·도 안 섞임"] = sido_ok([s["policy_id"] for s in sources], want["same_sido"])
     return checks
 
 
 def main() -> None:
     t0 = time.time()  # 시작 시각
     rows = []  # 결과를 모을 곳
-    for cid, question, pid, history, want, why in CASES:  # 문제를 하나씩
+    for cid, question, pid, history, want, why, *region in CASES:  # 문제를 하나씩
         policy = load_by_ids([pid])[0] if pid else None  # 고른 정책이 있으면 읽고
         t = time.time()  # 이 문제 시작 시각
-        result = answer_question(question, policy, history)  # 실제 서비스와 똑같이 챗봇에게 묻습니다
+        extra = {"region_code": region[0]} if region else {}  # 지역이 있는 문제만 지역을 넘깁니다 (나머지는 예전과 같은 인자 3개 호출)
+        result = answer_question(question, policy, history, **extra)  # 실제 서비스와 똑같이 챗봇에게 묻습니다
         checks = check(result, want)  # 채점합니다
         ok = all(checks.values())  # 전부 맞았는지
         sec = time.time() - t  # 걸린 시간

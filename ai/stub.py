@@ -49,7 +49,8 @@ def keywords_from_chat(messages: list[str]) -> list[str]:
     return []
 
 
-def answer_question(question: str, policy: dict | None, history: list[dict]) -> dict:
+def answer_question(question: str, policy: dict | None, history: list[dict], region_code: str | None = None) -> dict:
+    # region_code는 진짜 구현과 모양을 맞추려고 받기만 한다 (쓰지 않음)
     if policy is None:
         return {"answer": "(AI 연결 전 임시 답변) 정책을 선택한 뒤 질문해 주세요.", "sources": []}
 

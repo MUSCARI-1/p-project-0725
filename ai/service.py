@@ -73,8 +73,8 @@ def keywords_from_chat(messages: list[str]) -> list[str]:  # [백엔드가 부�
     return words  # 예: ["월세", "전세대출"]
 
 
-def answer_question(question: str, policy: dict | None, history: list[dict]) -> dict:  # [백엔드가 부르는 함수 3] 챗봇 질문에 답합니다
+def answer_question(question: str, policy: dict | None, history: list[dict], region_code: str | None = None) -> dict:  # [백엔드가 부르는 함수 3] 챗봇 질문에 답합니다 (region_code는 선택)
     t = time.time()  # 시작 시각
-    result = _answer(question, policy, history)  # chat.py의 함수로 답합니다
+    result = _answer(question, policy, history, region_code)  # chat.py의 함수로 답합니다
     _log(f"챗봇 답변: {time.time() - t:.1f}초")  # 몇 초 걸렸는지 출력합니다
     return result  # 답변을 돌려줍니다
