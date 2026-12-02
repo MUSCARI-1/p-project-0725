@@ -36,10 +36,17 @@ SYSTEM = """너는 청년정책 상담 챗봇이다.
 8. 질문이 조금 넓을 뿐 답할 수 있으면 되묻지 말고 바로 답한다 (예: '월세 지원 받으려면 뭐가 필요해요?'는 자격 조건과 제출 서류를 함께 짧게 알려 주면 된다). 이전 대화나 고른 정책으로 뜻이 분명할 때도 되묻지 않는다."""  # 챗봇 규칙(프롬프트)입니다
 
 
+def _find(question: str, query: str, k: int = 3, limit: int = 4) -> list[str]:  # 질문만으로 찾은 정책과 이전 말을 붙여 찾은 정책을 합치는 함수입니다
+    own = search(question, k=k)  # 질문만으로 찾습니다 (주제를 바꾼 질문용: '그건 됐고, 학원비 지원 있어?')
+    with_talk = search(query, k=k) if query != question else []  # 이전 말을 붙여 찾습니다 (이어서 묻는 질문용: '그거 소득 기준은?'), 이전 말이 없으면 건너뜀
+    mixed = [pid for pair in zip(own, with_talk) for pid in pair] + own[len(with_talk):] + with_talk[len(own):]  # 두 결과를 1등끼리, 2등끼리 번갈아 섞어서 양쪽 1등이 모두 들어가게 합니다
+    return list(dict.fromkeys(mixed))[:limit]  # 겹치는 정책을 빼고 최대 4개까지 돌려줍니다
+
+
 def answer_question(question: str, policy: dict | None, history: list[dict]) -> dict:  # 챗봇 질문에 답하는 함수입니다
     recent = [h.get("content", "") for h in (history or []) if h.get("role") == "user"][-2:]  # 사용자가 최근에 한 말 2개입니다
     query = " ".join([*recent, question])  # '그거 소득 기준은요?'처럼 이어서 묻는 질문도 어떤 정책 얘기인지 알 수 있게 이전 말을 붙여서 찾습니다
-    policies = [policy] if policy else load_by_ids(search(query, k=3))  # 고른 정책이 있으면 그것만, 없으면 질문과 비슷한 정책 3개를 찾습니다
+    policies = [policy] if policy else load_by_ids(_find(question, query))  # 고른 정책이 있으면 그것만, 없으면 질문과 비슷한 정책을 최대 4개 찾습니다
     context = "\n\n".join(f"[정책 원문]\n{prompt_text(p)}" for p in policies) or "(관련 정책을 찾지 못함)"  # 정책 원문을 프롬프트용 글로 합칩니다
     talk = "\n".join(  # 이전 대화를 글로 만듭니다
         f"{'사용자' if h.get('role') == 'user' else '챗봇'}: {h.get('content', '')}" for h in (history or [])[-6:]  # 최근 6개 대화만 씁니다
