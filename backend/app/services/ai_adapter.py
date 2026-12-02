@@ -5,6 +5,7 @@ import logging
 import sys
 
 from ..config import ROOT_DIR
+from . import codes
 
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
@@ -15,6 +16,8 @@ log = logging.getLogger(__name__)
 
 ELIGIBILITY = {"eligible", "check_needed", "ineligible"}
 REASON_RESULTS = {"met", "unmet", "unknown"}
+UNDERSTOOD_ENUMS = ("job_status", "education", "marital_status")
+MAX_KEYWORDS = 5
 
 
 def rank_policies(profile: dict, candidate_ids: list[str]) -> list[str]:
@@ -71,6 +74,34 @@ def judge_policies(profile: dict, policies: list[dict]) -> dict[str, dict]:
         if pid in fallbacks:
             out[pid] = _clean_judgment(j, fallbacks[pid])
     return out
+
+
+def _str_list(value, limit: int) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    items = [str(v).strip() for v in value if str(v).strip()]
+    return list(dict.fromkeys(items))[:limit]
+
+
+def understand_message(message: str) -> dict | None:
+    """상황 문장에서 AI가 뽑은 조건을 화면의 '이렇게 이해했어요'용으로 돌려준다.
+
+    판정에는 쓰지 않는다. 사용자가 직접 고른 값을 AI 추측으로 덮어쓰면 안 되기 때문이다.
+    """
+    if not (message or "").strip():
+        return None
+    try:
+        raw = ai.understand_message(message) or {}
+    except Exception:
+        log.exception("ai.understand_message 실패 → 이해한 조건 없음으로 응답")
+        return None
+    if not isinstance(raw, dict) or not raw:
+        return None
+    understood = {key: (raw.get(key) if raw.get(key) in codes.REQUEST_ENUMS[key] else None) for key in UNDERSTOOD_ENUMS}
+    understood["categories"] = [c for c in _str_list(raw.get("categories"), len(codes.CATEGORIES)) if c in codes.CATEGORIES]
+    understood["keywords"] = _str_list(raw.get("keywords"), MAX_KEYWORDS)
+    understood["summary"] = str(raw.get("summary") or "")
+    return understood
 
 
 def answer_question(question: str, policy: dict | None, history: list[dict]) -> dict:

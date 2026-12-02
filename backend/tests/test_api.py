@@ -107,6 +107,49 @@ def test_recommend_survives_ai_error(client, user, monkeypatch):
     assert {r["eligibility"] for r in resp.get_json()["results"]} == {"check_needed"}
 
 
+def test_recommend_understood(client, user, monkeypatch):
+    # Gemini 키가 없으면 가짜 구현이 빈 결과를 주므로 '이해한 조건 없음'이 된다
+    assert client.post("/api/recommend", json=user).get_json()["understood"] is None
+
+    monkeypatch.setattr(
+        ai,
+        "understand_message",
+        lambda m: {
+            "job_status": "unemployed",
+            "education": "university_enrolled",
+            "marital_status": "약혼",  # 정해진 값이 아니면 버린다
+            "categories": ["주거", "없는분야", "주거"],  # 모르는 분야와 중복은 버린다
+            "keywords": ["월세", " ", "주거비", "월세", "a", "b", "c", "d"],
+            "summary": "휴학 중, 월세 부담",
+        },
+    )
+    understood = client.post("/api/recommend", json=user).get_json()["understood"]
+    assert understood["job_status"] == "unemployed"
+    assert understood["education"] == "university_enrolled"
+    assert understood["marital_status"] is None
+    assert understood["categories"] == ["주거"]
+    assert understood["keywords"] == ["월세", "주거비", "a", "b", "c"]  # 공백·중복 빼고 5개까지
+    assert understood["summary"] == "휴학 중, 월세 부담"
+
+
+def test_recommend_understood_survives_ai_error(client, user, monkeypatch):
+    def boom(*a, **k):
+        raise RuntimeError("Gemini 장애")
+
+    monkeypatch.setattr(ai, "understand_message", boom)
+    resp = client.post("/api/recommend", json=user)
+    assert resp.status_code == 200
+    assert resp.get_json()["understood"] is None
+
+
+def test_recommend_understood_skipped_without_message(client, user, monkeypatch):
+    called = []
+    monkeypatch.setattr(ai, "understand_message", lambda m: called.append(m) or {})
+    user["message"] = ""
+    assert client.post("/api/recommend", json=user).get_json()["understood"] is None
+    assert called == []  # 문장이 없으면 AI를 부르지 않는다
+
+
 def test_policy_list(client):
     body = client.get("/api/policies").get_json()
     assert body["total"] == 6  # P3, P6 마감 제외

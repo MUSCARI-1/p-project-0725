@@ -86,6 +86,27 @@ tests/
 - `total`은 AI 판단 **전** 후보 수다.
 - 마감 정책(`aplyPrdSeCd=0057003`이거나 신청 종료일이 지난 정책)은 DB 조회 단계에서 제외한다.
 
+#### 응답의 `understood` — AI가 문장에서 읽어낸 조건
+
+```json
+"understood": {
+  "job_status": "unemployed",
+  "education": "university_enrolled",
+  "marital_status": null,
+  "categories": ["주거"],
+  "keywords": ["월세", "주거비"],
+  "summary": "졸업 후 구직 중, 알바, 월세 부담"
+}
+```
+
+화면의 **"AI가 이해한 내 조건"** 칩에 쓴다. `message`를 안 보냈거나 AI가 실패하면 `null`이다.
+
+- **판정에는 쓰지 않는다.** 판정은 사용자가 직접 고르거나 입력한 값으로만 한다. AI 추측이 사용자 선택을 덮어쓰면, 골라 둔 조건이 멋대로 바뀐 것처럼 보인다.
+- 그래서 AI가 읽은 값이 입력값과 달라도 서버는 아무것도 바꾸지 않는다. 화면에서 사용자가 칩을 보고 직접 고치게 한다.
+- 정해진 값이 아니면 버리고 `null`이나 빈 배열로 준다(enum 3개는 `GET /api/meta`의 값, `categories`는 분야 5개). `keywords`는 공백·중복을 빼고 최대 5개다.
+- AI를 한 번 더 부르므로 추천 응답이 그만큼 느려진다. 같은 문장은 AI 쪽에서 캐시한다.
+- 회원 기능이 붙으면 `keywords`를 `users.ai_keywords`에 저장해 "오늘의 추천"의 추천 사유에 쓴다. 자세한 건 아래 「관심 분야와 AI 키워드는 다르다」를 본다.
+
 ### GET /api/regions
 
 ```json
