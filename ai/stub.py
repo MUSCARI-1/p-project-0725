@@ -44,6 +44,11 @@ def judge_policies(profile: dict, policies: list[dict]) -> list[dict]:
     return results
 
 
+def keywords_from_chat(messages: list[str]) -> list[str]:
+    # 키가 없으면 단어를 뽑지 않는다 (오늘의 추천은 저장된 단어 없이 기본 순서로 동작)
+    return []
+
+
 def answer_question(question: str, policy: dict | None, history: list[dict]) -> dict:
     if policy is None:
         return {"answer": "(AI 연결 전 임시 답변) 정책을 선택한 뒤 질문해 주세요.", "sources": []}

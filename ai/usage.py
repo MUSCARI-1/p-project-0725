@@ -6,6 +6,7 @@ import logging  # 기록 실패 이유를 남기기 위한 모듈입니다
 import sys  # 터미널에 한 줄 출력하기 위한 모듈입니다
 import threading  # 여러 호출이 동시에 기록해도 줄이 섞이지 않게 하기 위한 모듈입니다
 import time  # 걸린 시간을 재기 위한 모듈입니다
+from collections import Counter  # 용도별 호출 수를 세기 위한 도구입니다
 from datetime import datetime  # 호출한 시각을 적기 위한 모듈입니다
 from pathlib import Path  # 파일 경로를 다루기 위한 모듈입니다
 
@@ -15,9 +16,11 @@ log = logging.getLogger(__name__)  # 이 파일에서 쓸 로그 기록기입니
 
 LOG_FILE = Path(__file__).with_name("logs") / "calls.jsonl"  # 기록 파일입니다 (ai/logs/calls.jsonl, git에는 안 올라감)
 _lock = threading.Lock()  # 한 번에 한 호출만 파일에 쓰게 하는 자물쇠입니다
+COUNTS: Counter = Counter()  # 이 프로그램이 켜진 뒤 용도별 호출 수입니다 (시연·테스트에서 단계별 호출 수를 셀 때 씀)
 
 
 def record(kind: str, model: str, seconds: float, ok: bool, tokens: dict | None = None, error: str = "") -> None:  # 호출 하나를 기록하는 함수입니다
+    COUNTS[kind] += 1  # 용도별 호출 수를 하나 늘립니다 (실패한 호출도 셈)
     tokens = tokens or {}  # 토큰 정보가 없으면 빈 값으로 둡니다
     row = {  # 기록 한 줄입니다
         "time": datetime.now().isoformat(timespec="seconds"), "kind": kind, "model": model,  # 시각, 용도, 모델
