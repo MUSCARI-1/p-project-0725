@@ -18,10 +18,12 @@ OUT = Path(__file__).with_name("results")  # 결과를 저장할 폴더입니다
 
 def run_judge() -> list[dict]:  # 자격 판단 시험을 돌리는 함수입니다
     rows = []  # 시험 결과를 모을 목록입니다
-    for cid, profile, pid, expected, why in JUDGE_CASES:  # 시험 문제를 하나씩 꺼내서
+    for cid, profile, pid, expected, why, *opts in JUDGE_CASES:  # 시험 문제를 하나씩 꺼내서 (6번째 값이 있으면 옵션)
+        opt = opts[0] if opts else {}  # 옵션: rule_checks=실제 백엔드 판정, batch_with=같이 묶어 판단할 정책
         policy = load_by_ids([pid])[0]  # 정책 내용을 DB에서 읽고
-        policy = {**policy, "rule_checks": MET, "documents": []}  # 백엔드 판정은 '충족'으로 두고 AI 판단만 시험합니다
-        got = judge_policies(profile, [policy])[0]  # AI 판단 결과를 받습니다
+        policy = {**policy, "rule_checks": opt.get("rule_checks", MET), "documents": []}  # 백엔드 판정은 '충족'으로 두고(또는 문제에 적힌 실제 값으로) AI 판단만 시험합니다
+        others = [{**p, "rule_checks": MET, "documents": []} for p in load_by_ids(opt.get("batch_with", []))]  # 실제 서비스처럼 같이 묶여 들어갈 정책
+        got = judge_policies(profile, [policy] + others)[0]  # AI 판단 결과를 받습니다 (시험 정책이 항상 첫 번째)
         ok = got["eligibility"] in expected  # 정답 범위 안에 들어가면 맞은 것입니다
         danger = got["eligibility"] == "eligible" and "eligible" not in expected  # 안 되는 사람에게 '신청 가능'이라고 한 경우 (가장 위험한 오답)
         rows.append({  # 결과 한 줄을 기록합니다

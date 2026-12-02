@@ -7,7 +7,7 @@ from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmb
 
 from . import settings, usage  # 설정값(키, 모델 이름)과 호출 기록 기능을 가져옵니다
 
-KINDS = {"Batch": "자격 판단", "Answer": "챗봇", "Understood": "조건 뽑기"}  # 답 모양 이름 → 기록에 남길 용도 이름입니다
+KINDS = {"Batch": "자격 판단", "BatchLite": "자격 판단", "Answer": "챗봇", "Understood": "조건 뽑기", "Docs": "서류 정리"}  # 답 모양 이름 → 기록에 남길 용도 이름입니다
 
 
 def _chat_model(name: str, kind: str = "기타") -> ChatGoogleGenerativeAI:  # 모델 이름으로 Gemini 대화 모델 하나를 만드는 함수입니다
