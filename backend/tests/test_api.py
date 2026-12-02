@@ -13,6 +13,8 @@ def test_meta(client):
     body = client.get("/api/meta").get_json()
     assert body["policy_count"] == 8
     assert "금융·복지·문화" in body["enums"]["categories"]
+    # policy_count는 전체지만 category_counts는 마감(P3·P6)을 뺀 기준이라 합이 다르다
+    assert body["category_counts"] == {"일자리": 2, "주거": 3, "교육": 2, "금융·복지·문화": 0, "참여·기반": 0}
 
 
 def test_recommend_filters(client, user):
@@ -28,9 +30,11 @@ def test_recommend_filters(client, user):
     assert p1["apply_status"] == "always"
     assert p1["documents"] == ["신청서", "주민등록등본(최근 1개월, 원본)"]
     assert [r["condition"] for r in p1["reasons"]] == ["나이", "지역", "소득"]
+    assert p1["days_left"] is None  # 상시 모집이라 셀 수 없다
     assert list(p1) == [
-        "policy_id", "name", "category", "sub_category", "summary", "support", "eligibility", "reasons",
-        "documents", "apply_method", "apply_status", "apply_period", "apply_url", "ref_url", "source_text",
+        "policy_id", "name", "category", "sub_category", "summary", "support", "operating_org",
+        "eligibility", "reasons", "documents", "apply_method", "apply_status", "apply_period", "days_left",
+        "apply_url", "ref_url", "source_text",
     ]
 
     p8 = next(r for r in body["results"] if r["policy_id"] == "P8")
@@ -111,6 +115,30 @@ def test_policy_list(client):
     assert client.get("/api/policies?region_code=41591&include_closed=true").get_json()["total"] == 1
     assert client.get("/api/policies?region_code=99999").status_code == 400
     assert client.get("/api/policies?size=0").status_code == 400
+
+
+def test_policy_list_sort_and_days(client):
+    # 최근 등록(P1·P2)만 걸러진다. 등록일을 모르는 정책은 새 정책으로 보지 않는다
+    assert ids(client.get("/api/policies?days=7")) == {"P1", "P2"}
+    assert ids(client.get("/api/policies?days=7&category=주거")) == {"P1", "P2"}
+
+    registered = client.get("/api/policies?sort=registered").get_json()["results"]
+    assert {registered[0]["policy_id"], registered[1]["policy_id"]} == {"P1", "P2"}
+
+    # 마감일이 있는 정책이 먼저, 상시 모집은 뒤로
+    by_deadline = client.get("/api/policies?sort=deadline").get_json()["results"]
+    assert by_deadline[0]["days_left"] is not None
+    assert by_deadline[-1]["days_left"] is None
+
+    assert client.get("/api/policies?sort=nope").status_code == 400
+    assert client.get("/api/policies?days=999").status_code == 400
+
+
+def test_policy_summary_fields(client):
+    p2 = next(r for r in client.get("/api/policies").get_json()["results"] if r["policy_id"] == "P2")
+    assert p2["operating_org"] == "은평구청"
+    assert p2["days_left"] > 0  # 2099-12-31 마감
+    assert p2["registered_at"].startswith("20")
 
 
 def test_policy_detail(client):

@@ -50,6 +50,9 @@ class Policy(db.Model):
     operating_org: Mapped[str] = mapped_column(String(255), default="")
 
     raw: Mapped[dict] = mapped_column(JSON)
+    # frstRegDt(최초 등록일)와 lastMdfcnDt(최종 수정일)는 다르다.
+    # '새로 올라온 정책'은 등록일 기준이어야 한다. 수정일은 오타 하나만 고쳐도 올라간다.
+    first_registered_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True, index=True)
     source_updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
     synced_at: Mapped[datetime] = mapped_column(DateTime)
 
