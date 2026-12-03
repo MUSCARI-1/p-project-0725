@@ -64,13 +64,15 @@ tests/
 
 ```json
 {
-  "birth_date": "1999-05-12",          // 필수
+  "birth_date": "1999-05-12",          // birth_date 또는 age 중 하나는 필수
+  "age": 27,                           // 생년월일 대신 나이만 보내도 된다 (0~120). 둘 다 오면 생년월일을 쓴다
   "region_code": "11380",              // GET /api/regions의 시군구 코드, 없으면 지역 필터를 하지 않음
   "region_name": "서울특별시 은평구",
   "marital_status": "single",          // single | married | null
   "job_status": "unemployed",          // employed | unemployed | self_employed | startup | etc | null
   "education": "university_enrolled",  // high_school | university_enrolled | university_graduated | etc | null
-  "annual_income": null,               // 만 원
+  "annual_income": null,               // 연소득, 만 원
+  "income_is_estimated": false,        // 월 소득을 12배 한 값이면 true (기본 false)
   "household_size": null,
   "categories": ["주거", "일자리"],     // 일자리, 주거, 교육, 금융·복지·문화, 참여·기반 (빈 배열이면 전체)
   "message": "휴학 중이고 알바하는데 월세가 부담돼요",
@@ -81,6 +83,8 @@ tests/
 
 응답의 `results[]` 필드는 `policy_id, name, category, sub_category, summary, support, operating_org, eligibility, reasons, documents, apply_method, apply_status, apply_period, days_left, apply_url, ref_url, source_text`다.
 
+- 나이는 `birth_date`가 있으면 그걸로 계산하고, 없으면 `age`를 그대로 쓴다. **회원 프로필에는 생년월일을 받는다.** 나이를 저장해 두면 생일이 지났을 때 틀어져서, "19세 이상" 같은 조건에서 조용히 오판이 난다.
+- `income_is_estimated`가 `true`면 판단 근거를 **"추정 연소득 3,600만원 (월 300만원 기준)"** 으로 적는다. 화면에만 '추정' 배지를 달면 상세 화면의 근거에는 따라가지 않아서, 사용자가 확정으로 읽고 신청했다가 떨어질 수 있다.
 - `days_left`는 신청 종료일까지 남은 일수다. 상시 모집이거나 종료일이 없으면 `null`, 이미 지났으면 음수다(사흘 전 마감이면 `-3`). 화면의 "마감 D-12" 표시는 이 값으로 그린다.
 - `eligibility`는 `eligible`(신청 가능) / `check_needed`(확인 필요) / `ineligible`(불가)다. 불가 정책도 이유(`reasons`)와 함께 응답에 포함하고, 결과 배열의 맨 뒤에 둔다. 화면에서는 추천 목록과 분리해 "조건이 안 맞는 정책"으로 접어서 보여준다.
 - `total`은 AI 판단 **전** 후보 수다.
@@ -171,11 +175,15 @@ tests/
 {
   "question": "알바 소득도 포함돼요?",
   "policy_id": "20261123005400214892",
+  "region_code": "11380",
   "history": [{ "role": "user", "content": "..." }, { "role": "assistant", "content": "..." }]
 }
 ```
 
 응답은 `{ "answer": "...", "sources": [{ "policy_id": "...", "text": "참고한 원문", "name": "정책 이름", "url": "공고 링크" }] }` 형식이다. `url`이 없으면 빈 문자열이다. `policy_id`는 선택이고, `history`는 최대 20개까지 받는다.
+
+`region_code`도 선택이다. 주면 AI가 **그 지역과 전국 정책을 먼저 찾는다.** 정책을 안 고르고 "월세 지원 뭐 있어요?"처럼 물었을 때, 은평구 사용자에게 울산 정책이 나오는 걸 막는다. 안 주면 전과 똑같이 동작한다.
+회원이어도 서버가 프로필에서 꺼내지 않는다. **프론트가 요청에 담아 보낸다.** 그래야 게스트와 회원의 처리 경로가 갈리지 않는다.
 
 ## 회원 API
 
@@ -250,6 +258,7 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
     "job_status": "unemployed",
     "education": "university_enrolled",
     "annual_income": null,
+    "income_is_estimated": false,
     "household_size": null,
     "categories": ["주거"]
   },
@@ -353,3 +362,4 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 - `lclsfNm`은 옛 분류명(복지문화, 참여권리, 교육)과 새 분류명이 섞여 있고, 가운뎃점도 `･`(U+FF65)라서 5개 분류로 통일했다.
 - `sprtTrgtAgeLmtYn`은 값의 의미가 일관되지 않아서 무시하고, 최소·최대 나이 숫자만 사용한다. 0은 제한 없음으로 본다.
 - 제출 서류는 약 70%가 비어 있거나 "공고문 참조" 같은 문구다. 이런 경우 `documents: []`로 보낸다.
+- `plcyMajorCd`(전공)는 **3,997건 중 3,814건(95%)이 같은 값**이라, 전공으로 걸러도 빠지는 정책이 거의 없다. 와이어프레임의 "선택 조건 더 입력하기"에 전공이 있지만 추천 요청에는 넣지 않았다. 나머지 코드도 24~91건씩이라 의미 있는 차이를 만들지 못한다.

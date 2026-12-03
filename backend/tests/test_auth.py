@@ -91,6 +91,11 @@ def test_me_profile_round_trip(client, auth):
     assert profile["region_name"] == "서울특별시 은평구"  # 저장하지 않고 코드로 찾아서 준다
     assert profile["categories"] == ["주거"]
     assert profile["annual_income"] == 2400
+    assert profile["income_is_estimated"] is False
+
+    # 월 소득으로 입력한 값이면 추정이라는 꼬리표가 프로필에도 남아야 한다
+    client.patch("/api/me", headers=auth, json={"annual_income": 3600, "income_is_estimated": True})
+    assert client.get("/api/me", headers=auth).get_json()["profile"]["income_is_estimated"] is True
 
     # 보낸 항목만 바뀐다
     client.patch("/api/me", headers=auth, json={"annual_income": None})

@@ -114,6 +114,7 @@ def user_me(u: User) -> dict:
             "job_status": u.job_status,
             "education": u.education,
             "annual_income": u.annual_income,
+            "income_is_estimated": bool(u.income_is_estimated),
             "household_size": u.household_size,
             "categories": u.categories or [],
         },
