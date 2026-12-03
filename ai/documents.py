@@ -87,9 +87,11 @@ def main() -> None:  # 실행 옵션을 읽어 정리합니다
     ap.add_argument("--ids", nargs="*", default=[], help="정리할 정책 번호들")  # 정책 번호
     ap.add_argument("--eval", action="store_true", help="자격 판단 시험(J01~)의 정책 (같이 묶이는 정책 포함)")  # 시험 정책
     ap.add_argument("--force", action="store_true", help="이미 정리돼 있어도 다시 정리")  # 다시 정리
+    ap.add_argument("--all", action="store_true", help="DB의 모든 정책 (이미 정리됐고 원문이 같으면 건너뜀)")  # 전체 정리
     a = ap.parse_args()  # 옵션을 읽습니다
     ev = [c[2] for c in JUDGE_CASES] + [i for c in JUDGE_CASES if len(c) > 5 for i in c[5].get("batch_with", [])] if a.eval else []  # 시험 정책 번호
-    policies = load_by_ids(list(dict.fromkeys(a.ids + ev)))  # 정책을 읽습니다
+    every = _all_ids() if a.all else []  # 전체 정책 번호
+    policies = load_by_ids(list(dict.fromkeys(a.ids + ev + every)))  # 정책을 읽습니다
     lines0 = sum(1 for _ in usage.LOG_FILE.open(encoding="utf-8")) if usage.LOG_FILE.exists() else 0  # 정리 전 기록 줄 수
     s = prepare(policies, force=a.force)  # 정리합니다
     rows = [json.loads(l) for l in usage.LOG_FILE.open(encoding="utf-8")][lines0:] if usage.LOG_FILE.exists() else []  # 이번에 생긴 호출 기록
@@ -97,8 +99,19 @@ def main() -> None:  # 실행 옵션을 읽어 정리합니다
     tin, tout = sum(r["input_tokens"] or 0 for r in rows), sum(r["output_tokens"] or 0 for r in rows)  # 토큰 합
     print(f"정책 {len(policies)}개: AI로 정리 {s['done']} (원문이 비어 AI 불필요 {sum(not clean(p.get('documents_text')) for p in policies)}), 실패 {s['failed']}")  # 요약
     print(f"서류 정리 호출 {len(rows)}번, 입력 {tin:,} / 출력 {tout:,} 토큰, {(tin * 0.30 + tout * 2.50) / 1e6 * 1400:.2f}원")  # 비용
+    if a.all:  # 전체 정리는 목록이 너무 길어서
+        return  # 정책별 서류 목록은 출력하지 않습니다
     for p in policies:  # 정책마다
         print(f"  {p['name'][:25]}: {get_documents(p)}")  # 저장된 서류 목록
+
+
+def _all_ids() -> list[str]:  # DB에 있는 모든 정책 번호를 읽습니다
+    from sqlalchemy import create_engine, text  # DB를 읽기 위한 도구
+
+    from . import settings  # DB 주소
+
+    with create_engine(settings.DATABASE_URL).connect() as conn:  # DB에 접속해서
+        return [r[0] for r in conn.execute(text("SELECT policy_id FROM policies ORDER BY policy_id"))]  # 정책 번호 전부
 
 
 if __name__ == "__main__":  # 'python -m ai.documents'로 실행했을 때만
