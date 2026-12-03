@@ -1,5 +1,6 @@
 from flask import jsonify
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from ..errors import email_taken, unauthorized
 from ..extensions import db
@@ -22,7 +23,12 @@ def signup():
         nickname=req["nickname"],
     )
     db.session.add(user)
-    db.session.commit()
+    try:
+        db.session.commit()
+    except IntegrityError:
+        # 같은 이메일로 동시에 요청이 오면 위 조회를 둘 다 통과할 수 있다. DB의 unique가 최종 방어선이다
+        db.session.rollback()
+        raise email_taken("이미 가입된 이메일입니다.")
     # 가입하면 바로 로그인된 상태가 되도록 토큰까지 같이 준다 (로그인 화면으로 다시 보내지 않게)
     return jsonify(token=auth_service.create_token(user), user=serializers.user_public(user)), 201
 

@@ -125,6 +125,10 @@ def parse_chat_request(body: dict) -> dict:
 
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MIN_PASSWORD_LENGTH = 8
+# 특수문자·대문자를 강제하지는 않는다. 뻔한 패턴으로 수렴해서 실제로 더 약해진다는 게
+# 요즘 권고(NIST SP 800-63B)다. 대신 아주 긴 입력은 막는다. 해시 계산에 CPU를 갈아 넣는
+# 요청을 반복해서 보내면 서버가 느려진다.
+MAX_PASSWORD_LENGTH = 128
 # 추천 요청과 같은 이름·단위를 쓴다. 저장한 프로필을 변환 없이 추천 요청으로 옮기기 위해서다
 PROFILE_FIELDS = (
     "birth_date", "region_code", "marital_status", "job_status",
@@ -145,8 +149,8 @@ def _email(body: dict) -> str:
 
 def parse_signup_request(body: dict) -> dict:
     password = body.get("password")
-    if not isinstance(password, str) or len(password) < MIN_PASSWORD_LENGTH:
-        raise invalid(f"password 는 {MIN_PASSWORD_LENGTH}자 이상이어야 합니다.")
+    if not isinstance(password, str) or not MIN_PASSWORD_LENGTH <= len(password) <= MAX_PASSWORD_LENGTH:
+        raise invalid(f"password 는 {MIN_PASSWORD_LENGTH}자 이상 {MAX_PASSWORD_LENGTH}자 이하여야 합니다.")
     nickname = body.get("nickname")
     if nickname is not None and not isinstance(nickname, str):
         raise invalid("nickname 은 문자열이어야 합니다.")
@@ -155,7 +159,8 @@ def parse_signup_request(body: dict) -> dict:
 
 def parse_login_request(body: dict) -> dict:
     password = body.get("password")
-    if not isinstance(password, str) or not password:
+    # 대조할 때도 해시를 계산하므로 로그인에서도 길이를 막는다
+    if not isinstance(password, str) or not password or len(password) > MAX_PASSWORD_LENGTH:
         raise invalid("password 는 필수입니다.")
     return {"email": _email(body), "password": password}
 

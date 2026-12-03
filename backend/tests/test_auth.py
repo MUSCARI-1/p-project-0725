@@ -45,6 +45,25 @@ def test_signup_and_login(client):
 def test_signup_invalid(client):
     assert signup(client, email="not-an-email").status_code == 400
     assert signup(client, password="short").status_code == 400
+    # 아주 긴 비밀번호는 막는다. 해시 계산에 CPU를 갈아 넣는 요청을 반복하지 못하게
+    assert signup(client, password="a" * 200).status_code == 400
+    assert client.post("/api/auth/login", json={"email": "jin@example.com", "password": "a" * 200}).status_code == 400
+
+
+def test_signup_race_falls_back_to_db_unique(client, monkeypatch):
+    # 동시 요청이면 중복 조회를 둘 다 통과할 수 있다. 그때도 500이 아니라 409여야 한다
+    import app.api.auth as auth_api
+
+    assert signup(client).status_code == 201
+
+    # 중복 조회가 '없음'을 돌려주게 해서 사전 체크를 통과시킨다 (append는 None을 돌려준다)
+    looked_up = []
+    monkeypatch.setattr(auth_api.db.session, "scalar", lambda *a, **k: looked_up.append(1))
+    resp = signup(client)
+
+    assert looked_up, "사전 체크를 안 거쳤다면 이 테스트는 의미가 없다"
+    assert resp.status_code == 409  # 사전 체크가 아니라 DB unique가 잡은 것이다
+    assert resp.get_json()["error"] == "EMAIL_TAKEN"
 
 
 def test_me_requires_token(client, auth):

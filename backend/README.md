@@ -209,10 +209,14 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 ### POST /api/auth/signup
 
 ```json
-{ "email": "user@example.com", "password": "8자 이상", "nickname": "진서" }
+{ "email": "user@example.com", "password": "8자 이상 128자 이하", "nickname": "진서" }
 ```
 
 응답은 로그인과 같다. 가입하면 바로 로그인된 상태가 되므로 프론트가 로그인 화면으로 다시 보내지 않아도 된다.
+
+- 이메일은 소문자로 맞춰 저장한다. 대소문자만 다른 계정이 따로 생기지 않게 한다. 이미 있으면 `EMAIL_TAKEN`이다.
+- **비밀번호에 특수문자나 대문자를 강제하지 않는다.** 그런 규칙은 `Password1!` 같은 뻔한 패턴으로 수렴해서 실제 추측 난이도를 올리지 못한다는 것이 요즘 권고(NIST SP 800-63B)다. 길이가 더 중요하다.
+- 대신 **128자 상한**을 둔다. 비밀번호는 해시를 계산하므로, 아주 긴 값을 반복해서 보내면 서버 CPU를 갈아 넣을 수 있다. 로그인도 대조할 때 해시를 계산하므로 같은 상한이 걸린다.
 
 ### POST /api/auth/login
 
