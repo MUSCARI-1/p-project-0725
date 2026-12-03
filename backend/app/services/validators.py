@@ -195,6 +195,13 @@ def parse_login_request(body: dict) -> dict:
     return {"email": _email(body), "password": password}
 
 
+def parse_delete_account_request(body: dict) -> str:
+    password = body.get("password")
+    if not isinstance(password, str) or not password or len(password) > MAX_PASSWORD_LENGTH:
+        raise invalid("탈퇴하려면 password 를 보내 주세요.")
+    return password
+
+
 def parse_profile_update(body: dict, today: date) -> dict:
     """보낸 항목만 돌려준다. ai_keywords는 사용자가 고치는 값이 아니라서 보내도 무시한다."""
     changes: dict = {}
