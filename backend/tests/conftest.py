@@ -1,9 +1,20 @@
+from datetime import datetime, timedelta
+
 import pytest
 
 from app import create_app
 from app.config import TestConfig
 from app.extensions import db
 from app.services.sync import upsert_policies
+
+
+def _ago(days: int) -> str:
+    # days 필터는 '오늘 기준 최근 N일'이라서 고정 날짜를 쓰면 시간이 지나며 테스트가 깨진다
+    return (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
+
+
+RECENT = _ago(3)
+OLD = _ago(200)
 
 
 def make_item(no, **kw):
@@ -41,6 +52,7 @@ def make_item(no, **kw):
         "sbizCd": "0014010",
         "sprvsnInstCdNm": "은평구청",
         "operInstCdNm": "은평구청",
+        "frstRegDt": OLD,
         "lastMdfcnDt": "2026-11-23 18:01:02",
     }
     base.update(kw)
@@ -48,9 +60,9 @@ def make_item(no, **kw):
 
 
 ITEMS = [
-    make_item("P1"),  # 은평, 주거, 상시
+    make_item("P1", frstRegDt=RECENT),  # 은평, 주거, 상시, 최근 등록
     make_item("P2", zipCd="44790", aplyPrdSeCd="0057001", aplyYmd="20260101 ~ 20991231",
-              earnCndSeCd="0043003", earnEtcCn="청년 5천만원 이하"),  # 청양군
+              earnCndSeCd="0043003", earnEtcCn="청년 5천만원 이하", frstRegDt=RECENT),  # 청양군, 최근 등록
     make_item("P3", aplyPrdSeCd="0057003"),  # 마감
     make_item("P4", lclsfNm="일자리", mclsfNm="취업", jobCd="0013001"),  # 재직자만
     make_item("P5", lclsfNm="교육･직업훈련", sprtTrgtMinAge="40", sprtTrgtMaxAge="49", zipCd="11380,41590"),  # 나이 초과, 화성시 전체

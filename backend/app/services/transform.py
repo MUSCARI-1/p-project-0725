@@ -146,6 +146,7 @@ def to_policy_fields(item: dict, synced_at: datetime) -> dict:
         "supervising_org": _s(item, "sprvsnInstCdNm")[:255],
         "operating_org": _s(item, "operInstCdNm")[:255],
         "raw": item,
+        "first_registered_at": parse_datetime(_s(item, "frstRegDt")),
         "source_updated_at": parse_datetime(_s(item, "lastMdfcnDt")),
         "synced_at": synced_at,
     }

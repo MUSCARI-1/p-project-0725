@@ -58,6 +58,8 @@ def recommend(profile: dict, today: date, batch_size: int) -> dict:
         rule_checks[row.policy_id] = reasons
 
     page, size = profile["page"], profile["size"]
+    # 화면의 '이렇게 이해했어요'용이다. 판정에는 쓰지 않고, 사용자가 보고 직접 고칠 수 있게 돌려만 준다
+    understood = ai_adapter.understand_message(profile.get("message", ""))
     ranked = ai_adapter.rank_policies(profile, candidate_ids)
     page_ids = ranked[(page - 1) * size : page * size]
 
@@ -80,12 +82,14 @@ def recommend(profile: dict, today: date, batch_size: int) -> dict:
                     "sub_category": p.sub_category,
                     "summary": p.summary,
                     "support": p.support,
+                    "operating_org": p.operating_org,
                     "eligibility": j["eligibility"],
                     "reasons": j["reasons"],
                     "documents": j["documents"],
                     "apply_method": p.apply_method,
                     "apply_status": serializers.apply_status(p, today),
                     "apply_period": serializers.apply_period(p),
+                    "days_left": serializers.days_left(p, today),
                     "apply_url": p.apply_url,
                     "ref_url": p.ref_url,
                     "source_text": j["source_text"],
@@ -95,4 +99,4 @@ def recommend(profile: dict, today: date, batch_size: int) -> dict:
     # 신청 가능·확인 필요를 앞에, 불가를 뒤에 두고 각 그룹 안에서는 추천 순서를 유지한다
     results.sort(key=lambda r: r["eligibility"] == "ineligible")
     # total은 AI 판단 전 후보 수라서 불가로 판단된 정책도 포함된다
-    return {"total": len(candidate_ids), "page": page, "size": size, "results": results}
+    return {"total": len(candidate_ids), "page": page, "size": size, "understood": understood, "results": results}

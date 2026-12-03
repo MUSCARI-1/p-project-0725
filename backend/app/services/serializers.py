@@ -33,6 +33,13 @@ def closed_clause(today: date):
     )
 
 
+def days_left(p: Policy, today: date) -> int | None:
+    # 상시 모집이거나 종료일이 없으면 셀 수 없다. 이미 지났으면 음수다 (사흘 전 마감이면 -3)
+    if p.apply_period_code == codes.APPLY_ALWAYS or p.apply_end is None:
+        return None
+    return (p.apply_end - today).days
+
+
 def apply_period(p: Policy) -> str:
     if p.apply_period_code == codes.APPLY_ALWAYS:
         return "상시"
@@ -51,10 +58,13 @@ def policy_summary(p: Policy, today: date) -> dict:
         "sub_category": p.sub_category,
         "summary": p.summary,
         "support": p.support,
+        "operating_org": p.operating_org,
         "apply_status": apply_status(p, today),
         "apply_period": apply_period(p),
+        "days_left": days_left(p, today),
         "apply_url": p.apply_url,
         "ref_url": p.ref_url,
+        "registered_at": p.first_registered_at.isoformat() if p.first_registered_at else None,
     }
 
 
@@ -83,7 +93,6 @@ def policy_detail(p: Policy, today: date, region_codes: list[str], categories: l
         },
         "etc": p.etc,
         "supervising_org": p.supervising_org,
-        "operating_org": p.operating_org,
         "updated_at": p.source_updated_at.isoformat() if p.source_updated_at else None,
     }
 

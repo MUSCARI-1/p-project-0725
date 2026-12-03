@@ -48,7 +48,7 @@ tests/
 | 메서드 | 경로 | 설명 |
 |---|---|---|
 | GET | `/api/health` | 서버와 DB 상태 |
-| GET | `/api/meta` | 입력 화면용 선택지(enum, 분야), 정책 수, 마지막 수집 시각 |
+| GET | `/api/meta` | 입력 화면용 선택지(enum, 분야), 정책 수, 분야별 건수, 마지막 수집 시각 |
 | GET | `/api/regions` | 지역 선택용 시도·시군구 코드 목록 |
 | POST | `/api/recommend` | 맞춤 정책 추천 (기능 1) |
 | GET | `/api/policies` | 정책 목록과 검색 |
@@ -79,11 +79,33 @@ tests/
 }
 ```
 
-응답의 `results[]` 필드는 `policy_id, name, category, sub_category, summary, support, eligibility, reasons, documents, apply_method, apply_status, apply_period, apply_url, ref_url, source_text`다.
+응답의 `results[]` 필드는 `policy_id, name, category, sub_category, summary, support, operating_org, eligibility, reasons, documents, apply_method, apply_status, apply_period, days_left, apply_url, ref_url, source_text`다.
 
+- `days_left`는 신청 종료일까지 남은 일수다. 상시 모집이거나 종료일이 없으면 `null`, 이미 지났으면 음수다(사흘 전 마감이면 `-3`). 화면의 "마감 D-12" 표시는 이 값으로 그린다.
 - `eligibility`는 `eligible`(신청 가능) / `check_needed`(확인 필요) / `ineligible`(불가)다. 불가 정책도 이유(`reasons`)와 함께 응답에 포함하고, 결과 배열의 맨 뒤에 둔다. 화면에서는 추천 목록과 분리해 "조건이 안 맞는 정책"으로 접어서 보여준다.
 - `total`은 AI 판단 **전** 후보 수다.
 - 마감 정책(`aplyPrdSeCd=0057003`이거나 신청 종료일이 지난 정책)은 DB 조회 단계에서 제외한다.
+
+#### 응답의 `understood` — AI가 문장에서 읽어낸 조건
+
+```json
+"understood": {
+  "job_status": "unemployed",
+  "education": "university_enrolled",
+  "marital_status": null,
+  "categories": ["주거"],
+  "keywords": ["월세", "주거비"],
+  "summary": "졸업 후 구직 중, 알바, 월세 부담"
+}
+```
+
+화면의 **"AI가 이해한 내 조건"** 칩에 쓴다. `message`를 안 보냈거나 AI가 실패하면 `null`이다.
+
+- **판정에는 쓰지 않는다.** 판정은 사용자가 직접 고르거나 입력한 값으로만 한다. AI 추측이 사용자 선택을 덮어쓰면, 골라 둔 조건이 멋대로 바뀐 것처럼 보인다.
+- 그래서 AI가 읽은 값이 입력값과 달라도 서버는 아무것도 바꾸지 않는다. 화면에서 사용자가 칩을 보고 직접 고치게 한다.
+- 정해진 값이 아니면 버리고 `null`이나 빈 배열로 준다(enum 3개는 `GET /api/meta`의 값, `categories`는 분야 5개). `keywords`는 공백·중복을 빼고 최대 5개다.
+- AI를 한 번 더 부르므로 추천 응답이 그만큼 느려진다. 같은 문장은 AI 쪽에서 캐시한다.
+- 회원 기능이 붙으면 `keywords`를 `users.ai_keywords`에 저장해 "오늘의 추천"의 추천 사유에 쓴다. 자세한 건 아래 「관심 분야와 AI 키워드는 다르다」를 본다.
 
 ### GET /api/regions
 
@@ -99,9 +121,45 @@ tests/
 - 구가 있는 시(수원시, 화성시 등)는 선택지에서 빼고 구만 넣었다. `parent`는 상위 시 코드다.
 - 목록에 없는 `region_code`를 보내면 `INVALID_REQUEST`로 응답한다.
 
+### GET /api/meta
+
+```json
+{
+  "enums": { "marital_status": ["single", "married"], "job_status": ["..."], "education": ["..."], "categories": ["..."] },
+  "policy_count": 3997,
+  "category_counts": { "일자리": 812, "주거": 433, "교육": 512, "금융·복지·문화": 701, "참여·기반": 198 },
+  "last_synced_at": "2026-12-01T17:09:47.624855"
+}
+```
+
+- `category_counts`는 홈 화면의 "분야별로 찾기" 건수용이다. 분야를 눌렀을 때 보게 될 목록과 숫자가 맞아야 하므로 `GET /api/policies` 기본값대로 **마감 정책을 뺀 수**다.
+- 그래서 `policy_count`(전체)와 `category_counts`의 합은 일치하지 않는다. 한 정책이 분야를 둘 이상 가질 수도 있다.
+
 ### GET /api/policies
 
-쿼리: `page`, `size`(최대 100), `category`, `region_code`, `q`(정책명·키워드 검색), `include_closed=true`
+쿼리: `page`, `size`(최대 100), `category`, `region_code`, `q`(정책명·키워드 검색), `include_closed=true`, `sort`, `days`
+
+| 쿼리 | 값 | 설명 |
+|---|---|---|
+| `sort` | `updated`(기본) / `registered` / `deadline` | 최근 수정순 / 최근 등록순 / 마감 임박순. `deadline`은 마감일이 없는 상시 모집을 맨 뒤에 둔다 |
+| `days` | 1~365 | 최근 N일 안에 **등록된** 정책만. 등록일을 모르는 정책은 새 정책으로 보지 않아 빠진다 |
+
+`days`를 보내지 않으면 기간을 거르지 않는다. **며칠로 볼지는 서버가 정하지 않고 화면이 정한다.**
+"새로 올라온 정책" 목록은 `?sort=registered&days=<기간>`, "오늘의 추천"의 마감 임박 목록은 `?sort=deadline&size=5`로 받는다.
+
+목록·상세 응답에는 `operating_org`(운영 기관), `days_left`, `registered_at`(최초 등록일)이 들어 있다.
+
+> `days`와 `sort=registered`는 온통청년의 `frstRegDt`(**최초 등록일**)를 쓴다. `sort=updated`가 쓰는 `lastMdfcnDt`(최종 수정일)는 오타 하나만 고쳐도 올라가서 "새로 올라온 정책"에는 맞지 않는다.
+> 실제 데이터로 재 본 건수다. 화면에서 기간을 정할 때 참고한다.
+>
+> | 기간 | 신청 가능 | 마감 포함 |
+> |---|---|---|
+> | 7일 | 1건 | 2건 |
+> | 14일 | 10건 | 18건 |
+> | 30일 | 58건 | 113건 |
+> | 90일 | 764건 | 1,304건 |
+>
+> **`days=7`로 좁히면 1건이라 화면이 비어 보인다.** 제목을 "이번 주"로 쓰려면 기간도 7일이어야 하는데 그러면 거의 안 나오므로, 기간을 넓히고 제목을 "최근 등록된 정책"으로 맞추는 편이 낫다.
 
 ### GET /api/policies/<policy_id>
 
