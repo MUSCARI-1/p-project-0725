@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy import and_, not_, or_
 
-from ..models import Policy
-from . import codes, transform
+from ..models import Policy, User
+from . import codes, regions, transform
 
 
 def apply_status(p: Policy, today: date) -> str:
@@ -95,6 +95,36 @@ def policy_detail(p: Policy, today: date, region_codes: list[str], categories: l
         "supervising_org": p.supervising_org,
         "updated_at": p.source_updated_at.isoformat() if p.source_updated_at else None,
     }
+
+
+def user_public(u: User) -> dict:
+    return {"id": u.id, "email": u.email, "nickname": u.nickname}
+
+
+def user_me(u: User) -> dict:
+    return {
+        **user_public(u),
+        # profile은 POST /api/recommend 요청 바디와 같은 모양이다.
+        # 그대로 펼친 뒤 message·page·size만 붙이면 추천 요청이 된다
+        "profile": {
+            "birth_date": u.birth_date.isoformat() if u.birth_date else None,
+            "region_code": u.region_code,
+            "region_name": regions.name_of(u.region_code) if u.region_code else None,
+            "marital_status": u.marital_status,
+            "job_status": u.job_status,
+            "education": u.education,
+            "annual_income": u.annual_income,
+            "household_size": u.household_size,
+            "categories": u.categories or [],
+        },
+        # AI가 뽑은 값이라 profile 바깥에 둔다. 추천 요청 바디에 넣어 보내는 값이 아니다
+        "ai_keywords": u.ai_keywords or [],
+        "ai_keywords_updated_at": u.ai_keywords_updated_at.isoformat() if u.ai_keywords_updated_at else None,
+    }
+
+
+def favorite_item(p: Policy, today: date, favorited_at: datetime) -> dict:
+    return {**policy_summary(p, today), "favorited_at": favorited_at.isoformat()}
 
 
 def policy_for_ai(p: Policy) -> dict:

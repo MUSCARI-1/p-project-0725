@@ -38,10 +38,10 @@ tests/
 | 코드 | 상태 | 언제 |
 |---|---|---|
 | `INVALID_REQUEST` | 400 | 필수값 누락, 형식·범위 오류 (415도 이 코드로 응답한다) |
-| `UNAUTHORIZED` | 401 | 토큰이 없거나, 만료됐거나, 비밀번호가 틀림 *(회원 API, 구현 전)* |
+| `UNAUTHORIZED` | 401 | 토큰이 없거나, 만료됐거나, 비밀번호가 틀림 |
 | `NOT_FOUND` | 404 | 없는 정책 id 등 |
 | `METHOD_NOT_ALLOWED` | 405 | 허용되지 않은 메서드 |
-| `EMAIL_TAKEN` | 409 | 이미 가입된 이메일로 가입 시도 *(회원 API, 구현 전)* |
+| `EMAIL_TAKEN` | 409 | 이미 가입된 이메일로 가입 시도 |
 | `INTERNAL_ERROR` | 500 | 처리되지 않은 서버 오류 |
 | `HTTP_ERROR` | 그 외 | 위에 없는 HTTP 오류 |
 
@@ -54,11 +54,11 @@ tests/
 | GET | `/api/policies` | 정책 목록과 검색 |
 | GET | `/api/policies/<policy_id>` | 정책 상세 가이드 (기능 2) |
 | POST | `/api/chat` | 정책 상담 챗봇 (기능 3) |
-| POST | `/api/auth/signup` | 회원가입 *(설계안, 구현 전)* |
-| POST | `/api/auth/login` | 로그인 *(설계안, 구현 전)* |
-| GET·PATCH | `/api/me` | 내 정보·프로필 조회/수정 *(설계안, 구현 전)* |
-| GET | `/api/me/favorites` | 관심 정책 목록 *(설계안, 구현 전)* |
-| PUT·DELETE | `/api/me/favorites/<policy_id>` | 관심 정책 추가/해제 *(설계안, 구현 전)* |
+| POST | `/api/auth/signup` | 회원가입 |
+| POST | `/api/auth/login` | 로그인 |
+| GET·PATCH | `/api/me` | 내 정보·프로필 조회/수정 |
+| GET | `/api/me/favorites` | 관심 정책 목록 |
+| PUT·DELETE | `/api/me/favorites/<policy_id>` | 관심 정책 추가/해제 |
 
 ### POST /api/recommend
 
@@ -177,10 +177,9 @@ tests/
 
 응답은 `{ "answer": "...", "sources": [{ "policy_id": "...", "text": "참고한 원문", "name": "정책 이름", "url": "공고 링크" }] }` 형식이다. `url`이 없으면 빈 문자열이다. `policy_id`는 선택이고, `history`는 최대 20개까지 받는다.
 
-## 회원 API (설계안, 아직 구현 전)
+## 회원 API
 
 제안서 기능 4번(관심 정책 저장, 마감일 알림)은 "누구의" 관심인지 알아야 만들 수 있어서 로그인을 넣는다.
-**아직 구현되지 않았다. 프론트에서 호출하면 404가 난다.** 형식에 의견이 있으면 PR 코멘트로 남겨 주면 반영한다.
 
 ### 전제
 
@@ -199,15 +198,25 @@ Authorization: Bearer <token>
 
 로그아웃은 프론트에서 토큰을 지우면 끝이라 API가 없다.
 에러 코드 `UNAUTHORIZED`(401)와 `EMAIL_TAKEN`(409)이 늘어난다. 위 에러 표에 같이 적어 뒀다.
-토큰에 서명할 `JWT_SECRET`은 루트 `.env`에 넣는다 (`.env.example` 참고).
+토큰에 서명할 `JWT_SECRET`은 루트 `.env`에 넣는다. **32자 이상의 무작위 문자열**이어야 한다. HS256은 그보다 짧은 키를 취약하다고 본다.
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+`JWT_SECRET`이 없으면 회원 API만 막히고 추천·상세·챗봇은 그대로 동작한다.
 
 ### POST /api/auth/signup
 
 ```json
-{ "email": "user@example.com", "password": "8자 이상", "nickname": "진서" }
+{ "email": "user@example.com", "password": "8자 이상 128자 이하", "nickname": "진서" }
 ```
 
 응답은 로그인과 같다. 가입하면 바로 로그인된 상태가 되므로 프론트가 로그인 화면으로 다시 보내지 않아도 된다.
+
+- 이메일은 소문자로 맞춰 저장한다. 대소문자만 다른 계정이 따로 생기지 않게 한다. 이미 있으면 `EMAIL_TAKEN`이다.
+- **비밀번호에 특수문자나 대문자를 강제하지 않는다.** 그런 규칙은 `Password1!` 같은 뻔한 패턴으로 수렴해서 실제 추측 난이도를 올리지 못한다는 것이 요즘 권고(NIST SP 800-63B)다. 길이가 더 중요하다.
+- 대신 **128자 상한**을 둔다. 비밀번호는 해시를 계산하므로, 아주 긴 값을 반복해서 보내면 서버 CPU를 갈아 넣을 수 있다. 로그인도 대조할 때 해시를 계산하므로 같은 상한이 걸린다.
 
 ### POST /api/auth/login
 

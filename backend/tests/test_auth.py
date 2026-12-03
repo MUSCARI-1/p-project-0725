@@ -1,0 +1,145 @@
+import pytest
+
+SIGNUP = {"email": "Jin@Example.com", "password": "secret1234", "nickname": "진서"}
+
+
+def signup(client, **kw):
+    return client.post("/api/auth/signup", json={**SIGNUP, **kw})
+
+
+@pytest.fixture()
+def auth(client):
+    """가입하고 Authorization 헤더를 돌려준다."""
+    body = signup(client).get_json()
+    return {"Authorization": f"Bearer {body['token']}"}
+
+
+def test_signup_and_login(client):
+    resp = signup(client)
+    assert resp.status_code == 201
+    body = resp.get_json()
+    assert body["user"]["email"] == "jin@example.com"  # 대소문자는 소문자로 맞춘다
+    assert body["user"]["nickname"] == "진서"
+    assert body["token"]
+    assert "password" not in str(body)  # 비밀번호나 해시는 응답에 나가지 않는다
+
+    # 같은 이메일은 대문자로 보내도 중복이다
+    again = signup(client, email="JIN@EXAMPLE.COM")
+    assert again.status_code == 409
+    assert again.get_json()["error"] == "EMAIL_TAKEN"
+
+    ok = client.post("/api/auth/login", json={"email": "jin@example.com", "password": "secret1234"})
+    assert ok.status_code == 200
+    assert ok.get_json()["token"]
+
+    wrong = client.post("/api/auth/login", json={"email": "jin@example.com", "password": "nope12345"})
+    assert wrong.status_code == 401
+    assert wrong.get_json()["error"] == "UNAUTHORIZED"
+
+    # 없는 계정도 비밀번호 틀린 것과 같은 응답이어야 한다 (가입 여부가 새지 않게)
+    missing = client.post("/api/auth/login", json={"email": "nobody@example.com", "password": "secret1234"})
+    assert missing.status_code == 401
+    assert missing.get_json() == wrong.get_json()
+
+
+def test_signup_invalid(client):
+    assert signup(client, email="not-an-email").status_code == 400
+    assert signup(client, password="short").status_code == 400
+    # 아주 긴 비밀번호는 막는다. 해시 계산에 CPU를 갈아 넣는 요청을 반복하지 못하게
+    assert signup(client, password="a" * 200).status_code == 400
+    assert client.post("/api/auth/login", json={"email": "jin@example.com", "password": "a" * 200}).status_code == 400
+
+
+def test_signup_race_falls_back_to_db_unique(client, monkeypatch):
+    # 동시 요청이면 중복 조회를 둘 다 통과할 수 있다. 그때도 500이 아니라 409여야 한다
+    import app.api.auth as auth_api
+
+    assert signup(client).status_code == 201
+
+    # 중복 조회가 '없음'을 돌려주게 해서 사전 체크를 통과시킨다 (append는 None을 돌려준다)
+    looked_up = []
+    monkeypatch.setattr(auth_api.db.session, "scalar", lambda *a, **k: looked_up.append(1))
+    resp = signup(client)
+
+    assert looked_up, "사전 체크를 안 거쳤다면 이 테스트는 의미가 없다"
+    assert resp.status_code == 409  # 사전 체크가 아니라 DB unique가 잡은 것이다
+    assert resp.get_json()["error"] == "EMAIL_TAKEN"
+
+
+def test_me_requires_token(client, auth):
+    assert client.get("/api/me").status_code == 401
+    assert client.get("/api/me", headers={"Authorization": "Bearer 엉터리"}).status_code == 401
+    assert client.get("/api/me", headers={"Authorization": "nonsense"}).status_code == 401
+    assert client.get("/api/me", headers=auth).status_code == 200
+
+
+def test_me_profile_round_trip(client, auth):
+    body = client.get("/api/me", headers=auth).get_json()
+    # 가입 때는 프로필을 안 받으므로 전부 비어 있다
+    assert body["profile"]["birth_date"] is None
+    assert body["profile"]["categories"] == []
+    assert body["ai_keywords"] == []
+
+    resp = client.patch(
+        "/api/me",
+        headers=auth,
+        json={"birth_date": "1999-05-12", "region_code": "11380", "categories": ["주거"], "annual_income": 2400},
+    )
+    assert resp.status_code == 200
+    profile = resp.get_json()["profile"]
+    assert profile["birth_date"] == "1999-05-12"
+    assert profile["region_name"] == "서울특별시 은평구"  # 저장하지 않고 코드로 찾아서 준다
+    assert profile["categories"] == ["주거"]
+    assert profile["annual_income"] == 2400
+
+    # 보낸 항목만 바뀐다
+    client.patch("/api/me", headers=auth, json={"annual_income": None})
+    after = client.get("/api/me", headers=auth).get_json()["profile"]
+    assert after["annual_income"] is None
+    assert after["birth_date"] == "1999-05-12"
+
+    # 저장한 프로필을 그대로 펼쳐서 추천 요청으로 보낼 수 있어야 한다
+    assert client.post("/api/recommend", json={**after, "message": "", "page": 1, "size": 10}).status_code == 200
+
+
+def test_me_profile_invalid(client, auth):
+    assert client.patch("/api/me", headers=auth, json={"region_code": "99999"}).status_code == 400
+    assert client.patch("/api/me", headers=auth, json={"job_status": "student"}).status_code == 400
+    assert client.patch("/api/me", headers=auth, json={"categories": ["없는분야"]}).status_code == 400
+    # ai_keywords는 사용자가 고치는 값이 아니라서 보내도 무시한다
+    client.patch("/api/me", headers=auth, json={"ai_keywords": ["월세"]})
+    assert client.get("/api/me", headers=auth).get_json()["ai_keywords"] == []
+
+
+def test_favorites(client, auth):
+    assert client.get("/api/me/favorites", headers=auth).get_json()["total"] == 0
+
+    assert client.put("/api/me/favorites/P1", headers=auth).get_json() == {"policy_id": "P1", "favorited": True}
+    # 여러 번 불러도 결과가 같다
+    assert client.put("/api/me/favorites/P1", headers=auth).status_code == 200
+    client.put("/api/me/favorites/P3", headers=auth)  # 마감된 정책도 저장할 수 있다
+
+    body = client.get("/api/me/favorites", headers=auth).get_json()
+    assert body["total"] == 2
+    ids = {r["policy_id"] for r in body["results"]}
+    assert ids == {"P1", "P3"}
+
+    p3 = next(r for r in body["results"] if r["policy_id"] == "P3")
+    assert p3["apply_status"] == "closed"  # 마감돼도 목록에서 빼지 않는다
+    saved = next(r for r in body["results"] if r["policy_id"] == "P1")
+    assert saved["favorited_at"]
+    assert saved["operating_org"] == "은평구청"  # 목록 API와 같은 필드를 쓴다
+
+    assert client.delete("/api/me/favorites/P1", headers=auth).get_json()["favorited"] is False
+    assert client.delete("/api/me/favorites/P1", headers=auth).status_code == 200  # 없어도 에러 아님
+    assert client.get("/api/me/favorites", headers=auth).get_json()["total"] == 1
+
+    assert client.put("/api/me/favorites/NOPE", headers=auth).status_code == 404
+    assert client.put("/api/me/favorites/P1").status_code == 401  # 토큰 없이는 안 된다
+
+
+def test_favorites_are_per_user(client, auth):
+    client.put("/api/me/favorites/P1", headers=auth)
+    other = signup(client, email="other@example.com").get_json()
+    other_auth = {"Authorization": f"Bearer {other['token']}"}
+    assert client.get("/api/me/favorites", headers=other_auth).get_json()["total"] == 0

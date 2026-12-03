@@ -22,6 +22,10 @@ class Config:
 
     CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
 
+    # 로그인 토큰 서명에 쓴다. 없으면 회원 API만 막히고 나머지는 그대로 동작한다.
+    JWT_SECRET = os.getenv("JWT_SECRET", "")
+    JWT_EXPIRE_DAYS = 7
+
     AI_BATCH_SIZE = 10
     DEFAULT_PAGE_SIZE = 10
     MAX_PAGE_SIZE = 30
@@ -32,3 +36,4 @@ class TestConfig(Config):
     SQLALCHEMY_DATABASE_URI = "sqlite://"
     SQLALCHEMY_ENGINE_OPTIONS = {}
     YOUTHCENTER_API_KEY = "test-key"
+    JWT_SECRET = "test-secret-" + "0" * 32  # HS256은 32바이트 미만 키를 취약하다고 본다

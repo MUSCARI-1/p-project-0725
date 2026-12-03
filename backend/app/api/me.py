@@ -1,0 +1,86 @@
+from datetime import datetime
+
+from flask import current_app, jsonify, request
+from sqlalchemy import func, select
+
+from ..errors import not_found
+from ..extensions import db
+from ..models import Policy, UserFavorite
+from ..services import auth as auth_service
+from ..services import serializers
+from ..services.validators import parse_profile_update
+from ..utils import int_value, json_body, today_kst
+from . import bp
+
+
+@bp.get("/me")
+def get_me():
+    return jsonify(serializers.user_me(auth_service.current_user()))
+
+
+@bp.patch("/me")
+def update_me():
+    user = auth_service.current_user()
+    changes = parse_profile_update(json_body(), today_kst())
+    for key, value in changes.items():
+        setattr(user, key, value)
+    if changes:
+        user.profile_updated_at = datetime.now()
+    db.session.commit()
+    return jsonify(serializers.user_me(user))
+
+
+def _policy_or_404(policy_id: str) -> Policy:
+    policy = db.session.get(Policy, policy_id)
+    if policy is None:
+        raise not_found(f"정책을 찾을 수 없습니다: {policy_id}")
+    return policy
+
+
+@bp.get("/me/favorites")
+def list_favorites():
+    user = auth_service.current_user()
+    today = today_kst()
+    page = int_value(request.args.get("page"), "page", 1, 1, 10_000)
+    size = int_value(request.args.get("size"), "size", current_app.config["DEFAULT_PAGE_SIZE"], 1, 100)
+
+    q = (
+        select(Policy, UserFavorite.created_at)
+        .join(UserFavorite, UserFavorite.policy_id == Policy.policy_id)
+        .where(UserFavorite.user_id == user.id)
+    )
+    total = db.session.scalar(select(func.count()).select_from(q.subquery()))
+    rows = db.session.execute(
+        q.order_by(UserFavorite.created_at.desc(), Policy.policy_id.desc())
+        .offset((page - 1) * size)
+        .limit(size)
+    ).all()
+    # 마감된 정책도 빼지 않는다. 저장해 둔 게 조용히 사라지면 혼란스럽다 (apply_status가 closed로 온다)
+    return jsonify(
+        total=total,
+        page=page,
+        size=size,
+        results=[serializers.favorite_item(p, today, created_at) for p, created_at in rows],
+    )
+
+
+@bp.put("/me/favorites/<policy_id>")
+def add_favorite(policy_id: str):
+    user = auth_service.current_user()
+    _policy_or_404(policy_id)
+    # 이미 저장돼 있어도 에러로 보지 않는다. 여러 번 불러도 결과가 같아야 한다
+    if db.session.get(UserFavorite, (user.id, policy_id)) is None:
+        db.session.add(UserFavorite(user_id=user.id, policy_id=policy_id))
+        db.session.commit()
+    return jsonify(policy_id=policy_id, favorited=True)
+
+
+@bp.delete("/me/favorites/<policy_id>")
+def remove_favorite(policy_id: str):
+    user = auth_service.current_user()
+    _policy_or_404(policy_id)
+    row = db.session.get(UserFavorite, (user.id, policy_id))
+    if row is not None:
+        db.session.delete(row)
+        db.session.commit()
+    return jsonify(policy_id=policy_id, favorited=False)
