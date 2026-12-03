@@ -40,6 +40,36 @@ npm run dev
 첫 `python run.py` 실행 때 DB 파일(`backend/local.db`)을 만들고 정책 데이터를 자동으로 받아온다. 약 30초에서 1분 걸리고, 그다음부터는 바로 켜진다.
 DB는 SQLite라서 따로 설치할 것이 없다. 배포할 때만 `.env`의 `DATABASE_URL`에 MySQL 주소를 넣는다.
 
+## 업데이트 받은 뒤
+
+`git pull` 했는데 서버가 안 켜지거나 전에 없던 오류가 나면 아래를 순서대로 한다.
+
+**1. 패키지**
+
+```bash
+pip install -r backend/requirements.txt
+pip install -r ai/requirements.txt      # Gemini 키를 쓸 때만
+```
+
+**2. `.env`에 `JWT_SECRET`**
+
+없으면 회원 API만 막히고 추천·상세·챗봇은 그대로 동작한다. 32자 이상이어야 한다.
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+**3. DB 다시 만들기**
+
+테이블이 바뀐 PR을 받았으면 필요하다. `db.create_all()`은 **없는 테이블만 만들고 기존 테이블에 컬럼을 추가하지 않는다.** 그래서 컬럼이 늘면 DB를 다시 만들어야 한다. 30초에서 1분 걸린다.
+
+```bash
+rm backend/local.db
+python run.py
+```
+
+> 마이그레이션 도구(Alembic)를 쓰면 이 과정이 명령 한 줄로 줄지만, 4주 일정에는 과해서 넣지 않았다. 회원 테이블이 확정돼서 앞으로 컬럼이 바뀔 일은 거의 없다.
+
 ## 처리 흐름
 
 ```
