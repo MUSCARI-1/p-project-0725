@@ -59,7 +59,7 @@ tests/
 | POST | `/api/chat` | 정책 상담 챗봇 (기능 3) |
 | POST | `/api/auth/signup` | 회원가입 |
 | POST | `/api/auth/login` | 로그인 |
-| GET·PATCH | `/api/me` | 내 정보·프로필 조회/수정 |
+| GET·PATCH·DELETE | `/api/me` | 내 정보·프로필 조회/수정, 회원 탈퇴 |
 | GET | `/api/me/favorites` | 관심 정책 목록 |
 | PUT·DELETE | `/api/me/favorites/<policy_id>` | 관심 정책 추가/해제 |
 | GET | `/api/me/today` | 오늘의 추천 정책 + 나에게 맞는 새 정책 (기능 4) |
@@ -288,6 +288,23 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 값 검증 규칙은 추천 요청과 같다(정해진 enum 값만, `region_code`는 `GET /api/regions` 목록에 있는 것만). 응답은 `GET /api/me`와 같다.
 `ai_keywords`는 여기서 바꿀 수 없다. 사용자가 고치는 값이 아니라서, 보내도 무시한다.
 
+### DELETE /api/me — 회원 탈퇴
+
+토큰과 **비밀번호**가 필요하다. 토큰만으로 지워지면 잘못 누르거나 토큰이 새어 나갔을 때 되돌릴 수 없어서다.
+
+```json
+{ "password": "..." }
+```
+
+```json
+{ "deleted": true }
+```
+
+- 회원 정보, 프로필, 관심 정책, 저장된 오늘의 추천을 **모두 지운다.** 되돌릴 수 없다. 같은 이메일로 다시 가입할 수 있다.
+- 지운 뒤 그 회원의 토큰은 모두 401이 된다. 프론트는 성공 응답을 받으면 토큰을 지우고 첫 화면으로 보낸다.
+- 비밀번호가 틀리면 **401이 아니라 400 `INVALID_REQUEST`** 다. 프론트는 401을 받으면 로그아웃시키는데, 비밀번호를 잘못 친 것만으로 로그아웃되면 안 되기 때문이다. `message`를 그대로 보여 주면 된다.
+- 토큰에는 회원 번호와 함께 이메일로 만든 값(`acc`)이 들어 있다. 탈퇴한 회원 번호를 DB가 다음 가입자에게 다시 줄 수 있어서(SQLite는 마지막 번호를 재사용한다), 회원 번호만 보면 탈퇴한 사람의 옛 토큰이 새 가입자 계정으로 통하기 때문이다.
+
 ### 관심 분야(`categories`)와 AI 키워드(`ai_keywords`)는 다르다
 
 이름이 비슷해서 헷갈리기 쉬운데 출처가 다르고, **서로 덮어쓰지 않는다.**
@@ -301,7 +318,7 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 
 - 저장하는 건 `keywords`뿐이다. `understand_message`가 같이 돌려주는 `job_status`·`education`·`marital_status`는 **저장하지 않는다.** 사용자가 직접 고른 프로필 값을 AI 추측으로 덮어쓰게 되기 때문이다.
 - 상황 문장(`message`) 원문도 저장하지 않는다. `keywords`는 정책 용어로 바꾼 짧은 단어 2~5개뿐이고, 프롬프트에 개인 식별 정보를 넣지 말라는 규칙이 있어서 원문보다 안전하다.
-- `ai_keywords_updated_at`이 필요한 이유는, 한 달 전에 뽑은 키워드로 "최근 '월세' 질문 기준 추천"이라고 쓰면 안 되기 때문이다. 화면에서 며칠까지를 "최근"으로 볼지 정해서 쓴다.
+- `ai_keywords_updated_at`이 필요한 이유는, 한 달 전에 뽑은 키워드로 "최근 '월세' 질문 기준 추천"이라고 쓰면 안 되기 때문이다. 오늘의 추천은 **14일** 안에 저장된 것만 쓴다.
 - **비회원은 저장하지 않는다.** 추천 요청마다 문장을 같이 보내므로 저장할 필요가 없다.
 
 ### GET /api/me/favorites

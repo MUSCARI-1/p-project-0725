@@ -1,14 +1,16 @@
 from __future__ import annotations
 
+import hashlib
 from datetime import datetime, timedelta, timezone
 
 import jwt
 from flask import current_app, request
+from sqlalchemy import delete
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from ..errors import ApiError, unauthorized
 from ..extensions import db
-from ..models import User
+from ..models import DailyRecommendation, User, UserFavorite
 
 
 def hash_password(password: str) -> str:
@@ -28,15 +30,36 @@ def _secret() -> str:
 
 def create_token(user: User) -> str:
     now = datetime.now(timezone.utc)
-    payload = {"sub": str(user.id), "iat": now, "exp": now + timedelta(days=current_app.config["JWT_EXPIRE_DAYS"])}
+    payload = {
+        "sub": str(user.id),
+        "acc": _account_key(user),
+        "iat": now,
+        "exp": now + timedelta(days=current_app.config["JWT_EXPIRE_DAYS"]),
+    }
     return jwt.encode(payload, _secret(), algorithm="HS256")
 
 
-def _user_id_from_token(token: str) -> int | None:
+def _account_key(user: User) -> str:
+    # 회원 번호만으로는 계정을 구별할 수 없다. 탈퇴한 회원 번호를 DB가 다음 가입자에게 다시 줄 수 있어서다
+    # (SQLite는 마지막 번호를 지우면 재사용한다). 그러면 탈퇴한 사람의 옛 토큰이 새 계정으로 통한다.
+    # 그래서 토큰에 이메일로 만든 값을 같이 넣고 대조한다. 이메일 원문은 토큰에 넣지 않는다
+    return hashlib.sha256(user.email.encode("utf-8")).hexdigest()[:16]
+
+
+def _user_from_token(token: str) -> User | None:
     try:
-        return int(jwt.decode(token, _secret(), algorithms=["HS256"])["sub"])
+        payload = jwt.decode(token, _secret(), algorithms=["HS256"], options={"require": ["sub", "acc", "exp"]})
+        user = db.session.get(User, int(payload["sub"]))
     except (jwt.PyJWTError, KeyError, TypeError, ValueError):
         return None
+    if user is None or payload["acc"] != _account_key(user):
+        return None
+    return user
+
+
+def _bearer_token() -> str | None:
+    scheme, _, token = request.headers.get("Authorization", "").partition(" ")
+    return token.strip() if scheme.lower() == "bearer" and token.strip() else None
 
 
 def optional_user() -> User | None:
@@ -44,20 +67,29 @@ def optional_user() -> User | None:
 
     토큰이 만료됐다고 추천까지 막으면 안 되기 때문이다. 회원 전용 API는 current_user()를 쓴다.
     """
-    scheme, _, token = request.headers.get("Authorization", "").partition(" ")
-    if scheme.lower() != "bearer" or not token.strip() or not current_app.config["JWT_SECRET"]:
+    token = _bearer_token()
+    if token is None or not current_app.config["JWT_SECRET"]:
         return None
-    user_id = _user_id_from_token(token.strip())
-    return db.session.get(User, user_id) if user_id is not None else None
+    return _user_from_token(token)
 
 
 def current_user() -> User:
     """`Authorization: Bearer <토큰>` 헤더의 회원을 돌려준다. 없거나 틀리면 UNAUTHORIZED."""
-    scheme, _, token = request.headers.get("Authorization", "").partition(" ")
-    if scheme.lower() != "bearer" or not token.strip():
+    token = _bearer_token()
+    if token is None:
         raise unauthorized("로그인이 필요합니다. Authorization: Bearer <토큰> 헤더를 보내 주세요.")
-    user_id = _user_id_from_token(token.strip())
-    user = db.session.get(User, user_id) if user_id is not None else None
+    user = _user_from_token(token)
     if user is None:
         raise unauthorized("토큰이 올바르지 않거나 만료됐습니다. 다시 로그인해 주세요.")
     return user
+
+
+def delete_user(user: User) -> None:
+    """회원과 그 회원의 데이터(관심 정책, 저장된 오늘의 추천)를 모두 지운다.
+
+    SQLite는 외래키 CASCADE가 꺼져 있어서 딸린 행을 직접 지운다. 지운 뒤 그 회원의 토큰은 모두 401이 된다.
+    """
+    db.session.execute(delete(UserFavorite).where(UserFavorite.user_id == user.id))
+    db.session.execute(delete(DailyRecommendation).where(DailyRecommendation.user_id == user.id))
+    db.session.delete(user)
+    db.session.commit()

@@ -3,13 +3,13 @@ from datetime import datetime
 from flask import current_app, jsonify, request
 from sqlalchemy import func, select
 
-from ..errors import not_found
+from ..errors import invalid, not_found
 from ..extensions import db
 from ..models import Policy, UserFavorite
 from ..services import auth as auth_service
 from ..services import serializers
 from ..services import today as today_service
-from ..services.validators import parse_profile_update
+from ..services.validators import parse_delete_account_request, parse_profile_update
 from ..utils import int_value, json_body, today_kst
 from . import bp
 
@@ -17,6 +17,18 @@ from . import bp
 @bp.get("/me")
 def get_me():
     return jsonify(serializers.user_me(auth_service.current_user()))
+
+
+@bp.delete("/me")
+def delete_me():
+    user = auth_service.current_user()
+    password = parse_delete_account_request(json_body())
+    if not auth_service.password_matches(user, password):
+        # 401이 아니라 400으로 준다. 프론트는 401을 받으면 토큰을 지우고 로그인 화면으로 보내는데,
+        # 비밀번호를 잘못 친 것만으로 로그아웃되면 안 되기 때문이다
+        raise invalid("비밀번호가 올바르지 않습니다.")
+    auth_service.delete_user(user)
+    return jsonify(deleted=True)
 
 
 @bp.get("/me/today")
