@@ -39,6 +39,18 @@ def _user_id_from_token(token: str) -> int | None:
         return None
 
 
+def optional_user() -> User | None:
+    """로그인 없이도 되는 API(추천 등)에서 쓴다. 토큰이 없거나 틀려도 에러 없이 None이다.
+
+    토큰이 만료됐다고 추천까지 막으면 안 되기 때문이다. 회원 전용 API는 current_user()를 쓴다.
+    """
+    scheme, _, token = request.headers.get("Authorization", "").partition(" ")
+    if scheme.lower() != "bearer" or not token.strip() or not current_app.config["JWT_SECRET"]:
+        return None
+    user_id = _user_id_from_token(token.strip())
+    return db.session.get(User, user_id) if user_id is not None else None
+
+
 def current_user() -> User:
     """`Authorization: Bearer <토큰>` 헤더의 회원을 돌려준다. 없거나 틀리면 UNAUTHORIZED."""
     scheme, _, token = request.headers.get("Authorization", "").partition(" ")

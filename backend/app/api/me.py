@@ -8,6 +8,7 @@ from ..extensions import db
 from ..models import Policy, UserFavorite
 from ..services import auth as auth_service
 from ..services import serializers
+from ..services import today as today_service
 from ..services.validators import parse_profile_update
 from ..utils import int_value, json_body, today_kst
 from . import bp
@@ -16,6 +17,12 @@ from . import bp
 @bp.get("/me")
 def get_me():
     return jsonify(serializers.user_me(auth_service.current_user()))
+
+
+@bp.get("/me/today")
+def get_today():
+    user = auth_service.current_user()
+    return jsonify(today_service.build_today(user, today_kst(), current_app.config["AI_BATCH_SIZE"]))
 
 
 @bp.patch("/me")

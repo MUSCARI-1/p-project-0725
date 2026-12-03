@@ -4,6 +4,8 @@ from __future__ import annotations
 import logging
 import sys
 
+from flask import g, has_app_context
+
 from ..config import ROOT_DIR
 from . import codes
 
@@ -13,6 +15,16 @@ if str(ROOT_DIR) not in sys.path:
 import ai  # noqa: E402
 
 log = logging.getLogger(__name__)
+
+
+def _mark_degraded() -> None:
+    # 이번 요청에서 AI 대신 규칙 기반 결과를 썼다는 표시다. 오늘의 추천이 이 결과를 하루 동안 저장하지 않게 한다
+    if has_app_context():
+        g.ai_degraded = True
+
+
+def degraded() -> bool:
+    return has_app_context() and bool(g.get("ai_degraded"))
 
 ELIGIBILITY = {"eligible", "check_needed", "ineligible"}
 REASON_RESULTS = {"met", "unmet", "unknown"}
@@ -27,6 +39,7 @@ def rank_policies(profile: dict, candidate_ids: list[str]) -> list[str]:
         ranked = list(ai.rank_policies(profile, list(candidate_ids)))
     except Exception:
         log.exception("ai.rank_policies 실패 → 기본 순서 사용")
+        _mark_degraded()
         return list(candidate_ids)
     allowed = set(candidate_ids)
     ordered = [i for i in dict.fromkeys(ranked) if i in allowed]
@@ -67,6 +80,7 @@ def judge_policies(profile: dict, policies: list[dict]) -> dict[str, dict]:
         judged = ai.judge_policies(profile, policies) or []
     except Exception:
         log.exception("ai.judge_policies 실패 → 규칙 기반 결과 사용")
+        _mark_degraded()
         return fallbacks
     out = dict(fallbacks)
     for j in judged:

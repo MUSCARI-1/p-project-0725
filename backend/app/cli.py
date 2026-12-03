@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from .extensions import db
 from .models import Policy
 from .services import ai_adapter, regions
+from .services import today as today_service
 from .services.sync import prune_missing, upsert_policies
 from .services.youthcenter import YouthCenterClient
 
@@ -27,6 +28,8 @@ def sync_all(echo=print, page_size=100, max_pages=None, prune=False, index=False
             echo("일부만 수집해서 --prune 은 건너뜀")
         else:
             echo(f"삭제된 정책: {prune_missing(seen)}건")
+    # 정책이 바뀌었으니 저장해 둔 오늘의 추천은 버리고 다음 요청 때 다시 계산한다
+    today_service.clear_cache()
     if index:
         if ai_adapter.refresh_search_index(echo) is None:
             echo("AI 검색 색인은 건너뜀 (Gemini 키가 없거나 갱신 실패)")

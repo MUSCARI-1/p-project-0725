@@ -16,7 +16,7 @@
 app/
   __init__.py        create_app()
   config.py          환경변수 (.env는 레포 루트에 둔다)
-  models.py          policies / policy_regions / policy_categories
+  models.py          policies / policy_regions / policy_categories / users / user_favorites / daily_recommendations
   cli.py             첫 실행 자동 준비, flask sync-policies, import-regions
   data/regions.json  시도·시군구 코드 목록 (2026-06-30 법정동 기준)
   errors.py          에러 응답 형식
@@ -28,7 +28,8 @@ app/
     codes.py         프론트 입력값 ↔ 온통청년 코드 매핑
     regions.py       지역 목록 읽기, 지역 코드 검증, 상위 지역까지 포함한 검색 코드 계산
     rules.py         코드값 기반 자격 체크 (나이/지역/결혼/취업/학력/소득)
-    recommend.py     추천 흐름
+    recommend.py     추천 흐름 (후보 거르기 → 정렬 → 자격 판단)
+    today.py         오늘의 추천 (GET /api/me/today), 추천 때 AI 관심 단어 저장
     ai_adapter.py    ai/ 패키지 호출. AI 오류가 나면 규칙 기반 결과로 대신 응답한다
 tests/
 ```
@@ -61,6 +62,7 @@ tests/
 | GET·PATCH | `/api/me` | 내 정보·프로필 조회/수정 |
 | GET | `/api/me/favorites` | 관심 정책 목록 |
 | PUT·DELETE | `/api/me/favorites/<policy_id>` | 관심 정책 추가/해제 |
+| GET | `/api/me/today` | 오늘의 추천 정책 + 나에게 맞는 새 정책 (기능 4) |
 
 ### POST /api/recommend
 
@@ -112,7 +114,7 @@ tests/
 - 그래서 AI가 읽은 값이 입력값과 달라도 서버는 아무것도 바꾸지 않는다. 화면에서 사용자가 칩을 보고 직접 고치게 한다.
 - 정해진 값이 아니면 버리고 `null`이나 빈 배열로 준다(enum 3개는 `GET /api/meta`의 값, `categories`는 분야 5개). `keywords`는 공백·중복을 빼고 최대 5개다.
 - AI를 한 번 더 부르므로 추천 응답이 그만큼 느려진다. 같은 문장은 AI 쪽에서 캐시한다.
-- 회원 기능이 붙으면 `keywords`를 `users.ai_keywords`에 저장해 "오늘의 추천"의 추천 사유에 쓴다. 자세한 건 아래 「관심 분야와 AI 키워드는 다르다」를 본다.
+- **로그인한 상태로 요청하면**(`Authorization: Bearer <토큰>`) `keywords`를 `users.ai_keywords`에 저장해 「오늘의 추천」에 쓴다. 토큰이 없거나 만료돼도 에러 없이 저장만 건너뛰고, 응답은 게스트와 똑같다. AI가 단어를 못 뽑으면 예전 단어를 지우지 않는다. 자세한 건 아래 「관심 분야와 AI 키워드는 다르다」를 본다.
 
 ### GET /api/regions
 
@@ -293,7 +295,7 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 | | 출처 | 언제 바뀌나 | 쓰는 곳 |
 |---|---|---|---|
 | `categories` | 사용자가 화면에서 직접 선택 | 사용자가 바꿀 때만 | 추천 요청의 분야 필터 |
-| `ai_keywords` | AI가 상황 문장에서 추출 (`ai.understand_message`의 `keywords`) | 추천 요청을 보낼 때마다 | "오늘의 추천"의 추천 사유 문구 |
+| `ai_keywords` | AI가 상황 문장에서 추출 (`ai.understand_message`의 `keywords`) | 로그인한 상태로 추천 요청을 보낼 때마다 | 「오늘의 추천」 정렬과 추천 사유 문구 (`GET /api/me/today`) |
 
 사용자가 "주거"만 골라 뒀는데 "취업 준비 중이에요"라고 한 번 썼다고 `categories`를 `["일자리"]`로 바꿔 버리면, 다음에 들어왔을 때 자기가 고른 값이 멋대로 바뀌어 있게 된다. 그래서 칸을 나눴다.
 
@@ -345,6 +347,39 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
 `DELETE`면 `favorited`가 `false`다. 둘 다 여러 번 호출해도 결과가 같아서, 이미 저장된 걸 또 `PUT`해도 에러가 아니다. 없는 `policy_id`면 `NOT_FOUND`다.
+
+### GET /api/me/today
+
+토큰이 필요하다. 홈 화면의 "오늘의 추천 정책"과 "나에게 맞는 새 정책"에 쓴다. 페이지로 띄울지 모달이나 홈 한 칸으로 넣을지는 화면이 정한다.
+
+```json
+{
+  "status": "ok",
+  "message": "",
+  "date": "2026-12-03",
+  "basis": {
+    "type": "keywords",
+    "keywords": ["월세", "주거비"],
+    "keywords_updated_at": "2026-12-03T10:30:00",
+    "text": "최근 관심 '월세·주거비' 기준"
+  },
+  "picks": [ { "policy_id": "...", "name": "...", "eligibility": "eligible", "reasons": [], "days_left": 12, "...": "POST /api/recommend의 results[]와 같은 모양" } ],
+  "new_for_me": { "days": 30, "total": 2, "results": [ { "...": "GET /api/policies 목록과 같은 모양" } ] },
+  "cached": false
+}
+```
+
+만드는 방법은 `POST /api/recommend`와 같다. 새 AI 기능은 없다.
+
+1. 저장된 프로필로 자격이 되는 정책만 남긴다 (규칙 판정)
+2. 최근 14일 안에 저장된 `ai_keywords`를 상황 문장 자리에 넣어 정렬한다 (`ai.rank_policies`). 없으면 마감 임박 순이다
+3. 상위 10개를 AI로 판단하고(`ai.judge_policies`), 불가를 뺀 앞 5개가 `picks`다
+4. `new_for_me`는 1번을 통과한 정책 중 최근 30일 안에 **최초 등록**된 것이다 (`GET /api/policies?days=30`과 같은 기준). AI 판단은 하지 않는다
+
+- `basis.text`는 추천 이유 문구로 섹션 제목 옆에 그대로 쓴다. 관심 단어가 없거나 14일보다 오래됐으면 `type`이 `profile`이고 `"내 조건 기준"`이다.
+- `status`가 `profile_needed`면 프로필에 생년월일이 없는 것이다. `message`를 보여 주고 프로필 입력으로 보낸다. 이때 `picks`는 빈 배열이다.
+- 결과는 **회원마다 하루 동안 저장해 두고**(`daily_recommendations` 테이블) 같은 날 다시 부르면 바로 준다(`cached: true`). 날짜가 바뀌거나, 프로필·관심 단어가 바뀌거나, 정책을 새로 받으면(`sync-policies`) 다시 계산한다. AI가 실패해서 규칙 기반 결과로 대신한 경우는 저장하지 않는다.
+- 비회원에게는 이 API 대신 `GET /api/policies?sort=registered&days=30`, `?sort=deadline&size=5`를 보여 준다.
 
 ### 프론트에서 알아야 할 것
 

@@ -62,9 +62,9 @@ def _drop_same_name(ranked_ids: list[str], keys: dict[str, tuple]) -> list[str]:
     return out
 
 
-def recommend(profile: dict, today: date, batch_size: int) -> dict:
+def find_candidates(profile: dict, today: date) -> tuple[list[str], dict[str, list[dict]], dict[str, tuple]]:
+    """DB 필터와 규칙 판정을 통과한 후보. 마감 임박 순이다. (후보 번호, 번호별 규칙 판정, 중복 판단용 키)"""
     region_matched = True if profile.get("region_code") else None
-
     candidate_ids: list[str] = []
     rule_checks: dict[str, list[dict]] = {}
     same_name_keys: dict[str, tuple] = {}
@@ -75,13 +75,27 @@ def recommend(profile: dict, today: date, batch_size: int) -> dict:
         candidate_ids.append(row.policy_id)
         rule_checks[row.policy_id] = reasons
         same_name_keys[row.policy_id] = (" ".join((row.name or "").split()), (row.supervising_org or "").strip())
+    return candidate_ids, rule_checks, same_name_keys
+
+
+def rank(profile: dict, candidate_ids: list[str], same_name_keys: dict[str, tuple]) -> list[str]:
+    return _drop_same_name(ai_adapter.rank_policies(profile, candidate_ids), same_name_keys)
+
+
+def recommend(profile: dict, today: date, batch_size: int) -> dict:
+    candidate_ids, rule_checks, same_name_keys = find_candidates(profile, today)
 
     page, size = profile["page"], profile["size"]
     # 화면의 '이렇게 이해했어요'용이다. 판정에는 쓰지 않고, 사용자가 보고 직접 고칠 수 있게 돌려만 준다
     understood = ai_adapter.understand_message(profile.get("message", ""))
-    ranked = _drop_same_name(ai_adapter.rank_policies(profile, candidate_ids), same_name_keys)
-    page_ids = ranked[(page - 1) * size : page * size]
+    ranked = rank(profile, candidate_ids, same_name_keys)
+    results = judge(profile, ranked[(page - 1) * size : page * size], rule_checks, today, batch_size)
+    # total은 AI 판단 전 후보 수라서 불가로 판단된 정책도 포함된다 (같은 이름은 하나로 센다)
+    return {"total": len(ranked), "page": page, "size": size, "understood": understood, "results": results}
 
+
+def judge(profile: dict, page_ids: list[str], rule_checks: dict[str, list[dict]], today: date, batch_size: int) -> list[dict]:
+    """정책들의 자격을 AI로 판단해 추천 결과 카드로 만든다. 불가는 맨 뒤로 보낸다."""
     policies = {p.policy_id: p for p in db.session.scalars(select(Policy).where(Policy.policy_id.in_(page_ids)))}
 
     results = []
@@ -117,5 +131,4 @@ def recommend(profile: dict, today: date, batch_size: int) -> dict:
 
     # 신청 가능·확인 필요를 앞에, 불가를 뒤에 두고 각 그룹 안에서는 추천 순서를 유지한다
     results.sort(key=lambda r: r["eligibility"] == "ineligible")
-    # total은 AI 판단 전 후보 수라서 불가로 판단된 정책도 포함된다 (같은 이름은 하나로 센다)
-    return {"total": len(ranked), "page": page, "size": size, "understood": understood, "results": results}
+    return results
