@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from datetime import date, datetime
 
 from ..errors import invalid
@@ -31,35 +32,46 @@ def _optional_int(body: dict, key: str, minimum: int):
     return value
 
 
-def parse_recommend_request(body: dict, today: date, default_size: int, max_size: int) -> dict:
-    birth_raw = body.get("birth_date")
-    if not isinstance(birth_raw, str):
+def _birth_date(value, today: date) -> date:
+    if not isinstance(value, str):
         raise invalid("birth_date 는 필수입니다. (YYYY-MM-DD)")
     try:
-        birth = datetime.strptime(birth_raw, "%Y-%m-%d").date()
+        birth = datetime.strptime(value, "%Y-%m-%d").date()
     except ValueError:
         raise invalid("birth_date 형식이 올바르지 않습니다.")
     if birth > today:
         raise invalid("birth_date 가 미래 날짜입니다.")
+    return birth
 
-    region_code = body.get("region_code")
-    if region_code in (None, ""):
-        region_code = None
-    elif not (isinstance(region_code, str) and region_code.isdigit() and len(region_code) == 5):
+
+def _region_code(value):
+    if value in (None, ""):
+        return None
+    if not (isinstance(value, str) and value.isdigit() and len(value) == 5):
         raise invalid("region_code 는 5자리 숫자 문자열이어야 합니다.")
-    elif not regions.is_valid(region_code):
-        raise invalid(f"region_code '{region_code}' 는 지역 목록에 없습니다. (GET /api/regions 참고)")
+    if not regions.is_valid(value):
+        raise invalid(f"region_code '{value}' 는 지역 목록에 없습니다. (GET /api/regions 참고)")
+    return value
 
-    raw_categories = body.get("categories") or []
-    if not isinstance(raw_categories, list) or not all(isinstance(c, str) for c in raw_categories):
+
+def _categories(value) -> list[str]:
+    raw = value or []
+    if not isinstance(raw, list) or not all(isinstance(c, str) for c in raw):
         raise invalid("categories 는 문자열 배열이어야 합니다.")
-    categories = []
-    for c in raw_categories:
+    out = []
+    for c in raw:
         norm = codes.normalize_category(c)
         if norm not in codes.CATEGORIES:
             raise invalid(f"categories 값 '{c}' 는 {', '.join(codes.CATEGORIES)} 중 하나여야 합니다.")
-        if norm not in categories:
-            categories.append(norm)
+        if norm not in out:
+            out.append(norm)
+    return out
+
+
+def parse_recommend_request(body: dict, today: date, default_size: int, max_size: int) -> dict:
+    birth = _birth_date(body.get("birth_date"), today)
+    region_code = _region_code(body.get("region_code"))
+    categories = _categories(body.get("categories"))
 
     message = body.get("message")
     if message is not None and not isinstance(message, str):
@@ -109,3 +121,59 @@ def parse_chat_request(body: dict) -> dict:
         "policy_id": policy_id.strip() if policy_id else None,
         "history": [{"role": h["role"], "content": h["content"]} for h in history],
     }
+
+
+EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+MIN_PASSWORD_LENGTH = 8
+# 추천 요청과 같은 이름·단위를 쓴다. 저장한 프로필을 변환 없이 추천 요청으로 옮기기 위해서다
+PROFILE_FIELDS = (
+    "birth_date", "region_code", "marital_status", "job_status",
+    "education", "annual_income", "household_size", "categories",
+)
+
+
+def _email(body: dict) -> str:
+    value = body.get("email")
+    if not isinstance(value, str) or not EMAIL_PATTERN.match(value.strip()):
+        raise invalid("email 형식이 올바르지 않습니다.")
+    # 대소문자만 다른 계정이 따로 생기지 않게 소문자로 맞춘다
+    email = value.strip().lower()
+    if len(email) > 255:
+        raise invalid("email 은 255자 이하여야 합니다.")
+    return email
+
+
+def parse_signup_request(body: dict) -> dict:
+    password = body.get("password")
+    if not isinstance(password, str) or len(password) < MIN_PASSWORD_LENGTH:
+        raise invalid(f"password 는 {MIN_PASSWORD_LENGTH}자 이상이어야 합니다.")
+    nickname = body.get("nickname")
+    if nickname is not None and not isinstance(nickname, str):
+        raise invalid("nickname 은 문자열이어야 합니다.")
+    return {"email": _email(body), "password": password, "nickname": (nickname or "").strip()[:50]}
+
+
+def parse_login_request(body: dict) -> dict:
+    password = body.get("password")
+    if not isinstance(password, str) or not password:
+        raise invalid("password 는 필수입니다.")
+    return {"email": _email(body), "password": password}
+
+
+def parse_profile_update(body: dict, today: date) -> dict:
+    """보낸 항목만 돌려준다. ai_keywords는 사용자가 고치는 값이 아니라서 보내도 무시한다."""
+    changes: dict = {}
+    for key in PROFILE_FIELDS:
+        if key not in body:
+            continue
+        if key == "birth_date":
+            changes[key] = _birth_date(body[key], today) if body[key] is not None else None
+        elif key == "region_code":
+            changes[key] = _region_code(body[key])
+        elif key == "categories":
+            changes[key] = _categories(body[key])
+        elif key in ("annual_income", "household_size"):
+            changes[key] = _optional_int(body, key, 0 if key == "annual_income" else 1)
+        else:
+            changes[key] = _optional_enum(body, key)
+    return changes

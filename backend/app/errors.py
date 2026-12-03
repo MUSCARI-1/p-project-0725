@@ -18,7 +18,21 @@ def not_found(message: str) -> ApiError:
     return ApiError("NOT_FOUND", message, 404)
 
 
-_HTTP_CODES = {400: "INVALID_REQUEST", 404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED", 415: "INVALID_REQUEST"}
+def unauthorized(message: str) -> ApiError:
+    return ApiError("UNAUTHORIZED", message, 401)
+
+
+def email_taken(message: str) -> ApiError:
+    return ApiError("EMAIL_TAKEN", message, 409)
+
+
+_HTTP_CODES = {
+    400: "INVALID_REQUEST",
+    401: "UNAUTHORIZED",
+    404: "NOT_FOUND",
+    405: "METHOD_NOT_ALLOWED",
+    415: "INVALID_REQUEST",
+}
 
 
 def register_error_handlers(app):

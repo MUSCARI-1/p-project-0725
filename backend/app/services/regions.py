@@ -24,6 +24,21 @@ def _parents() -> dict:
     return out
 
 
+@lru_cache(maxsize=1)
+def _names() -> dict:
+    out = {}
+    for sido in load():
+        out[sido["code"]] = sido["name"]
+        for s in sido["sigungu"]:
+            out[s["code"]] = f"{sido['name']} {s['name']}"
+    return out
+
+
+def name_of(code: str) -> str:
+    # 화면에 보여 줄 이름이다. 저장하지 않고 코드로 그때그때 찾는다
+    return _names().get(code, "")
+
+
 def is_valid(code: str) -> bool:
     return code in _parents()
 
@@ -72,4 +87,5 @@ def build_from_csv(csv_path: str) -> int:
     _FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     load.cache_clear()
     _parents.cache_clear()
+    _names.cache_clear()
     return sum(len(s["sigungu"]) for s in data)
