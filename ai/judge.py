@@ -3,10 +3,13 @@ from __future__ import annotations  # 타입 표시를 최신 문법으로 쓰�
 import hashlib  # 캐시 열쇠(같은 질문인지 구분하는 지문)를 만들기 위한 모듈입니다
 import logging  # 실패 이유를 화면(로그)에 남기기 위한 모듈입니다
 import re  # 조건 단어를 찾기 위한 정규식 모듈입니다
+import sqlite3  # 판단 결과를 파일에 저장하기 위한 모듈입니다 (서버를 꺼도 남게)
 import threading  # 여러 요청이 동시에 캐시를 건드려도 안전하게 하기 위한 모듈입니다
 import time  # 캐시 유효 시간을 재기 위한 모듈입니다
 from collections import OrderedDict  # 오래된 캐시부터 지우기 위해 순서를 기억하는 dict입니다
 from concurrent.futures import ThreadPoolExecutor  # 여러 정책을 동시에 판단하기 위한 도구입니다
+from contextlib import closing  # 파일 연결을 다 쓰면 꼭 닫기 위한 도구입니다
+from pathlib import Path  # 파일 경로를 다루기 위한 모듈입니다
 from typing import Literal  # 정해진 값만 허용하는 타입을 만들기 위한 도구입니다
 
 from pydantic import BaseModel, Field  # Gemini 답을 정해진 JSON 모양으로 받기 위한 도구입니다
@@ -81,25 +84,65 @@ def _cache_key(text: str) -> str:  # AI에게 보낼 글로 캐시 열쇠를 만
     return hashlib.sha1(text.encode("utf-8")).hexdigest()  # 사용자 조건·정책 내용·백엔드 판정이 하나라도 다르면 열쇠도 달라집니다
 
 
-def _cache_get(key: str) -> Judgment | None:  # 캐시에서 판단 결과를 꺼내는 함수입니다
+DISK_FILE = Path(__file__).with_name("prepared") / "judge_cache.sqlite"  # 서버를 꺼도 남는 판단 결과 파일입니다 (ai/prepared/, git에는 안 올라감)
+DISK_TTL = 7 * 24 * 60 * 60  # 파일에 저장한 판단 결과는 7일 동안 재사용합니다
+DISK_CACHE = True  # 파일 캐시를 쓸지입니다 (eval은 시험 점수가 캐시로 부풀지 않게 False로 끔)
+
+
+def _disk() -> sqlite3.Connection:  # 판단 결과 파일을 엽니다 (없으면 만듦)
+    DISK_FILE.parent.mkdir(exist_ok=True)  # ai/prepared/ 폴더가 없으면 만들고
+    conn = sqlite3.connect(DISK_FILE, timeout=5)  # 파일을 엽니다 (다른 요청이 쓰는 중이면 5초까지 기다림)
+    conn.execute("CREATE TABLE IF NOT EXISTS judgments (key TEXT PRIMARY KEY, saved_at REAL NOT NULL, data TEXT NOT NULL)")  # {열쇠, 저장 시각, 판단 결과 JSON} 표
+    return conn  # 연결을 돌려줍니다
+
+
+def _disk_get(key: str) -> Judgment | None:  # 파일에서 판단 결과를 찾습니다 (없거나 7일이 지났거나 읽기 실패면 None)
+    if not DISK_CACHE:  # 파일 캐시를 껐으면
+        return None  # 찾지 않습니다
+    try:  # 파일 문제로 판단 전체가 멈추지 않게 감쌉니다
+        with closing(_disk()) as conn:  # 파일을 열고
+            row = conn.execute("SELECT data FROM judgments WHERE key = ? AND saved_at >= ?", (key, time.time() - DISK_TTL)).fetchone()  # 7일 안에 저장된 결과만 찾습니다
+        return Judgment.model_validate_json(row[0]) if row else None  # 있으면 판단 결과로 되돌립니다
+    except Exception as e:  # 실패하면
+        log.warning("판단 캐시 파일 읽기 실패: %s: %s", type(e).__name__, e)  # 이유를 남기고
+        return None  # 없는 것으로 보고 AI에게 물어봅니다
+
+
+def _disk_put(key: str, judgment: Judgment) -> None:  # 판단 결과를 파일에도 저장합니다
+    if not DISK_CACHE:  # 파일 캐시를 껐으면
+        return  # 저장하지 않습니다
+    try:  # 파일 문제로 판단 결과가 안 나가는 일이 없게 감쌉니다
+        with closing(_disk()) as conn, conn:  # 파일을 열고 한 번에 저장합니다
+            now = time.time()  # 지금 시각
+            conn.execute("INSERT OR REPLACE INTO judgments VALUES (?, ?, ?)", (key, now, judgment.model_dump_json()))  # 같은 열쇠면 새 결과로 바꿉니다
+            conn.execute("DELETE FROM judgments WHERE saved_at < ?", (now - DISK_TTL,))  # 7일이 지난 결과는 지웁니다 (파일이 계속 커지지 않게)
+    except Exception as e:  # 실패하면
+        log.warning("판단 캐시 파일 저장 실패: %s: %s", type(e).__name__, e)  # 이유만 남깁니다 (메모리 캐시는 그대로 동작)
+
+
+def _cache_get(key: str) -> Judgment | None:  # 캐시에서 판단 결과를 꺼내는 함수입니다 (메모리 → 파일 순서로 찾음)
     with _lock:  # 다른 요청과 겹치지 않게 잠그고
         hit = _cache.get(key)  # 열쇠로 찾아봅니다
-        if not hit:  # 없으면
-            return None  # 없다고 알려 줍니다
-        saved_at, judgment = hit  # 저장 시각과 결과를 꺼냅니다
-        if time.time() - saved_at > CACHE_TTL:  # 1시간이 지났으면
-            del _cache[key]  # 오래된 결과라서 지우고
-            return None  # 없다고 알려 줍니다 (다시 AI에게 물어봄)
-        _cache.move_to_end(key)  # 최근에 쓴 것으로 표시해서 늦게 지워지게 합니다
-        return judgment  # 저장해 둔 판단 결과를 돌려줍니다
+        if hit:  # 메모리에 있으면
+            saved_at, judgment = hit  # 저장 시각과 결과를 꺼냅니다
+            if time.time() - saved_at <= CACHE_TTL:  # 1시간이 안 지났으면
+                _cache.move_to_end(key)  # 최근에 쓴 것으로 표시해서 늦게 지워지게 합니다
+                return judgment  # 저장해 둔 판단 결과를 돌려줍니다
+            del _cache[key]  # 오래된 결과라서 지웁니다 (파일에서 다시 찾아봄)
+    judgment = _disk_get(key)  # 메모리에 없으면 파일에서 찾습니다 (서버를 껐다 켜도 남아 있음)
+    if judgment:  # 파일에 있으면
+        _cache_put(key, judgment, disk=False)  # 다음엔 더 빨리 찾게 메모리에도 넣습니다 (파일엔 이미 있음)
+    return judgment  # 결과 (없으면 None → AI에게 물어봄)
 
 
-def _cache_put(key: str, judgment: Judgment) -> None:  # 판단 결과를 캐시에 넣는 함수입니다
+def _cache_put(key: str, judgment: Judgment, disk: bool = True) -> None:  # 판단 결과를 캐시에 넣는 함수입니다 (성공한 판단만 불림)
     with _lock:  # 다른 요청과 겹치지 않게 잠그고
         _cache[key] = (time.time(), judgment)  # 지금 시각과 함께 저장합니다
         _cache.move_to_end(key)  # 가장 최근 것으로 표시합니다
         while len(_cache) > CACHE_MAX:  # 최대 개수를 넘으면
             _cache.popitem(last=False)  # 가장 오래된 것부터 지웁니다
+    if disk:  # 새로 판단한 결과면
+        _disk_put(key, judgment)  # 파일에도 저장합니다
 
 
 NARRATIVE = ("income_text", "extra_qualification", "excluded_targets")  # AI가 읽어야 하는 '글로 적힌 조건' 칸들입니다 (소득 설명, 추가 자격, 참여 제한)

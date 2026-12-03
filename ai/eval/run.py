@@ -122,7 +122,8 @@ def save(judge: list[dict], rank: list[dict], seconds: float, und: list[dict] | 
 
 def clear_caches() -> None:  # 저장해 둔 AI 답을 비우는 함수입니다 (안 비우면 2번째부터 AI를 부르지 않고 같은 답이 나옴)
     understand_module._understand.cache_clear()  # 조건 뽑기 캐시
-    judge_module._cache.clear()  # 자격 판단 캐시
+    judge_module._cache.clear()  # 자격 판단 캐시 (메모리)
+    judge_module.DISK_CACHE = False  # 자격 판단 파일 캐시는 읽지도 쓰지도 않습니다 (서버를 돌리며 쌓인 결과로 점수가 부풀지 않게)
 
 
 def run_once(suffix: str = "") -> dict:  # 시험 전체를 한 번 돌리고 점수를 돌려주는 함수입니다
