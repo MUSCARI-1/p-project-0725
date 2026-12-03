@@ -161,7 +161,38 @@ def needs_ai(p: dict) -> bool:  # 이 정책에 AI 판단이 필요한지 확인
     return bool(CONDITION_WORDS.search(body))  # 조건으로 보이는 단어가 있으면 AI가 읽고, 없으면 백엔드 규칙 판정만으로 충분합니다
 
 
-def _merge(p: dict, j: Judgment | None, skipped: bool = False) -> dict:  # 백엔드 판단과 Gemini 판단을 합쳐 최종 결과를 만드는 함수입니다 (skipped=AI에 물어볼 게 없어서 건너뜀)
+TARGET_WORDS = [  # 정책 설명에 이 단어가 있으면 '그런 사람이 대상'이라는 뜻일 수 있습니다 (조건 이름, 사용자 정보 칸, 화면에 보일 이름, 찾을 패턴)
+    ("취업 상태", "job_status", "미취업자", r"미취업"),
+    ("취업 상태", "job_status", "구직자", r"구직자(?!\s*\d)"),  # '구직자 400여 명 참여'처럼 숫자가 붙으면 인원 설명이라 뺍니다
+    ("취업 상태", "job_status", "재직자", r"재직\s*(자|중|청년)"),
+    ("학력", "education", "재학생", r"재학\s*(생|중)|휴학생"),
+    ("학력", "education", "대학생", r"대학생"),
+    ("학력", "education", "졸업 예정자", r"졸업\s*\(?\s*예정\s*\)?\s*자"),
+    ("소득", "annual_income", "저소득층", r"저소득|기초\s*생활\s*수급|차상위|중위\s*소득"),
+    ("결혼", "marital_status", "신혼부부", r"신혼\s*부부|예비\s*부부"),
+]
+NOT_TARGET = re.compile(r"구인[^가-힣]{0,12}구직(자)?")  # '구인·구직 상담', '구인.구직자'는 기관이 하는 일이라 대상 조건이 아닙니다
+
+
+def _unknown(profile: dict, key: str) -> bool:  # 사용자 정보에서 그 칸이 '모름'인지 확인합니다
+    return profile.get(key) in (None, "", [])  # 값이 없거나 빈 목록이면 모름
+
+
+def _target_guard(p: dict, profile: dict) -> list[dict]:  # 정책 설명에만 적힌 대상 조건을 사용자가 모르면 '확인 필요' 이유를 만듭니다 (AI 호출 없음)
+    body = NOT_TARGET.sub(" ", " ".join(clean(p.get(k)) for k in ("summary", "support", "etc")))  # 정책 설명·지원 내용·기타 안내에서 '구인·구직'은 지우고
+    out, seen = [], set()  # 만든 이유, 이미 만든 조건
+    for condition, key, label, pattern in TARGET_WORDS:  # 단어마다
+        if condition in seen or not _unknown(profile, key):  # 같은 조건은 한 번만, 사용자가 이미 알려 준 칸은 AI 판단을 믿습니다
+            continue
+        m = re.search(pattern, body)  # 설명에서 찾아보고
+        if m:  # 있으면
+            seen.add(condition)  # 기록하고
+            out.append({"condition": condition, "result": "unknown", "detail": f"정책 설명에 {label} 대상이라고 적혀 있어 확인이 필요해요",  # 확인 필요 이유
+                        "source": body[max(0, m.start() - 40) : m.end() + 40].strip()})  # 근거 문장 (앞뒤 40자)
+    return out
+
+
+def _merge(p: dict, j: Judgment | None, skipped: bool = False, profile: dict | None = None) -> dict:  # 백엔드 판단과 Gemini 판단을 합쳐 최종 결과를 만드는 함수입니다 (skipped=AI에 물어볼 게 없어서 건너뜀)
     rule = [dict(r) for r in p.get("rule_checks", [])]  # 백엔드가 판단한 조건들을 복사합니다
     reasons = list(rule)  # 최종 판단 목록은 백엔드 판단으로 시작합니다
     if j:  # Gemini 판단 결과가 있으면
@@ -178,6 +209,16 @@ def _merge(p: dict, j: Judgment | None, skipped: bool = False) -> dict:  # 백�
                 same.update(ai)  # 본문을 읽은 Gemini 판단을 씁니다 (예: 지원 내용에 '중위소득 60% 이하')
     elif not skipped:  # 물어봤는데 Gemini 판단이 실패해서 없으면
         reasons.append({"condition": "추가 조건", "result": "unknown", "detail": "추가 조건을 자동으로 확인하지 못했어요. 공고문을 확인해 주세요."})  # '신청 가능'으로 잘못 나가지 않게 '확인 필요' 사유를 넣습니다
+    source_text = j.source_text if j else ""  # 근거 원문
+    if profile is not None and all(r["result"] == "met" for r in reasons):  # 이대로면 '신청 가능'인데 (안전장치)
+        for g in _target_guard(p, profile):  # 설명에만 적힌 대상 조건을 사용자가 모르면
+            source_text = source_text or g.pop("source")  # 근거 원문이 없으면 그 문장을 쓰고
+            g.pop("source", None)  # 이유에는 근거 문장을 넣지 않습니다 (백엔드가 기대하는 모양 유지)
+            same = next((x for x in reasons if x["condition"] == g["condition"]), None)  # 같은 조건이 이미 있으면 (예: 소득 '소득 조건 없음')
+            if same:  # 그 줄을
+                same.update(g)  # '확인 필요'로 바꾸고
+            else:  # 없으면
+                reasons.append(g)  # 새로 넣습니다
     if any(r["result"] == "unmet" for r in reasons):  # 하나라도 불충족이 있으면
         eligibility = "ineligible"  # 신청 불가
     elif any(r["result"] == "unknown" for r in reasons):  # 불충족은 없지만 모르는 조건이 있으면
@@ -193,7 +234,7 @@ def _merge(p: dict, j: Judgment | None, skipped: bool = False) -> dict:  # 백�
         "eligibility": eligibility,  # 최종 판단
         "reasons": reasons,  # 조건별 판단
         "documents": [d.strip() for d in documents if d and d.strip()],  # 빈 칸을 뺀 서류 목록
-        "source_text": (j.source_text if j else "")[:300],  # 근거 원문 (300자까지)
+        "source_text": source_text[:300],  # 근거 원문 (300자까지)
     }
 
 
@@ -238,4 +279,4 @@ def judge_policies(profile: dict, policies: list[dict]) -> list[dict]:  # 한 �
                     if pid in keys:  # 우리가 물어본 정책이면 (AI가 지어낸 번호는 무시)
                         by_id[pid] = judgment  # 결과에 넣고
                         _cache_put(keys[pid], judgment)  # 다음을 위해 캐시에도 저장합니다 (실패한 건 저장 안 함)
-    return [_merge(p, by_id.get(p["policy_id"]), skipped=not needs_ai(p)) for p in policies]  # 정책마다 백엔드 판단과 합쳐서 돌려줍니다
+    return [_merge(p, by_id.get(p["policy_id"]), skipped=not needs_ai(p), profile=profile) for p in policies]  # 정책마다 백엔드 판단과 합쳐서 돌려줍니다

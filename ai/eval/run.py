@@ -171,7 +171,13 @@ def _region_names() -> dict[str, str]:  # {지역 코드: '시·도 시·군·�
         names[sido["code"] + "000"] = sido["name"]  # 시·도 전체 코드 (예: 30000)
         for s in sido["sigungu"]:  # 시·군·구마다
             names[s["code"]] = f"{sido['name']} {s['name']}"  # 예: '서울특별시 은평구'
+            if s.get("parent"):  # 구가 있는 시의 구면 (예: 천안시 동남구, 상위 코드 44130)
+                names.setdefault(s["parent"], f"{sido['name']} {s['name'].split()[0]}")  # 상위 시 이름도 만듭니다 (예: '충청남도 천안시')
     return names
+
+
+def _region_name(names: dict[str, str], code: str) -> str:  # 지역 코드 → 이름 (목록에 없는 옛 코드는 시·도 이름으로)
+    return names.get(code) or names.get(code[:2] + "000", "")  # 예: 인천 옛 코드 28110 → '인천광역시'
 
 
 def full_check(limit: int | None) -> None:  # 조건을 모르는 사용자에게 '신청 가능'이 나오는지 글 조건이 있는 정책 전체를 점검합니다
@@ -201,7 +207,7 @@ def full_check(limit: int | None) -> None:  # 조건을 모르는 사용자에�
 
     def judge_page(page) -> list[tuple[dict, dict]]:  # 한 페이지를 판단합니다
         code, ps = page  # 지역 코드, 정책들
-        profile = {"age": FULL_AGE, "region_code": code, "region_name": names.get(code, "")}  # 나이와 지역만 아는 사용자
+        profile = {"age": FULL_AGE, "region_code": code, "region_name": _region_name(names, code)}  # 나이와 지역만 아는 사용자
         inputs = [{**p, "rule_checks": MET, "documents": []} for p in ps]  # 나이·지역은 백엔드가 '충족'으로 판정했다고 둡니다
         out = {r["policy_id"]: r for r in judge_policies(profile, inputs)}  # 판단
         return [(p, out[p["policy_id"]], profile) for p in ps]
