@@ -43,6 +43,49 @@ def test_recommend_filters(client, user):
     assert p8["apply_period"] == "2026-01-01 ~ 2099-12-31"
 
 
+def test_recommend_accepts_age_instead_of_birth_date(client, user):
+    # 화면에서는 나이를 직접 받는 쪽이 편해서 둘 다 받는다
+    del user["birth_date"]
+    user["age"] = 27
+    resp = client.post("/api/recommend", json=user)
+    assert resp.status_code == 200
+    assert ids(resp) == {"P1", "P8"}
+    assert resp.get_json()["results"][0]["policy_id"] in {"P1", "P8"}
+
+    del user["age"]
+    assert client.post("/api/recommend", json=user).status_code == 400  # 둘 다 없으면 안 된다
+
+    user["age"] = 200
+    assert client.post("/api/recommend", json=user).status_code == 400
+
+
+def test_recommend_income_is_estimated(client, user):
+    user["annual_income"] = 3600
+    user["income_is_estimated"] = "yes"
+    assert client.post("/api/recommend", json=user).status_code == 400
+
+    user["income_is_estimated"] = True
+    assert client.post("/api/recommend", json=user).status_code == 200
+
+
+def test_chat_passes_region_code(client, monkeypatch):
+    seen = {}
+
+    def fake(question, policy, history, region_code=None):
+        seen["region_code"] = region_code
+        return {"answer": "임시 답변", "sources": []}
+
+    monkeypatch.setattr(ai, "answer_question", fake)
+
+    assert client.post("/api/chat", json={"question": "월세 지원 뭐 있어요?", "region_code": "11380"}).status_code == 200
+    assert seen["region_code"] == "11380"
+
+    client.post("/api/chat", json={"question": "질문"})
+    assert seen["region_code"] is None  # 안 보내면 전과 똑같이 동작한다
+
+    assert client.post("/api/chat", json={"question": "질문", "region_code": "99999"}).status_code == 400
+
+
 def test_recommend_categories(client, user):
     user["categories"] = ["교육"]
     assert ids(client.post("/api/recommend", json=user)) == {"P8"}

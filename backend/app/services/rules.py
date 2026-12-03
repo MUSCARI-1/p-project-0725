@@ -56,7 +56,7 @@ def check_marital(marital_status, policy_code) -> Optional[dict]:
     return _reason("결혼", "met" if ok else "unmet", target)
 
 
-def check_income(annual_income, cond_code, income_min, income_max, income_text) -> dict:
+def check_income(annual_income, cond_code, income_min, income_max, income_text, is_estimated=False) -> dict:
     if cond_code == codes.INCOME_ANNUAL and (income_min is not None or income_max is not None):
         lo = f"{income_min:,}만원" if income_min is not None else ""
         hi = f"{income_max:,}만원" if income_max is not None else ""
@@ -64,7 +64,13 @@ def check_income(annual_income, cond_code, income_min, income_max, income_text) 
         if annual_income is None:
             return _reason("소득", "unknown", f"{target}, 소득 정보 없음")
         ok = (income_min is None or annual_income >= income_min) and (income_max is None or annual_income <= income_max)
-        return _reason("소득", "met" if ok else "unmet", f"{target}, 입력 연소득 {annual_income:,}만원")
+        # 월 소득을 12배 한 값이면 확정처럼 보이지 않게 '추정'이라고 밝힌다.
+        # 실제 연소득은 상여 등으로 달라질 수 있어서, 이 근거만 믿고 신청하면 떨어질 수 있다
+        if is_estimated:
+            detail = f"{target}, 추정 연소득 {annual_income:,}만원 (월 {annual_income // 12:,}만원 기준)"
+        else:
+            detail = f"{target}, 입력 연소득 {annual_income:,}만원"
+        return _reason("소득", "met" if ok else "unmet", detail)
     if cond_code == codes.INCOME_ETC:
         text = (income_text or "").strip()
         if text and text != "-":
@@ -102,6 +108,7 @@ def check_conditions(profile: dict, policy, region_matched: Optional[bool]) -> l
             policy.income_min,
             policy.income_max,
             policy.income_text,
+            profile.get("income_is_estimated", False),
         ),
     ]
     return [r for r in reasons if r is not None]

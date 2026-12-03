@@ -18,4 +18,4 @@ def chat():
         if p is None:
             raise not_found(f"정책을 찾을 수 없습니다: {req['policy_id']}")
         policy = serializers.policy_for_ai(p)
-    return jsonify(ai_adapter.answer_question(req["question"], policy, req["history"]))
+    return jsonify(ai_adapter.answer_question(req["question"], policy, req["history"], req["region_code"]))

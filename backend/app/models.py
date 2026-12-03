@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Optional
 
-from sqlalchemy import JSON, Date, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .extensions import db
@@ -95,6 +95,8 @@ class User(db.Model):
     education: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
     # 단위는 만 원이다
     annual_income: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    # 월 소득을 12배 한 값이면 True다. 판단 근거에 '추정'이라고 밝혀야 해서 같이 저장한다
+    income_is_estimated: Mapped[bool] = mapped_column(Boolean, default=False)
     household_size: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     categories: Mapped[list] = mapped_column(JSON, default=list)
     profile_updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)

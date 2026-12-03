@@ -104,8 +104,9 @@ def understand_message(message: str) -> dict | None:
     return understood
 
 
-def answer_question(question: str, policy: dict | None, history: list[dict]) -> dict:
-    result = ai.answer_question(question, policy, history) or {}
+def answer_question(question: str, policy: dict | None, history: list[dict], region_code: str | None = None) -> dict:
+    # region_code를 주면 AI가 그 지역·전국 정책을 먼저 찾는다. 없으면 전과 똑같이 동작한다
+    result = ai.answer_question(question, policy, history, region_code) or {}
     # name(정책 이름), url(공고 링크)은 화면에서 근거를 하이퍼링크로 보여주기 위해 함께 넘긴다
     sources = [
         {

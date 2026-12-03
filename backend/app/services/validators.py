@@ -44,6 +44,32 @@ def _birth_date(value, today: date) -> date:
     return birth
 
 
+def _age_and_birth(body: dict, today: date) -> tuple[date | None, int]:
+    """생년월일이나 나이 중 하나는 있어야 한다. 둘 다 오면 생년월일로 계산한다.
+
+    화면에서는 나이를 직접 받는 쪽이 사용자한테 편해서 둘 다 받는다.
+    다만 회원 프로필에는 생년월일을 받는다. 나이를 저장하면 생일이 지났을 때 틀어진다.
+    """
+    raw_birth = body.get("birth_date")
+    if raw_birth not in (None, ""):
+        birth = _birth_date(raw_birth, today)
+        return birth, calc_age(birth, today)
+    age = body.get("age")
+    if age is None:
+        raise invalid("birth_date 또는 age 중 하나는 필요합니다.")
+    if isinstance(age, bool) or not isinstance(age, int) or not 0 <= age <= 120:
+        raise invalid("age 는 0~120 사이의 정수여야 합니다.")
+    return None, age
+
+
+def _income_is_estimated(body: dict, annual_income) -> bool:
+    value = body.get("income_is_estimated", False)
+    if not isinstance(value, bool):
+        raise invalid("income_is_estimated 는 true 또는 false 여야 합니다.")
+    # 소득을 안 보냈으면 추정이고 말고가 없다
+    return value and annual_income is not None
+
+
 def _region_code(value):
     if value in (None, ""):
         return None
@@ -69,9 +95,10 @@ def _categories(value) -> list[str]:
 
 
 def parse_recommend_request(body: dict, today: date, default_size: int, max_size: int) -> dict:
-    birth = _birth_date(body.get("birth_date"), today)
+    birth, age = _age_and_birth(body, today)
     region_code = _region_code(body.get("region_code"))
     categories = _categories(body.get("categories"))
+    annual_income = _optional_int(body, "annual_income", 0)
 
     message = body.get("message")
     if message is not None and not isinstance(message, str):
@@ -82,14 +109,15 @@ def parse_recommend_request(body: dict, today: date, default_size: int, max_size
 
     region_name = body.get("region_name")
     return {
-        "birth_date": birth.isoformat(),
-        "age": calc_age(birth, today),
+        "birth_date": birth.isoformat() if birth else None,
+        "age": age,
         "region_code": region_code,
         "region_name": region_name if isinstance(region_name, str) else None,
         "marital_status": _optional_enum(body, "marital_status"),
         "job_status": _optional_enum(body, "job_status"),
         "education": _optional_enum(body, "education"),
-        "annual_income": _optional_int(body, "annual_income", 0),
+        "annual_income": annual_income,
+        "income_is_estimated": _income_is_estimated(body, annual_income),
         "household_size": _optional_int(body, "household_size", 1),
         "categories": categories,
         "message": message,
@@ -120,6 +148,8 @@ def parse_chat_request(body: dict) -> dict:
         "question": question.strip(),
         "policy_id": policy_id.strip() if policy_id else None,
         "history": [{"role": h["role"], "content": h["content"]} for h in history],
+        # 정책을 안 고르고 물었을 때, AI가 사용자 지역·전국 정책을 먼저 찾게 하는 데 쓴다
+        "region_code": _region_code(body.get("region_code")),
     }
 
 
@@ -131,8 +161,8 @@ MIN_PASSWORD_LENGTH = 8
 MAX_PASSWORD_LENGTH = 128
 # 추천 요청과 같은 이름·단위를 쓴다. 저장한 프로필을 변환 없이 추천 요청으로 옮기기 위해서다
 PROFILE_FIELDS = (
-    "birth_date", "region_code", "marital_status", "job_status",
-    "education", "annual_income", "household_size", "categories",
+    "birth_date", "region_code", "marital_status", "job_status", "education",
+    "annual_income", "income_is_estimated", "household_size", "categories",
 )
 
 
@@ -179,6 +209,10 @@ def parse_profile_update(body: dict, today: date) -> dict:
             changes[key] = _categories(body[key])
         elif key in ("annual_income", "household_size"):
             changes[key] = _optional_int(body, key, 0 if key == "annual_income" else 1)
+        elif key == "income_is_estimated":
+            if not isinstance(body[key], bool):
+                raise invalid("income_is_estimated 는 true 또는 false 여야 합니다.")
+            changes[key] = body[key]
         else:
             changes[key] = _optional_enum(body, key)
     return changes
