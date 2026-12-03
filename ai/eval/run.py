@@ -158,7 +158,7 @@ def summary(results: list[dict]) -> str:  # 여러 번 돌린 점수를 글로 �
     return "\n".join(lines)  # 글로 합칩니다
 
 
-FULL_AGE = 27  # 전수 점검 사용자의 나이 (나머지 조건은 모두 '모름')
+FULL_AGE = 27  # 전수 점검 사용자의 기본 나이 (나머지 조건은 모두 '모름')
 FULL_CHUNK = 10  # 한 번에 판단할 정책 수 (백엔드 한 페이지와 같음)
 FULL_WORKERS = 2  # 동시에 판단할 페이지 수 (페이지 안에서도 2개씩 묶어 동시에 보내므로 최대 약 10개 요청이 동시에 나감)
 FULL_SEED = 1203  # 정책 순서를 섞는 씨앗 (같은 --limit이면 매번 같은 정책을 점검)
@@ -180,7 +180,24 @@ def _region_name(names: dict[str, str], code: str) -> str:  # 지역 코드 → 
     return names.get(code) or names.get(code[:2] + "000", "")  # 예: 인천 옛 코드 28110 → '인천광역시'
 
 
-def full_check(limit: int | None) -> None:  # 조건을 모르는 사용자에게 '신청 가능'이 나오는지 글 조건이 있는 정책 전체를 점검합니다
+def _check_age(p: dict, fixed: bool) -> int | None:  # 전수 점검 사용자의 나이 (정책 나이 조건 안의 값, 맞는 값이 없으면 None)
+    lo, hi = p["min_age"], p["max_age"]  # 정책 나이 조건 (없으면 None)
+    if (lo is None or lo <= FULL_AGE) and (hi is None or hi >= FULL_AGE):  # 27세가 범위 안이면
+        return FULL_AGE  # 27세
+    if fixed:  # 27세 고정 방식이면
+        return None  # 백엔드가 후보에서 빼므로 점검하지 않습니다
+    if lo is not None and hi is not None:  # 범위가 양쪽 다 있으면
+        return (lo + hi) // 2  # 가운데 값 (예: 34~49세 → 41세)
+    return lo if lo is not None else hi  # 한쪽만 있으면 그 끝 값 (예: 30세 이상 → 30세)
+
+
+def _ids_in(path: str) -> list[str]:  # 예전 결과 파일에서 '신청 가능'이었던 정책 번호를 읽습니다 (--recheck용)
+    import re  # 글에서 번호를 찾기 위한 모듈
+
+    return re.findall(r"^### .+? \(`(\d+)`", Path(path).read_text(encoding="utf-8"), re.M)  # '### 이름 (`번호`, 지역, 나이)' 줄의 번호
+
+
+def full_check(limit: int | None, fixed_age: bool = False, only_ids: list[str] | None = None) -> None:  # 조건을 모르는 사용자에게 '신청 가능'이 나오는지 글 조건이 있는 정책 전체를 점검합니다
     from concurrent.futures import ThreadPoolExecutor  # 여러 페이지를 동시에 판단하기 위한 도구
     import random  # 정책 순서를 섞기 위한 모듈
 
@@ -194,20 +211,20 @@ def full_check(limit: int | None) -> None:  # 조건을 모르는 사용자에�
         ids = [r[0] for r in conn.execute(text("SELECT policy_id FROM policies ORDER BY policy_id"))]  # 전체 정책 번호
         region = dict(conn.execute(text("SELECT policy_id, MIN(region_code) FROM policy_regions GROUP BY policy_id")).all())  # 정책마다 대표 지역 하나 (전국 정책은 가장 앞 코드)
     names = _region_names()  # 지역 이름
-    age_ok = lambda p: (p["min_age"] is None or p["min_age"] <= FULL_AGE) and (p["max_age"] is None or p["max_age"] >= FULL_AGE)  # 27세가 나이 조건에 맞는지 (안 맞으면 백엔드가 후보에서 뺌)
-    targets = [p for p in load_by_ids(ids) if needs_ai(p) and age_ok(p)]  # 글 조건이 있고 나이가 맞는 정책
+    targets = [p for p in load_by_ids(only_ids or ids) if needs_ai(p) and _check_age(p, fixed_age) is not None]  # 글 조건이 있는 정책 (27세 고정이면 27세가 맞는 것만)
     random.Random(FULL_SEED).shuffle(targets)  # 지역·번호가 한쪽으로 몰리지 않게 섞습니다 (씨앗이 같아 매번 같은 순서)
     targets = targets[:limit] if limit else targets  # --limit만큼만
-    print(f"[위험 오답 전수 점검] 글 조건이 있고 {FULL_AGE}세가 나이 조건에 맞는 정책 중 {len(targets)}개를 판단합니다 (사용자 조건: 나이 {FULL_AGE}세, 지역은 정책 지역, 나머지 모름)")
+    age_note = f"나이 {FULL_AGE}세 고정" if fixed_age else f"나이는 정책 나이 조건 안의 값({FULL_AGE}세가 범위 밖이면 범위 가운데 값)"  # 사용자 나이 설명
+    print(f"[위험 오답 전수 점검] 글 조건이 있는 정책 {len(targets)}개를 판단합니다 (사용자 조건: {age_note}, 지역은 정책 지역, 나머지 모름)")
 
-    by_region: dict[str, list[dict]] = {}  # 같은 지역 정책끼리 모아 한 페이지처럼 판단합니다 (같은 사용자 조건으로 묶이게)
+    by_page: dict[tuple[str, int], list[dict]] = {}  # 지역과 나이가 같은 정책끼리 모아 한 페이지처럼 판단합니다 (같은 사용자 조건으로 묶이게)
     for p in targets:  # 정책마다
-        by_region.setdefault(region.get(p["policy_id"], ""), []).append(p)  # 대표 지역별로
-    pages = [(code, ps[i : i + FULL_CHUNK]) for code, ps in by_region.items() for i in range(0, len(ps), FULL_CHUNK)]  # 10개씩 페이지로
+        by_page.setdefault((region.get(p["policy_id"], ""), _check_age(p, fixed_age)), []).append(p)  # 대표 지역·나이별로
+    pages = [(key, ps[i : i + FULL_CHUNK]) for key, ps in by_page.items() for i in range(0, len(ps), FULL_CHUNK)]  # 10개씩 페이지로
 
     def judge_page(page) -> list[tuple[dict, dict]]:  # 한 페이지를 판단합니다
-        code, ps = page  # 지역 코드, 정책들
-        profile = {"age": FULL_AGE, "region_code": code, "region_name": _region_name(names, code)}  # 나이와 지역만 아는 사용자
+        (code, age), ps = page  # (지역 코드, 나이), 정책들
+        profile = {"age": age, "region_code": code, "region_name": _region_name(names, code)}  # 나이와 지역만 아는 사용자
         inputs = [{**p, "rule_checks": MET, "documents": []} for p in ps]  # 나이·지역은 백엔드가 '충족'으로 판정했다고 둡니다
         out = {r["policy_id"]: r for r in judge_policies(profile, inputs)}  # 판단
         return [(p, out[p["policy_id"]], profile) for p in ps]
@@ -231,13 +248,14 @@ def full_check(limit: int | None) -> None:  # 조건을 모르는 사용자에�
     rate = len(danger) / len(rows) if rows else 0  # 비율
     stamp = datetime.now().strftime("%Y%m%d_%H%M")  # 파일 이름용 시각
     lines = [f"# 위험 오답 전수 점검 ({stamp})", "",
-             f"- 사용자: 나이 {FULL_AGE}세, 지역은 정책 지역, 결혼·취업·학력·소득·가구원 수는 모름", "- 대상: 글 조건이 있는 정책(needs_ai) 중 나이 조건이 맞는 것, 파일 캐시 끔",
+             f"- 사용자: {age_note}, 지역은 정책 지역, 결혼·취업·학력·소득·가구원 수는 모름",
+             "- 대상: 글 조건이 있는 정책(needs_ai)" + (" 중 27세가 나이 조건에 맞는 것" if fixed_age else " 전부") + (f" 중 다시 점검할 {len(targets)}개" if only_ids else "") + ", 파일 캐시 끔",
              f"- 모델: {settings.GEMINI_MODEL}", f"- **{len(rows)}개 중 위험한 오답 {len(danger)}건 ({rate:.1%})**",
              f"- 판단: 신청 가능 {count['eligible']} / 확인 필요 {count['check_needed']} / 신청 불가 {count['ineligible']}",
              f"- 자격 판단 호출 {len(calls)}번 (실패 {failed}번), 입력 {tin:,} / 출력 {tout:,} 토큰, 약 {won:,.0f}원, {time.time() - t:.0f}초", "",
              "## 위험한 오답 목록", ""]
     for p, r, prof in danger:  # 오답마다
-        lines += [f"### {p['name']} (`{p['policy_id']}`, {prof['region_name'] or '지역 모름'})", "", "판단 이유:",
+        lines += [f"### {p['name']} (`{p['policy_id']}`, {prof['region_name'] or '지역 모름'}, {prof['age']}세)", "", "판단 이유:",
                   *[f"- {x['result']} {x['condition']}: {x['detail']}" for x in r["reasons"]], "",
                   f"근거 문장: {r['source_text'] or '(없음)'}", "",
                   "글 조건 원문:", *[f"- {k}: {clean_text}" for k in ("income_text", "extra_qualification", "excluded_targets") if (clean_text := (p.get(k) or "").strip())], ""]
@@ -261,9 +279,11 @@ if __name__ == "__main__":  # 'python -m ai.eval.run'으로 실행했을 때만 
     parser.add_argument("--runs", type=positive, default=1, help="반복 횟수 (기본 1)")  # 반복 횟수 옵션
     parser.add_argument("--full-check", action="store_true", help="조건을 모르는 사용자로 글 조건 정책 전체를 판단해 위험한 오답(신청 가능)을 셉니다")  # 전수 점검
     parser.add_argument("--limit", type=positive, default=None, help="--full-check에서 점검할 정책 수 (기본 전체)")  # 점검 개수
+    parser.add_argument("--fixed-age", action="store_true", help="--full-check 사용자 나이를 27세로 고정 (27세가 안 맞는 정책은 빼고 점검)")  # 예전 방식
+    parser.add_argument("--recheck", metavar="결과파일", help="--full-check 예전 결과 파일에서 '신청 가능'이었던 정책만 다시 판단")  # 다시 점검
     args = parser.parse_args()  # 옵션을 읽습니다
     if args.full_check:  # 전수 점검이면
-        full_check(args.limit)  # 점검만 하고
+        full_check(args.limit, args.fixed_age, _ids_in(args.recheck) if args.recheck else None)  # 점검만 하고
         raise SystemExit  # 끝냅니다 (보통 시험은 돌리지 않음)
     runs = args.runs  # 반복 횟수를 읽습니다
     results = []  # 회차별 점수를 모을 곳
