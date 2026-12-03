@@ -104,6 +104,24 @@ def understand_message(message: str) -> dict | None:
     return understood
 
 
+def refresh_search_index(echo=print) -> int | None:
+    """정책 수집 뒤 AI 검색 색인(Chroma)에 새 정책·바뀐 정책을 반영한다. 안 바뀐 정책은 건너뛴다.
+
+    색인에 없는 정책은 추천 순위 맨 뒤로 밀리고 챗봇 검색에도 안 잡히므로, 수집할 때마다 같이 돌린다.
+    Gemini 키가 없으면(stub 모드) 아무것도 하지 않고 None을 돌려준다. 실패해도 수집은 끝난 상태로 둔다.
+    """
+    if not ai.settings.GEMINI_API_KEY:
+        return None
+    try:
+        from ai.vector_store import build_index
+
+        return build_index(echo=echo)
+    except Exception as e:
+        log.exception("AI 검색 색인 갱신 실패")
+        echo(f"⚠ AI 검색 색인 갱신 실패: {type(e).__name__}: {e} (나중에 python -m ai.build_index 로 이어서 할 수 있음)")
+        return None
+
+
 def answer_question(question: str, policy: dict | None, history: list[dict], region_code: str | None = None) -> dict:
     # region_code를 주면 AI가 그 지역·전국 정책을 먼저 찾는다. 없으면 전과 똑같이 동작한다
     result = ai.answer_question(question, policy, history, region_code) or {}

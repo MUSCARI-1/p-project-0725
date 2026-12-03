@@ -13,6 +13,8 @@ def _candidate_rows(profile: dict, today: date):
     age = profile["age"]
     q = select(
         Policy.policy_id,
+        Policy.name,
+        Policy.supervising_org,
         Policy.min_age,
         Policy.max_age,
         Policy.marital_code,
@@ -45,22 +47,39 @@ def _candidate_rows(profile: dict, today: date):
     return db.session.execute(q).all()
 
 
+def _drop_same_name(ranked_ids: list[str], keys: dict[str, tuple]) -> list[str]:
+    # 같은 정책을 번호만 바꿔 다시 등록한 경우가 많다 (예: 광주 정책 다수가 7/22에 재등록됨).
+    # 한 사람의 추천 목록에서는 이름과 주관 기관이 모두 같으면 하나만 남긴다. 순위가 높은 쪽을 남긴다.
+    # 주관 기관까지 보는 건, 지역을 안 고른 사용자에게 시군마다 다른 '청년월세 지원'이 하나로 합쳐지지 않게 하려는 것이다
+    seen: set[tuple] = set()
+    out = []
+    for pid in ranked_ids:
+        key = keys.get(pid)
+        if key and key[0] and key in seen:
+            continue
+        seen.add(key)
+        out.append(pid)
+    return out
+
+
 def recommend(profile: dict, today: date, batch_size: int) -> dict:
     region_matched = True if profile.get("region_code") else None
 
     candidate_ids: list[str] = []
     rule_checks: dict[str, list[dict]] = {}
+    same_name_keys: dict[str, tuple] = {}
     for row in _candidate_rows(profile, today):
         reasons = rules.check_conditions(profile, row, region_matched)
         if rules.has_unmet(reasons):
             continue
         candidate_ids.append(row.policy_id)
         rule_checks[row.policy_id] = reasons
+        same_name_keys[row.policy_id] = (" ".join((row.name or "").split()), (row.supervising_org or "").strip())
 
     page, size = profile["page"], profile["size"]
     # 화면의 '이렇게 이해했어요'용이다. 판정에는 쓰지 않고, 사용자가 보고 직접 고칠 수 있게 돌려만 준다
     understood = ai_adapter.understand_message(profile.get("message", ""))
-    ranked = ai_adapter.rank_policies(profile, candidate_ids)
+    ranked = _drop_same_name(ai_adapter.rank_policies(profile, candidate_ids), same_name_keys)
     page_ids = ranked[(page - 1) * size : page * size]
 
     policies = {p.policy_id: p for p in db.session.scalars(select(Policy).where(Policy.policy_id.in_(page_ids)))}
@@ -98,5 +117,5 @@ def recommend(profile: dict, today: date, batch_size: int) -> dict:
 
     # 신청 가능·확인 필요를 앞에, 불가를 뒤에 두고 각 그룹 안에서는 추천 순서를 유지한다
     results.sort(key=lambda r: r["eligibility"] == "ineligible")
-    # total은 AI 판단 전 후보 수라서 불가로 판단된 정책도 포함된다
-    return {"total": len(candidate_ids), "page": page, "size": size, "understood": understood, "results": results}
+    # total은 AI 판단 전 후보 수라서 불가로 판단된 정책도 포함된다 (같은 이름은 하나로 센다)
+    return {"total": len(ranked), "page": page, "size": size, "understood": understood, "results": results}
