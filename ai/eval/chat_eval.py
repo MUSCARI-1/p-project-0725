@@ -46,7 +46,7 @@ def sido_ok(policy_ids: list[str], sido: str) -> bool:  # 근거 정책이 모�
 
 def check(result: dict, want: dict) -> dict:  # 확인할 것마다 맞았는지 봅니다
     answer, sources = result["answer"], result["sources"]  # 답변 글과 근거 목록
-    asked = "?" in answer and not sources  # 근거 없이 물음표가 있으면 되물은 것으로 봅니다
+    asked = not sources and answer.rstrip().endswith("?")  # 근거 없이 물음표로 끝나야 되물은 것으로 봅니다 (되묻고 나서 정책을 안내하면 되묻기가 아님)
     checks = {}  # 항목별 결과
     if "answer" in want:  # 답에 있어야 할 표현
         checks["답 내용"] = bool(re.search(want["answer"], answer))
