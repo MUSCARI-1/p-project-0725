@@ -1,4 +1,4 @@
-# '오늘의 추천' 시제품 시연입니다 (실행: python -m ai.try_today). 백엔드·프론트 코드는 바꾸지 않고, 백엔드 DB와 함수를 읽기만 합니다
+# '이번 주 추천 정책' 시제품 시연입니다 (실행: python -m ai.try_today). 백엔드·프론트 코드는 바꾸지 않고, 백엔드 DB와 함수를 읽기만 합니다
 from __future__ import annotations  # 타입 표시를 최신 문법으로 쓰기 위한 코드입니다
 
 import json  # policies.raw(JSON 글)를 읽기 위한 모듈입니다

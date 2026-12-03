@@ -25,7 +25,7 @@
    python -m ai.build_index --limit 50   # 테스트
    python -m ai.build_index              # 전체
    ```
-4. 백엔드 없이 함수만 확인: `python -m ai.try_it` / 오늘의 추천 시연: `python -m ai.try_today`
+4. 백엔드 없이 함수만 확인: `python -m ai.try_it` / 이번 주 추천 정책 시연: `python -m ai.try_today`
 5. 정확도 측정. AI 답은 실행마다 달라서 2번 이상 돌려 보고 판단한다.
    ```bash
    python -m ai.eval.run            # 자격 판단·조건 뽑기·정렬
@@ -39,7 +39,7 @@
 |---|---|
 | service.py | 백엔드가 부르는 함수 5개 (정렬, 판단, 챗봇, 조건 뽑기, 챗봇 관심 단어) |
 | usage.py | AI 호출마다 시간·토큰 기록 (`ai/logs/calls.jsonl`, git 제외) |
-| try_today.py | 오늘의 추천 시연 (백엔드 DB·함수를 읽기만 함) |
+| try_today.py | 이번 주 추천 정책 시연 (백엔드 DB·함수를 읽기만 함) |
 | vector_store.py / build_index.py | 정책 임베딩 → Chroma 저장, 의미 순 정렬 |
 | judge.py | 글로 된 조건(추가 자격·소득·참여 제한) 판단, 제출 서류 정리 |
 | chat.py | 정책 원문 기반 챗봇 (애매한 질문은 되묻기, 근거에 정책 이름·링크) |
@@ -143,7 +143,7 @@ ai.understand_message("휴학 중이고 알바하는데 월세가 부담돼요")
 
 1. **체크박스 값이 우선이다.** 사용자가 고른 값은 덮어쓰지 않고 빈 칸만 채운다.
 2. **사용자가 확인하기 전 값은 자격 판단에 넣지 않는다.** 확인 전에는 화면 표시에만 쓴다. `rule_checks`와 `judge_policies`에 쓰는 `profile`에는 사용자가 확인한 값만 넣는다.
-3. **`keywords`는 회원 정보에 저장해서 오늘의 추천 정렬(`rank_policies`)에 쓴다.** `rank_policies`는 `profile["message"]`만 읽고 `profile["keywords"]`는 읽지 않는다. 그래서 저장한 단어를 `message`에 넣어 부른다.
+3. **`keywords`는 회원 정보에 저장해서 이번 주 추천 정책 정렬(`rank_policies`)에 쓴다.** `rank_policies`는 `profile["message"]`만 읽고 `profile["keywords"]`는 읽지 않는다. 그래서 저장한 단어를 `message`에 넣어 부른다.
 
 ```python
 # 1. 화면에 보여 줄 값: 체크박스가 비어 있는 칸만 채운 제안
@@ -156,7 +156,7 @@ for key in ("job_status", "education", "marital_status", "categories"):
 # 2. 사용자가 화면에서 확인한 값(confirmed)만 profile에 넣은 뒤 자격 판단
 profile.update(confirmed)
 
-# 3. 오늘의 추천: 회원 정보에 저장해 둔 keywords로 정렬
+# 3. 이번 주 추천 정책: 회원 정보에 저장해 둔 keywords로 정렬
 ranked = ai.rank_policies({"message": " ".join(member_keywords)}, candidate_ids)
 ```
 
@@ -176,11 +176,11 @@ ai.keywords_from_chat(["월세가 너무 부담돼요", "보증금 대출도 있
 - 최대 5개다. 말이 없거나, 실패하거나, `GEMINI_API_KEY`가 없으면 `[]`를 돌려준다.
 - 돌려주는 값은 단어 목록이라 `users.ai_keywords`(JSON)에 그대로 저장할 수 있다.
 
-## 오늘의 추천 흐름
+## 이번 주 추천 정책 흐름
 
 1. 단어를 뽑는다. 추천 요청의 상황 문장에서는 `understand_message(message)["keywords"]`, 챗봇 대화에서는 `keywords_from_chat(사용자 말 목록)`을 쓴다.
 2. 뽑은 단어를 `users.ai_keywords`에 저장한다. 실패해도 `[]`가 오므로, 빈 목록일 때는 이전 값을 덮어쓰지 않는 것을 권한다.
-3. 오늘의 추천 때 저장한 단어를 공백으로 이어 `message`에 넣고 `/api/recommend`를 부른다. 예: `{"birth_date": ..., "region_code": ..., "message": "보증금 대출 월세"}`.
+3. 이번 주 추천 정책 때 저장한 단어를 공백으로 이어 `message`에 넣고 `/api/recommend`를 부른다. 예: `{"birth_date": ..., "region_code": ..., "message": "보증금 대출 월세"}`.
    - 단어만으로 정렬해도 문장으로 정렬할 때와 점수가 비슷했다(eval: 문장 R 93%, 단어 K 96%).
 
 **이번 주 새 정책:** `policies.raw`의 `frstRegDt`(최초 등록일, 예: `"2026-11-23 17:19:32"`)로 최근 7일 안에 등록된 정책을 고를 수 있다. 이 값은 별도 컬럼이 아니라 `raw` JSON 안에 있다. 데이터를 오래 받지 않으면 오늘 기준으로는 새 정책이 0개일 수 있다. `try_today`는 오늘과 DB의 가장 최근 등록일, 두 기준으로 보여 준다.

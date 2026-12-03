@@ -45,7 +45,7 @@ def judge_policies(profile: dict, policies: list[dict]) -> list[dict]:
 
 
 def keywords_from_chat(messages: list[str]) -> list[str]:
-    # 키가 없으면 단어를 뽑지 않는다 (오늘의 추천은 저장된 단어 없이 기본 순서로 동작)
+    # 키가 없으면 단어를 뽑지 않는다 (이번 주 추천 정책은 저장된 단어 없이 기본 순서로 동작)
     return []
 
 
