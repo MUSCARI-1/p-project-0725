@@ -4,6 +4,7 @@ import logging  # 실패 이유를 화면(로그)에 남기기 위한 모듈입�
 
 from pydantic import BaseModel, Field  # Gemini 답을 정해진 JSON 모양으로 받기 위한 도구입니다
 
+from . import regions  # 사용자 지역 정책을 고르는 기능을 가져옵니다
 from .llm import structured  # 대체 모델까지 포함한 Gemini 실행기를 만드는 함수를 가져옵니다
 from .texts import prompt_text  # 정책 본문 만드는 함수를 가져옵니다
 from .vector_store import load_by_ids, search  # 비슷한 정책 찾기, 번호로 정책 읽기 함수를 가져옵니다
@@ -36,8 +37,33 @@ SYSTEM = """너는 청년정책 상담 챗봇이다.
 8. 질문이 조금 넓을 뿐 답할 수 있으면 되묻지 말고 바로 답한다 (예: '월세 지원 받으려면 뭐가 필요해요?'는 자격 조건과 제출 서류를 함께 짧게 알려 주면 된다). 이전 대화나 고른 정책으로 뜻이 분명할 때도 되묻지 않는다."""  # 챗봇 규칙(프롬프트)입니다
 
 
-def answer_question(question: str, policy: dict | None, history: list[dict]) -> dict:  # 챗봇 질문에 답하는 함수입니다
-    policies = [policy] if policy else load_by_ids(search(question, k=3))  # 고른 정책이 있으면 그것만, 없으면 질문과 비슷한 정책 3개를 찾습니다
+REGION_K = 30  # 지역을 받았을 때는 후보를 넉넉히(검색마다 30개) 찾은 뒤 내 지역 정책을 앞으로 올립니다 ('월세 지원 뭐 있어요?'는 10개 중 서울·전국 1개, 30개 중 4개였음)
+
+
+def _valid_region(code) -> str | None:  # 5자리 숫자 지역 코드만 쓰고, 아니면 None (지역 없이 동작)
+    return code if isinstance(code, str) and code.isdigit() and len(code) == 5 else None  # 예: '11380'
+
+
+def _find(question: str, query: str, k: int = 3, limit: int = 4, region_code: str | None = None) -> list[str]:  # 질문만으로 찾은 정책과 이전 말을 붙여 찾은 정책을 합치는 함수입니다
+    if region_code:  # 사용자 지역이 있으면
+        k = REGION_K  # 후보를 넉넉히 찾습니다 (지역이 없으면 예전과 똑같이 3개씩)
+    own = search(question, k=k)  # 질문만으로 찾습니다 (주제를 바꾼 질문용: '그건 됐고, 학원비 지원 있어?')
+    with_talk = search(query, k=k) if query != question else []  # 이전 말을 붙여 찾습니다 (이어서 묻는 질문용: '그거 소득 기준은?'), 이전 말이 없으면 건너뜀
+    mixed = [pid for pair in zip(own, with_talk) for pid in pair] + own[len(with_talk):] + with_talk[len(own):]  # 두 결과를 1등끼리, 2등끼리 번갈아 섞어서 양쪽 1등이 모두 들어가게 합니다
+    found = list(dict.fromkeys(mixed))  # 겹치는 정책을 뺍니다
+    if region_code:  # 사용자 지역이 있으면
+        try:  # DB를 못 읽어도 답은 하게 감쌉니다
+            local = regions.local_ids(found, region_code)  # 내 지역·상위 지역·전국 정책 번호
+            found = [p for p in found if p in local] + [p for p in found if p not in local]  # 내 지역 정책을 앞에, 다른 지역 정책을 뒤에 둡니다 (각각 원래 순서 유지)
+        except Exception as e:  # 실패하면
+            log.warning("지역 정렬 실패, 지역 없이 진행: %s: %s", type(e).__name__, e)  # 이유를 남기고 그대로 씁니다
+    return found[:limit]  # 최대 4개까지 돌려줍니다
+
+
+def answer_question(question: str, policy: dict | None, history: list[dict], region_code: str | None = None) -> dict:  # 챗봇 질문에 답하는 함수입니다 (region_code: 사용자 시·군·구 코드, 정책을 안 골랐을 때만 씀)
+    recent = [h.get("content", "") for h in (history or []) if h.get("role") == "user"][-2:]  # 사용자가 최근에 한 말 2개입니다
+    query = " ".join([*recent, question])  # '그거 소득 기준은요?'처럼 이어서 묻는 질문도 어떤 정책 얘기인지 알 수 있게 이전 말을 붙여서 찾습니다
+    policies = [policy] if policy else load_by_ids(_find(question, query, region_code=_valid_region(region_code)))  # 고른 정책이 있으면 그것만, 없으면 질문과 비슷한 정책을 최대 4개 찾습니다
     context = "\n\n".join(f"[정책 원문]\n{prompt_text(p)}" for p in policies) or "(관련 정책을 찾지 못함)"  # 정책 원문을 프롬프트용 글로 합칩니다
     talk = "\n".join(  # 이전 대화를 글로 만듭니다
         f"{'사용자' if h.get('role') == 'user' else '챗봇'}: {h.get('content', '')}" for h in (history or [])[-6:]  # 최근 6개 대화만 씁니다

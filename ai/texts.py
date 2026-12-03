@@ -23,7 +23,29 @@ def search_text(p: dict) -> str:  # 정책 하나를 '검색용 본문'으로 �
     return "\n".join(f"{k}: {clean(v)}" for k, v in parts if clean(v))[:3000]  # 내용 있는 항목만 '이름: 값' 줄로 합치고 3000자까지만 씁니다
 
 
-def prompt_text(p: dict) -> str:  # 정책 하나를 'Gemini에게 보여 줄 본문'으로 만드는 함수입니다
+JUDGE_SKIP = {"신청 방법", "심사 방법"}  # 자격 판단에서 빼는 항목입니다 (단, 아래 조건 단어가 있으면 그 칸은 남김)
+JUDGE_KEEP_WORDS = re.compile(r"무주택|재학|졸업|소득|중위|거주|미혼|기혼|신혼|제외|불가|대상|자격")  # 신청·심사 방법 칸에 이 단어가 하나라도 있으면 자격 조건이 섞여 있을 수 있어 남깁니다
+
+
+def judge_text(p: dict, with_documents: bool = False) -> str:  # 자격 판단용 본문입니다 (prompt_text에서 조건 단어 없는 신청·심사 방법과, 서류가 미리 정리됐으면 제출 서류 원문까지 뺌. 챗봇은 prompt_text 그대로)
+    def keep(k, v) -> bool:  # 이 항목을 남길지
+        if k == "제출 서류":  # 제출 서류 원문은
+            return with_documents  # 서류가 미리 정리되지 않았을 때만 남깁니다
+        if k in JUDGE_SKIP:  # 신청·심사 방법은
+            return bool(JUDGE_KEEP_WORDS.search(clean(v)))  # 조건 단어가 있을 때만 남깁니다
+        return True  # 나머지는 모두 남깁니다
+    return _join([(k, v) for k, v in _parts(p) if keep(k, v)])  # 항목 단위로 뺍니다 (값 안에 줄바꿈이 있어도 통째로 빠짐)
+
+
+def prompt_text(p: dict) -> str:  # 정책 하나를 'Gemini에게 보여 줄 본문'으로 만드는 함수입니다 (챗봇·조건 판단 공용, 모든 항목)
+    return _join(_parts(p))  # 모든 항목
+
+
+def _join(parts: list[tuple]) -> str:  # 항목들을 '- 이름: 값' 줄로 합칩니다
+    return "\n".join(f"- {k}: {clean(v)[:800]}" for k, v in parts if clean(v))  # 내용 있는 항목만 (항목당 800자까지)
+
+
+def _parts(p: dict) -> list[tuple]:  # 정책 하나를 (항목 이름, 값) 목록으로 만듭니다
     age = "제한 없음"  # 나이 조건 기본값입니다
     if p.get("min_age") or p.get("max_age"):  # 최소·최대 나이 중 하나라도 있으면
         age = f"{p.get('min_age') or '?'}세 ~ {p.get('max_age') or '?'}세"  # '19세 ~ 39세' 형태로 만듭니다
@@ -42,4 +64,4 @@ def prompt_text(p: dict) -> str:  # 정책 하나를 'Gemini에게 보여 줄 �
         ("심사 방법", p.get("screening_method")),  # 심사 방법
         ("기타", p.get("etc")),  # 기타 안내
     ]
-    return "\n".join(f"- {k}: {clean(v)[:800]}" for k, v in parts if clean(v))  # 내용 있는 항목만 '- 이름: 값' 줄로 합칩니다 (항목당 800자까지)
+    return parts  # 항목 목록

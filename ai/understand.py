@@ -1,6 +1,7 @@
 from __future__ import annotations  # 타입 표시를 최신 문법으로 쓰기 위한 코드입니다
 
 import logging  # 실패 이유를 화면(로그)에 남기기 위한 모듈입니다
+import re  # 문장에 특정 단어가 있는지 찾기 위한 모듈입니다
 from functools import lru_cache  # 같은 문장은 한 번만 AI에게 묻고 재사용하기 위한 도구입니다
 from typing import Literal, Optional  # 정해진 값만 허용하는 타입을 만들기 위한 도구입니다
 
@@ -15,9 +16,9 @@ Category = Literal["일자리", "주거", "교육", "금융·복지·문화", "�
 
 class Understood(BaseModel):  # 문장에서 뽑아낸 조건의 모양입니다 (백엔드 JSON의 understood와 같은 이름)
     job_status: Optional[Literal["employed", "unemployed", "self_employed", "startup", "etc"]] = Field(  # 취업 상태
-        None, description="employed=재직, unemployed=미취업·구직, self_employed=자영업, startup=(예비)창업, etc=아르바이트 등 기타. 문장에 없으면 null")
+                None, description="employed=재직, unemployed=미취업·구직, self_employed=자영업, startup=(예비)창업, etc=아르바이트 등 기타. 무엇을 쉬는지 없이 '쉬고 있다'만 있으면 null. 문장에 없으면 null")
     education: Optional[Literal["high_school", "university_enrolled", "university_graduated", "etc"]] = Field(  # 학력
-        None, description="university_enrolled=대학 재학·휴학, university_graduated=대학 졸업, high_school=고졸. 문장에 없으면 null")
+                      None, description="university_enrolled=대학 재학·휴학, university_graduated=대학 졸업이라고 분명히 말한 경우만, high_school=고졸. 학교 종류 없이 '학교'나 '졸업'만 있으면 null. 문장에 없으면 null")
     marital_status: Optional[Literal["single", "married"]] = Field(  # 결혼 여부
         None, description="결혼했으면 married, 미혼이라고 했으면 single. 곧 결혼할 예정이면 single. 문장에 없으면 null")
     categories: list[Category] = Field(  # 관심 분야
@@ -30,6 +31,9 @@ class Understood(BaseModel):  # 문장에서 뽑아낸 조건의 모양입니다
 PROMPT = """너는 청년정책 서비스에서 사용자가 쓴 문장을 읽고 조건을 정리하는 도우미다.
 규칙:
 1. 문장에 분명히 적힌 것만 채운다. 짐작하지 않는다. 알 수 없는 칸은 null 또는 빈 목록으로 둔다.
+   두 가지 이상으로 읽힐 수 있으면 null로 둔다. 틀리게 채우는 것보다 비워 두는 게 낫다.
+   - 학교 종류 없이 '학교', '졸업'만 있으면 고등학교인지 대학교인지 모르므로 education은 null
+   - 무엇을 쉬는지 없이 '쉬고 있다'만 있으면 일인지 학교인지 모르므로 job_status와 education은 null ('일을 쉬고 있다'처럼 분명하면 unemployed)
 2. 아르바이트만 하는 사람은 job_status를 etc로 한다. 휴학생은 education을 university_enrolled로 한다.
 3. keywords는 사용자 말을 정책 이름에 자주 나오는 말로 바꾼다 (집세→월세, 빚→채무·신용회복, 학원비→교육비·응시료).
 4. 이름, 연락처, 정확한 주소 같은 개인을 알아볼 수 있는 정보는 어디에도 넣지 않는다.
@@ -37,24 +41,35 @@ PROMPT = """너는 청년정책 서비스에서 사용자가 쓴 문장을 읽�
 
 [사용자 문장]
 """  # 조건 뽑기 규칙(프롬프트)입니다
+UNI_WORDS = re.compile(r"대학|전문대|휴학|복학|학번|캠퍼스|학과|전공")  # 대학생이라고 볼 수 있는 단어
+HIGH_WORDS = re.compile(r"고등학교|고졸|고교|고3")  # 고등학교라고 볼 수 있는 단어
 
 
-@lru_cache(maxsize=1024)  # 같은 문장은 다시 AI에게 묻지 않고 저장해 둔 결과를 씁니다 (최근 1024개)
-def _understand(message: str) -> Understood | None:  # 문장 하나를 AI에게 보내 조건을 뽑는 내부 함수입니다
-    try:  # 실패해도 서비스가 멈추지 않게 감쌉니다
-        return structured(Understood).invoke(PROMPT + message)  # 규칙 + 문장을 보내고 정해진 모양으로 답을 받습니다
-    except Exception as e:  # Gemini가 끝내 실패하면
-        log.warning("understand 실패: %s: %s", type(e).__name__, e)  # 이유를 남기고
-        return None  # 결과 없음으로 둡니다 (추천은 문장 없이도 동작함)
+def _check_education(data: dict, message: str) -> None:  # AI가 학력을 짐작했으면 코드로 지웁니다
+    edu = data.get("education")  # AI가 뽑은 학력
+    if edu in ("university_enrolled", "university_graduated") and not UNI_WORDS.search(message):  # 대학 관련 단어가 없는데 대학으로 채웠으면
+        data["education"] = None  # 비웁니다
+    elif edu == "high_school" and not HIGH_WORDS.search(message):  # 고등학교 관련 단어가 없는데 고졸로 채웠으면
+        data["education"] = None  # 비웁니다
+
+@lru_cache(maxsize=1024)  # 같은 문장은 다시 AI에게 묻지 않고 저장해 둔 결과를 씁니다 (최근 1024개, 오류가 난 호출은 저장되지 않음)
+def _understand(message: str) -> Understood:  # 문장 하나를 AI에게 보내 조건을 뽑는 내부 함수입니다 (실패하면 오류를 그대로 냄)
+    u = structured(Understood).invoke(PROMPT + message)  # 규칙 + 문장을 보내고 정해진 모양으로 답을 받습니다
+    if u is None:  # AI가 정해진 모양으로 답하지 못했으면
+        raise ValueError("AI가 빈 결과를 돌려줌")  # 실패로 처리해서 캐시에 남지 않게 합니다
+    return u  # 성공한 결과만 캐시에 남습니다
 
 
 def understand_message(message: str) -> dict:  # [백엔드가 부르는 함수 4] 상황 문장에서 조건을 뽑아 '이렇게 이해했어요'용으로 돌려줍니다
     message = (message or "").strip()[:1000]  # 앞뒤 공백을 지우고 1000자까지만 씁니다
     if not message:  # 문장이 없으면
         return {}  # 빈 결과를 돌려줍니다
-    u = _understand(message)  # AI에게 조건을 뽑게 합니다 (같은 문장은 캐시 사용)
-    if u is None:  # 실패했으면
-        return {}  # 빈 결과를 돌려줍니다
+    try:  # 실패해도 서비스가 멈추지 않게 감쌉니다
+        u = _understand(message)  # AI에게 조건을 뽑게 합니다 (같은 문장은 캐시 사용)
+    except Exception as e:  # Gemini가 끝내 실패하면
+        log.warning("understand 실패: %s: %s", type(e).__name__, e)  # 이유를 남기고
+        return {}  # 빈 결과를 돌려줍니다 (추천은 문장 없이도 동작하고, 다음에 같은 문장이 오면 다시 AI에게 묻습니다)
     data = u.model_dump()  # dict로 바꿉니다
+    _check_education(data, message)  # 문장에 근거 없는 학력은 지웁니다
     data["keywords"] = [k.strip() for k in data["keywords"] if k and k.strip()][:5]  # 빈 키워드를 빼고 5개까지만 남깁니다
     return data  # {job_status, education, marital_status, categories, keywords, summary}를 돌려줍니다

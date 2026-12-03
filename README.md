@@ -6,14 +6,14 @@
 
 ```
 backend/   Flask API 서버 + DB + 온통청년 수집      (백엔드)
-ai/        AI 모듈: 지금은 가짜(stub) 구현          (AI)
+ai/        AI 모듈: 정책 정렬 · 자격 판단 · 챗봇 · 조건 뽑기 (Gemini, 키가 없으면 stub)  (AI)
 frontend/  React(Vite): 지금은 연결 확인용 임시 화면 (프론트)
 .env.example  환경변수 양식 (.env는 절대 커밋하지 않는다)
 ```
 
 ## 실행하기
 
-준비물: Python 3.11 이상, Node 18 이상
+준비물: Python 3.11 이상 (SQLAlchemy 2.1, LangChain 1.x가 3.11 이상 필요), Node 18 이상
 
 **처음 한 번만**
 1. `.env.example`을 복사해서 `.env`로 이름을 바꾸고, `YOUTHCENTER_API_KEY=` 뒤에 키를 붙여 넣는다. 키는 [온통청년](https://www.youthcenter.go.kr) Open API에서 발급받는다.
@@ -24,6 +24,7 @@ frontend/  React(Vite): 지금은 연결 확인용 임시 화면 (프론트)
    cd ../frontend
    npm install
    ```
+   AI까지 실제로 쓰려면 같은 가상환경에서 `pip install -r ai/requirements.txt` 를 하고 `.env`에 `GEMINI_API_KEY`를 넣는다. 키가 없으면 AI는 가짜(stub) 결과를 돌려주므로 백엔드·프론트 개발에는 필요 없다. 자세한 건 [ai/README.md](ai/README.md)
 
 **매번 실행할 때**
 ```bash

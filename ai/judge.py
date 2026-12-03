@@ -12,9 +12,10 @@ from typing import Literal  # 정해진 값만 허용하는 타입을 만들기 
 from pydantic import BaseModel, Field  # Gemini 답을 정해진 JSON 모양으로 받기 위한 도구입니다
 
 from . import settings  # 묶음 크기 같은 설정값을 가져옵니다
+from .documents import get_documents  # 미리 정리해 둔 제출 서류 목록을 읽는 함수를 가져옵니다
 from .llm import structured  # 대체 모델까지 포함한 Gemini 실행기를 만드는 함수를 가져옵니다
 from .profile import describe  # 사용자 조건을 문장으로 바꾸는 함수를 가져옵니다
-from .texts import clean, prompt_text  # 빈 글 정리 함수, 정책 본문 만드는 함수를 가져옵니다
+from .texts import clean, judge_text  # 빈 글 정리 함수, 판단용 정책 본문 만드는 함수를 가져옵니다
 
 log = logging.getLogger(__name__)  # 이 파일에서 쓸 로그 기록기입니다
 
@@ -38,6 +39,16 @@ class Batch(BaseModel):  # 정책 여러 개(한 페이지)에 대한 Gemini 답
     results: list[Judgment]  # 정책별 판단 목록
 
 
+class JudgmentLite(BaseModel):  # 서류가 미리 정리된 정책용: documents 없이 판단만 받는 모양입니다 (출력 토큰 절약)
+    policy_id: str  # 정책 번호
+    reasons: list[Reason] = Field(description="글로 적힌 조건에 대한 판단만. 조건이 없으면 빈 목록")  # 조건별 판단 목록
+    source_text: str = Field(description="판단에 가장 중요했던 공고문 원문 일부(200자 이내, 원문 그대로)")  # 근거 원문
+
+
+class BatchLite(BaseModel):  # 묶음 안 정책의 서류가 모두 미리 정리돼 있을 때 쓰는 답 전체의 모양입니다
+    results: list[JudgmentLite]  # 정책별 판단 목록
+
+
 SYSTEM = """너는 청년정책 신청 자격을 판단하는 도우미다.
 규칙:
 1. 정책 원문에 적힌 내용만 근거로 판단한다. 원문에 없는 조건을 지어내지 않는다.
@@ -48,12 +59,16 @@ SYSTEM = """너는 청년정책 신청 자격을 판단하는 도우미다.
 6. detail은 '~이 필요해요', '~라서 충족해요'처럼 짧고 쉬운 한국어로 쓴다.
 7. documents는 제출 서류 원문을 서류 단위로 나눈다. '공고문 참조'처럼 실제 서류가 없으면 빈 목록.
 8. 입력받은 모든 정책에 대해 policy_id를 그대로 써서 결과를 하나씩 돌려준다.
-9. 사용자가 고른 값(학력·취업 상태 등)과 직접 쓴 상황이 서로 다르면(예: 학력은 '대학 재학'인데 상황에는 '졸업했다') unknown으로 하고, detail에 '입력한 학력(대학 재학)과 쓰신 내용(졸업)이 달라요'처럼 어긋난 점을 알려 준다."""  # Gemini에게 주는 규칙(프롬프트)입니다
+9. 사용자가 고른 값과 직접 쓴 상황이 같은 항목에 대해 동시에 참일 수 없을 때만 어긋난 것으로 본다(예: 학력은 '대학 재학'인데 상황에는 '졸업했다'). 이때는 unknown으로 하고 detail에 '입력한 학력(대학 재학)과 쓰신 내용(졸업)이 달라요'처럼 알려 준다. 고른 값에 더해 다른 정보를 쓴 것(예: 대학 재학 + '3학년', '작가로 활동')은 어긋난 것이 아니므로 ...고른 값을 그대로 믿는다.
+10. result는 항상 '이 사람이 신청할 수 있는 쪽인가'를 기준으로 쓴다. 참여 제한(제외 대상)에 해당하면 신청할 수 없으므로 unmet, 해당하지 않으면 met이다. detail에 '참여할 수 없어요'라고 쓰면 result는 반드시 unmet이다.
+11. 규칙 3의 세 칸 말고도, '설명', '지원 내용', '기타' 칸에 적힌 대상·자격 조건(예: '지원대상: … 연소득 5천만원 이하 무주택 임차인')도 판단한다.
+12. '~ 거주자 포함'처럼 '포함'이 붙은 제외 대상 문구는 그 경우도 제외 대상이라는 뜻이다 (예: '본인 명의의 주택 소유자 *부·모 명의의 주택 거주자 포함'이면 부모 명의 집에 사는 사람도 제외 대상)."""  # Gemini에게 주는 규칙(프롬프트)입니다
 
 
 def _policy_block(p: dict) -> str:  # 정책 하나를 프롬프트에 넣을 글로 만드는 함수입니다
     done = "\n".join(f"  · {r['condition']}: {r['result']} ({r.get('detail', '')})" for r in p.get("rule_checks", []))  # 백엔드가 이미 판단한 조건들을 한 줄씩 적습니다
-    return f"[정책]\n{prompt_text(p)}\n- 이미 판단된 조건:\n{done or '  · 없음'}"  # 정책 본문 + 이미 판단된 조건을 합칩니다
+    body = judge_text(p, with_documents=get_documents(p) is None)  # 판단용 본문 (신청·심사 방법 빼고, 서류가 미리 정리됐으면 제출 서류 원문도 뺌)
+    return f"[정책]\n{body}\n- 이미 판단된 조건:\n{done or '  · 없음'}"  # 정책 본문 + 이미 판단된 조건을 합칩니다
 
 
 CACHE_TTL = 60 * 60  # 판단 결과를 1시간 동안 재사용합니다 (정책은 하루 한 번 바뀌므로 충분히 짧음)
@@ -139,6 +154,11 @@ def _merge(p: dict, j: Judgment | None, skipped: bool = False) -> dict:  # 백�
     }
 
 
+RULE7 = "7. documents는 제출 서류 원문을 서류 단위로 나눈다. '공고문 참조'처럼 실제 서류가 없으면 빈 목록."  # 서류 규칙 (서류가 미리 정리됐으면 뺌)
+assert RULE7 in SYSTEM  # 규칙 문장이 바뀌면 바로 알 수 있게 확인합니다
+SYSTEM_LITE = SYSTEM.replace(RULE7, "7. 제출 서류는 따로 정리돼 있으므로 답하지 않는다.")  # 서류가 미리 정리된 묶음에 쓰는 규칙
+
+
 def judge_policies(profile: dict, policies: list[dict]) -> list[dict]:  # 한 페이지(최대 10개) 정책의 자격을 판단하는 함수입니다
     if not policies:  # 정책이 없으면
         return []  # 빈 목록을 돌려줍니다
@@ -157,8 +177,13 @@ def judge_policies(profile: dict, policies: list[dict]) -> list[dict]:  # 한 �
 
     def ask(group: list[dict]) -> dict[str, Judgment]:  # 정책 한 묶음을 Gemini에게 한 번에 물어보는 함수입니다
         try:  # 실패해도 전체가 멈추지 않게 감쌉니다
-            batch: Batch = runner.invoke(head + "\n\n".join(_policy_block(p) for p in group))  # 규칙 + 사용자 + 정책 묶음을 보내고 답을 받습니다
-            return {j.policy_id: j for j in batch.results}  # 답을 {정책 번호: 판단} 형태로 정리합니다
+            docs = {p["policy_id"]: get_documents(p) for p in group}  # 미리 정리된 서류 목록 (없으면 None)
+            body = "\n\n".join(_policy_block(p) for p in group)  # 정책 묶음 글
+            if all(d is not None for d in docs.values()):  # 묶음 안 정책의 서류가 모두 정리돼 있으면
+                lite: BatchLite = structured(BatchLite).invoke(head.replace(SYSTEM, SYSTEM_LITE, 1) + body)  # 서류 없이 판단만 받습니다
+                return {j.policy_id: Judgment(**j.model_dump(), documents=docs.get(j.policy_id) or []) for j in lite.results}  # 저장된 서류를 붙여 지금과 같은 모양으로
+            batch: Batch = runner.invoke(head + body)  # 아니면 지금처럼 서류까지 같이 받습니다
+            return {j.policy_id: (j.model_copy(update={"documents": docs[j.policy_id]}) if docs.get(j.policy_id) is not None else j) for j in batch.results}  # 서류가 정리된 정책은 저장된 목록을 씁니다 (본문에서 서류 원문을 뺐으므로)
         except Exception as e:  # Gemini가 끝내 실패하면 (시간 초과, 무료 한도 초과 등)
             log.warning("judge 실패 %s: %s: %s", [p["policy_id"] for p in group], type(e).__name__, e)  # 어떤 정책들이 왜 실패했는지 화면에 남깁니다
             return {}  # 판단 없음으로 두고, 백엔드 판단만으로 결과를 만듭니다
