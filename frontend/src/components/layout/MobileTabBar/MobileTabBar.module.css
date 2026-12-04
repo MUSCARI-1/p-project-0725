@@ -4,7 +4,7 @@
   left: 0;
   right: 0;
   box-sizing: border-box;
-  display: flex;
+  display: none;
   height: calc(var(--size-tab-bar) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--color-bg-default);
@@ -36,8 +36,8 @@
   outline-offset: -2px;
 }
 
-@media (min-width: 768px) {
+@media (max-width: 767px) {
   .nav {
-    display: none;
+    display: flex;
   }
 }
