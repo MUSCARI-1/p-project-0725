@@ -1,3 +1,9 @@
+import PageContainer from "../../components/layout/PageContainer";
+
 export default function HomePage() {
-  return <h1>홈</h1>;
+  return (
+    <PageContainer>
+      <h1>홈</h1>
+    </PageContainer>
+  );
 }

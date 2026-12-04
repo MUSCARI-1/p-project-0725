@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import Button from "../../components/ui/Button";
+import PageContainer from "../../components/layout/PageContainer";
 import styles from "./ComponentsPage.module.css";
 
 const VARIANTS = ["primary", "secondary", "text"];
@@ -7,7 +8,7 @@ const SIZES = ["md", "lg"];
 
 export default function ComponentsPage() {
   return (
-    <main className={styles.page}>
+    <PageContainer className={styles.page}>
       <h1 className={styles.title}>컴포넌트 확인용 화면</h1>
 
       <section className={styles.section}>
@@ -80,6 +81,16 @@ export default function ComponentsPage() {
           </Button>
         </div>
       </section>
-    </main>
+
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>PageContainer</h2>
+        <PageContainer as="div" className={styles.demoBox}>
+          기본 (max-width: var(--size-container))
+        </PageContainer>
+        <PageContainer as="div" narrow className={styles.demoBox}>
+          narrow (max-width: var(--size-container-narrow))
+        </PageContainer>
+      </section>
+    </PageContainer>
   );
 }

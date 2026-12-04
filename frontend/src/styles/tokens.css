@@ -74,6 +74,7 @@
   --size-chip: 38px;
   --size-header: 124px;
   --size-container: 1200px;
+  --size-container-narrow: 440px;
   --size-page-padding: 40px;
   --size-sidebar: 220px;
 }
