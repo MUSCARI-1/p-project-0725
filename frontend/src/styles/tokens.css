@@ -88,6 +88,7 @@
   --size-sidebar: 220px;
   --size-search: 320px;
   --size-tab-bar: 56px;
+  --size-icon-lg: 72px;
 }
 
 @media (max-width: 767px) {
