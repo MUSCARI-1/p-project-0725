@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import Button from "../../components/ui/Button";
 import TextField from "../../components/ui/TextField";
+import Checkbox from "../../components/ui/Checkbox";
+import Toggle from "../../components/ui/Toggle";
 import PageContainer from "../../components/layout/PageContainer";
 import Header from "../../components/layout/Header";
 import Footer from "../../components/layout/Footer";
@@ -13,6 +15,8 @@ const SIZES = ["md", "lg"];
 
 export default function ComponentsPage() {
   const [logoutMessage, setLogoutMessage] = useState("");
+  const [isAgreed, setIsAgreed] = useState(false);
+  const [isNotifyOn, setIsNotifyOn] = useState(false);
 
   return (
     <>
@@ -113,6 +117,36 @@ export default function ComponentsPage() {
             suffix="만 원"
             inputMode="numeric"
             placeholder="연 소득"
+          />
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>Checkbox</h2>
+        <div className={styles.fieldList}>
+          <Checkbox checked={false} onChange={() => {}} label="꺼짐" />
+          <Checkbox checked onChange={() => {}} label="켜짐" />
+          <Checkbox checked={false} onChange={() => {}} label="disabled 꺼짐" disabled />
+          <Checkbox checked onChange={() => {}} label="disabled 켜짐" disabled />
+          <Checkbox
+            checked={isAgreed}
+            onChange={setIsAgreed}
+            label={`눌러서 바뀌는 예시 (${isAgreed ? "켜짐" : "꺼짐"})`}
+          />
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>Toggle</h2>
+        <div className={styles.fieldList}>
+          <Toggle checked={false} onChange={() => {}} label="꺼짐" />
+          <Toggle checked onChange={() => {}} label="켜짐" />
+          <Toggle checked={false} onChange={() => {}} label="disabled 꺼짐" disabled />
+          <Toggle checked onChange={() => {}} label="disabled 켜짐" disabled />
+          <Toggle
+            checked={isNotifyOn}
+            onChange={setIsNotifyOn}
+            label={`알림 받기 (눌러서 바뀌는 예시, ${isNotifyOn ? "켜짐" : "꺼짐"})`}
           />
         </div>
       </section>
