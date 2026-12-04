@@ -60,6 +60,8 @@
   --space-8: 32px;
   --space-9: 36px;
   --space-10: 40px;
+  --space-11: 44px;
+  --space-12: 48px;
 
   /* 모서리 */
   --radius-xs: 6px;
@@ -77,6 +79,7 @@
   --size-container-narrow: 440px;
   --size-page-padding: 40px;
   --size-sidebar: 220px;
+  --size-search: 320px;
 }
 
 @media (max-width: 767px) {
@@ -96,6 +99,7 @@
 
     --size-control: 46px;
     --size-chip: 32px;
+    --size-header: 52px;
     --size-page-padding: 20px;
   }
 }
