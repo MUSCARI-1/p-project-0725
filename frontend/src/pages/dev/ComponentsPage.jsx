@@ -5,6 +5,7 @@ import TextField from "../../components/ui/TextField";
 import Checkbox from "../../components/ui/Checkbox";
 import Toggle from "../../components/ui/Toggle";
 import ChipSelect from "../../components/ui/ChipSelect";
+import Modal from "../../components/ui/Modal";
 import PageContainer from "../../components/layout/PageContainer";
 import Header from "../../components/layout/Header";
 import Footer from "../../components/layout/Footer";
@@ -36,6 +37,8 @@ export default function ComponentsPage() {
   const [isNotifyOn, setIsNotifyOn] = useState(false);
   const [job, setJob] = useState("");
   const [categories, setCategories] = useState([]);
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [isWithdrawModalOpen, setIsWithdrawModalOpen] = useState(false);
 
   return (
     <>
@@ -196,6 +199,92 @@ export default function ComponentsPage() {
             disabled
           />
         </div>
+      </section>
+
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>Modal</h2>
+        <div className={styles.row}>
+          <Button variant="secondary" onClick={() => setIsLoginModalOpen(true)}>
+            로그인 필요 열기
+          </Button>
+          <Button variant="secondary" onClick={() => setIsWithdrawModalOpen(true)}>
+            회원 탈퇴 확인 열기
+          </Button>
+        </div>
+
+        <Modal
+          isOpen={isLoginModalOpen}
+          onClose={() => setIsLoginModalOpen(false)}
+          title="로그인하고 저장해 보세요"
+        >
+          <p className={styles.modalText}>
+            관심 정책을 저장하면 마감 전에 알려 드려요.
+          </p>
+          <div className={styles.modalButtons}>
+            <Button
+              size="lg"
+              className={styles.fullWidth}
+              onClick={() => setIsLoginModalOpen(false)}
+            >
+              로그인
+            </Button>
+            <Button
+              variant="secondary"
+              size="lg"
+              className={styles.fullWidth}
+              onClick={() => setIsLoginModalOpen(false)}
+            >
+              회원가입
+            </Button>
+            <Button
+              variant="text"
+              size="lg"
+              className={styles.fullWidth}
+              onClick={() => setIsLoginModalOpen(false)}
+            >
+              다음에 할게요
+            </Button>
+          </div>
+        </Modal>
+
+        <Modal
+          isOpen={isWithdrawModalOpen}
+          onClose={() => setIsWithdrawModalOpen(false)}
+          title="정말 탈퇴할까요?"
+        >
+          <p className={styles.modalText}>
+            탈퇴하면 저장한 정책과 상담 기록이 모두 삭제돼요.
+            <br />
+            삭제된 정보는 다시 복구할 수 없어요.
+            <br />
+            계속하려면 비밀번호를 입력해 주세요.
+          </p>
+          <div className={styles.hiddenLabel}>
+            <TextField
+              label="비밀번호"
+              type="password"
+              autoComplete="current-password"
+              placeholder="비밀번호"
+            />
+          </div>
+          <div className={styles.modalButtons}>
+            <Button
+              size="lg"
+              className={styles.fullWidth}
+              onClick={() => setIsWithdrawModalOpen(false)}
+            >
+              취소
+            </Button>
+            <Button
+              variant="secondary"
+              size="lg"
+              className={styles.fullWidth}
+              onClick={() => setIsWithdrawModalOpen(false)}
+            >
+              탈퇴하기
+            </Button>
+          </div>
+        </Modal>
       </section>
 
       <section className={styles.section}>
