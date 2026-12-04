@@ -62,3 +62,7 @@
 .headerSection {
   padding-bottom: var(--space-10);
 }
+
+.footerSection {
+  padding-bottom: var(--space-10);
+}

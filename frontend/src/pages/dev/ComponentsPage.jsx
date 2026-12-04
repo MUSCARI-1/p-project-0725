@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Button from "../../components/ui/Button";
 import PageContainer from "../../components/layout/PageContainer";
 import Header from "../../components/layout/Header";
+import Footer from "../../components/layout/Footer";
 import styles from "./ComponentsPage.module.css";
 
 const VARIANTS = ["primary", "secondary", "text"];
@@ -115,6 +116,13 @@ export default function ComponentsPage() {
         activeMenu="results"
         onLogout={() => setLogoutMessage("로그아웃 클릭됨")}
       />
+    </section>
+
+    <section className={styles.footerSection}>
+      <PageContainer as="div">
+        <h2 className={styles.sectionTitle}>Footer</h2>
+      </PageContainer>
+      <Footer />
     </section>
     </>
   );
