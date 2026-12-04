@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import Button from "../../components/ui/Button";
+import TextField from "../../components/ui/TextField";
 import PageContainer from "../../components/layout/PageContainer";
 import Header from "../../components/layout/Header";
 import Footer from "../../components/layout/Footer";
@@ -86,6 +87,33 @@ export default function ComponentsPage() {
           <Button variant="primary" size="lg" isLoading>
             판정 중…
           </Button>
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>TextField</h2>
+        <div className={styles.fieldList}>
+          <TextField label="기본" placeholder="placeholder만 있음" />
+          <TextField label="값 입력됨" defaultValue="청년 월세 지원" />
+          <TextField
+            label="helper 있음"
+            placeholder="이메일"
+            helper="자주 쓰는 이메일을 입력해 주세요"
+          />
+          <TextField
+            label="error 있음"
+            defaultValue="abc"
+            error="이메일 형식이 올바르지 않아요"
+            helper="이 문구는 보이지 않음"
+          />
+          <TextField label="disabled" defaultValue="수정할 수 없음" disabled />
+          <TextField label='size="md"' size="md" placeholder="높이 md" />
+          <TextField
+            label="suffix"
+            suffix="만 원"
+            inputMode="numeric"
+            placeholder="연 소득"
+          />
         </div>
       </section>
 
