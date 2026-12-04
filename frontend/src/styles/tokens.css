@@ -80,6 +80,7 @@
   --size-page-padding: 40px;
   --size-sidebar: 220px;
   --size-search: 320px;
+  --size-tab-bar: 56px;
 }
 
 @media (max-width: 767px) {
