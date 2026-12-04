@@ -1,13 +1,18 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import Button from "../../components/ui/Button";
 import PageContainer from "../../components/layout/PageContainer";
+import Header from "../../components/layout/Header";
 import styles from "./ComponentsPage.module.css";
 
 const VARIANTS = ["primary", "secondary", "text"];
 const SIZES = ["md", "lg"];
 
 export default function ComponentsPage() {
+  const [logoutMessage, setLogoutMessage] = useState("");
+
   return (
+    <>
     <PageContainer className={styles.page}>
       <h1 className={styles.title}>컴포넌트 확인용 화면</h1>
 
@@ -92,5 +97,25 @@ export default function ComponentsPage() {
         </PageContainer>
       </section>
     </PageContainer>
+
+    <section className={styles.headerSection}>
+      <PageContainer as="div">
+        <h2 className={styles.sectionTitle}>Header</h2>
+        <h3 className={styles.subTitle}>로그아웃 상태 + activeMenu="home"</h3>
+      </PageContainer>
+      <Header isLoggedIn={false} activeMenu="home" />
+
+      <PageContainer as="div">
+        <h3 className={styles.subTitle}>
+          로그인 상태 + activeMenu="results" {logoutMessage && `— ${logoutMessage}`}
+        </h3>
+      </PageContainer>
+      <Header
+        isLoggedIn
+        activeMenu="results"
+        onLogout={() => setLogoutMessage("로그아웃 클릭됨")}
+      />
+    </section>
+    </>
   );
 }
