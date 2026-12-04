@@ -1,0 +1,100 @@
+:root {
+  /* 색상 - 글자 */
+  --color-text-default: #0f172a;
+  --color-text-secondary: #334155;
+  --color-text-tertiary: #475569;
+  --color-text-muted: #64748b;
+  --color-text-placeholder: #757575;
+  --color-text-brand: #3f6a12;
+  --color-text-accent: #5a9216;
+  --color-text-on-brand: #14280a;
+  --color-text-warning: #8a5a00;
+  --color-text-neutral: #5b6470;
+
+  /* TODO: --color-text-danger 값 확정 필요 */
+
+  /* 색상 - 배경 */
+  --color-bg-default: #ffffff;
+  --color-bg-subtle: #f8fafc;
+  --color-bg-muted: #f1f5f9;
+  --color-bg-brand: #8dc63f;
+  --color-bg-brand-subtle: #eef7e1;
+  --color-bg-neutral-subtle: #f1f3f5;
+
+  /* 색상 - 테두리 */
+  --color-border-default: #cbd5e1;
+  --color-border-subtle: #e2e8f0;
+  --color-border-brand: #8dc63f;
+  --color-border-warning: #e3b341;
+
+  /* 타이포그래피 */
+  --font-family-base: "Noto Sans KR", system-ui, sans-serif;
+
+  --font-size-display: 48px;
+  --line-height-display: 64px;
+  --letter-spacing-display: -1.2px;
+  --font-size-heading: 32px;
+  --line-height-heading: 48px;
+  --font-size-title: 20px;
+  --line-height-title: 30px;
+  --font-size-subtitle: 15px;
+  --line-height-subtitle: 22px;
+  --font-size-body: 15px;
+  --line-height-body: 22px;
+  --font-size-caption: 13px;
+  --line-height-caption: 20px;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-bold: 700;
+  --font-weight-black: 900;
+
+  /* 간격 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-9: 36px;
+  --space-10: 40px;
+
+  /* 모서리 */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  /* 공통 크기 */
+  --size-control: 44px;
+  --size-control-lg: 50px;
+  --size-chip: 38px;
+  --size-header: 124px;
+  --size-container: 1200px;
+  --size-page-padding: 40px;
+  --size-sidebar: 220px;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --font-size-display: 22px;
+    --line-height-display: 30px;
+    --font-size-heading: 22px;
+    --line-height-heading: 30px;
+    --font-size-title: 14px;
+    --line-height-title: 21px;
+    --font-size-subtitle: 16px;
+    --line-height-subtitle: 24px;
+    --font-size-body: 14px;
+    --line-height-body: 21px;
+    --font-size-caption: 12px;
+    --line-height-caption: 18px;
+
+    --size-control: 46px;
+    --size-chip: 32px;
+    --size-page-padding: 20px;
+  }
+}
