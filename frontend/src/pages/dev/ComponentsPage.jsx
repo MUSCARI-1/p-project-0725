@@ -6,6 +6,7 @@ import Checkbox from "../../components/ui/Checkbox";
 import Toggle from "../../components/ui/Toggle";
 import ChipSelect from "../../components/ui/ChipSelect";
 import Modal from "../../components/ui/Modal";
+import SectionHeader from "../../components/ui/SectionHeader";
 import PageContainer from "../../components/layout/PageContainer";
 import Header from "../../components/layout/Header";
 import Footer from "../../components/layout/Footer";
@@ -285,6 +286,37 @@ export default function ComponentsPage() {
             </Button>
           </div>
         </Modal>
+      </section>
+
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>SectionHeader</h2>
+        <div className={styles.fieldList}>
+          <SectionHeader title="분야별로 찾기" />
+          <SectionHeader
+            title="마감 임박 정책"
+            description="곧 신청이 마감되는 정책이에요"
+          />
+          <SectionHeader
+            title="AI에게 이런 것도 물어볼 수 있어요"
+            moreHref="/chat"
+            moreLabel="AI 상담 시작"
+          />
+          <SectionHeader
+            title="최근 등록된 정책"
+            moreHref="/search"
+            moreLabel="전체 보기"
+            hasDivider
+          />
+          <SectionHeader title="판단 근거" hasDivider />
+          <SectionHeader
+            as="h3"
+            title="AI가 알려 주는 나에게 꼭 맞는 청년 정책 추천 결과와 판단 근거 전체 모음"
+            description="긴 제목이 오른쪽 링크와 겹치지 않고 줄바꿈되는지 확인하는 예시예요"
+            moreHref="/results"
+            moreLabel="전체 보기"
+            hasDivider
+          />
+        </div>
       </section>
 
       <section className={styles.section}>

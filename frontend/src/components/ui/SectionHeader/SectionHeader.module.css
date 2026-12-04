@@ -1,0 +1,75 @@
+.root {
+  display: flex;
+  flex-direction: column;
+}
+
+.hasDivider {
+  padding-bottom: var(--space-3);
+  border-bottom: 2px solid var(--color-text-default);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.title {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-black);
+  color: var(--color-text-default);
+  overflow-wrap: break-word;
+}
+
+.more {
+  flex-shrink: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-brand);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.more:hover {
+  text-decoration: underline;
+}
+
+.more:focus-visible {
+  outline: 2px solid var(--color-text-brand);
+  outline-offset: 2px;
+}
+
+.description {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 767px) {
+  /* 피그마 모바일 제목 16px: title 토큰(모바일 14px) 대신 subtitle 토큰(모바일 16px)을 씀 */
+  .title {
+    font-size: var(--font-size-subtitle);
+    line-height: var(--line-height-subtitle);
+  }
+
+  /* 보이는 크기는 그대로, 눌리는 영역만 투명하게 넓힘 */
+  .more {
+    position: relative;
+  }
+
+  .more::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: calc(-1 * var(--space-2));
+    left: calc(-1 * var(--space-2));
+    height: var(--size-control);
+    transform: translateY(-50%);
+  }
+}
