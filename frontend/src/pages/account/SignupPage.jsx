@@ -1,13 +1,12 @@
-import Header from "../../components/layout/Header";
+import PageLayout from "../../components/layout/PageLayout";
 import PageContainer from "../../components/layout/PageContainer";
 
 export default function SignupPage() {
   return (
-    <>
-      <Header isLoggedIn={false} />
+    <PageLayout>
       <PageContainer narrow>
         <h1>회원가입</h1>
       </PageContainer>
-    </>
+    </PageLayout>
   );
 }

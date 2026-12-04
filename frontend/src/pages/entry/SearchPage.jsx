@@ -1,13 +1,12 @@
-import Header from "../../components/layout/Header";
+import PageLayout from "../../components/layout/PageLayout";
 import PageContainer from "../../components/layout/PageContainer";
 
 export default function SearchPage() {
   return (
-    <>
-      <Header isLoggedIn={false} />
+    <PageLayout>
       <PageContainer>
         <h1>검색</h1>
       </PageContainer>
-    </>
+    </PageLayout>
   );
 }
