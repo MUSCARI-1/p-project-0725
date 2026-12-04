@@ -4,10 +4,9 @@
   max-width: var(--size-container-narrow);
   max-height: calc(100% - 2 * var(--size-page-padding));
   padding: 0;
-  border: none;
+  border: 1px solid var(--color-border-default);
   border-radius: var(--radius-lg);
   background: var(--color-bg-default);
-  box-shadow: var(--shadow-modal);
   color: var(--color-text-default);
   overflow-y: auto;
 }
