@@ -7,6 +7,7 @@ import Toggle from "../../components/ui/Toggle";
 import ChipSelect from "../../components/ui/ChipSelect";
 import Modal from "../../components/ui/Modal";
 import SectionHeader from "../../components/ui/SectionHeader";
+import StatePanel from "../../components/ui/StatePanel";
 import PageContainer from "../../components/layout/PageContainer";
 import Header from "../../components/layout/Header";
 import Footer from "../../components/layout/Footer";
@@ -315,6 +316,51 @@ export default function ComponentsPage() {
             moreHref="/results"
             moreLabel="전체 보기"
             hasDivider
+          />
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>StatePanel</h2>
+        <div className={styles.stateList}>
+          <StatePanel
+            kind="error"
+            title="추천 목록을 불러오지 못했어요"
+            actions={<Button variant="secondary">다시 시도</Button>}
+          />
+          <StatePanel
+            kind="empty"
+            actions={
+              <>
+                <Button>조건 수정</Button>
+                <Button variant="secondary">AI에게 물어보기</Button>
+              </>
+            }
+          />
+          <StatePanel
+            kind="error"
+            size="lg"
+            title="정책 정보를 불러오지 못했어요"
+            actions={
+              <>
+                <Button size="lg">다시 시도</Button>
+                <Button variant="secondary" size="lg">
+                  홈으로
+                </Button>
+              </>
+            }
+          />
+          <StatePanel
+            kind="notFound"
+            size="lg"
+            actions={
+              <>
+                <Button size="lg">홈으로</Button>
+                <Button variant="secondary" size="lg">
+                  이전 화면
+                </Button>
+              </>
+            }
           />
         </div>
       </section>
