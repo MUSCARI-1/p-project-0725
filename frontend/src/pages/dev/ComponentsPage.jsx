@@ -1,0 +1,85 @@
+import { Link } from "react-router-dom";
+import Button from "../../components/ui/Button";
+import styles from "./ComponentsPage.module.css";
+
+const VARIANTS = ["primary", "secondary", "text"];
+const SIZES = ["md", "lg"];
+
+export default function ComponentsPage() {
+  return (
+    <main className={styles.page}>
+      <h1 className={styles.title}>컴포넌트 확인용 화면</h1>
+
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>Button</h2>
+
+        <h3 className={styles.subTitle}>variant × size × 상태</h3>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th>variant / size</th>
+              <th>기본</th>
+              <th>disabled</th>
+              <th>isLoading</th>
+            </tr>
+          </thead>
+          <tbody>
+            {VARIANTS.flatMap((variant) =>
+              SIZES.map((size) => (
+                <tr key={`${variant}-${size}`}>
+                  <th>
+                    {variant} / {size}
+                  </th>
+                  <td>
+                    <Button variant={variant} size={size}>
+                      버튼
+                    </Button>
+                  </td>
+                  <td>
+                    <Button variant={variant} size={size} disabled>
+                      버튼
+                    </Button>
+                  </td>
+                  <td>
+                    <Button variant={variant} size={size} isLoading>
+                      버튼
+                    </Button>
+                  </td>
+                </tr>
+              )),
+            )}
+          </tbody>
+        </table>
+
+        <h3 className={styles.subTitle}>Link로 쓴 버튼 (to="/home")</h3>
+        <div className={styles.row}>
+          {VARIANTS.map((variant) => (
+            <Button key={variant} as={Link} to="/home" variant={variant}>
+              {variant} 링크
+            </Button>
+          ))}
+          <Button as={Link} to="/home" variant="primary" disabled>
+            disabled 링크
+          </Button>
+          <Button as={Link} to="/home" variant="primary" isLoading>
+            로딩 링크
+          </Button>
+        </div>
+
+        <h3 className={styles.subTitle}>실제 쓰일 예시</h3>
+        <div className={styles.row}>
+          <Button variant="secondary" size="md">
+            로그인
+          </Button>
+          <Button variant="primary" size="lg">
+            내 상황 입력하고 시작하기
+          </Button>
+          <Button variant="text">회원가입 이동</Button>
+          <Button variant="primary" size="lg" isLoading>
+            판정 중…
+          </Button>
+        </div>
+      </section>
+    </main>
+  );
+}

@@ -6,6 +6,7 @@ import NotFoundPage from "./pages/entry/NotFoundPage.jsx";
 import LoginPage from "./pages/account/LoginPage.jsx";
 import SignupPage from "./pages/account/SignupPage.jsx";
 import ApiTestPage from "./pages/dev/ApiTestPage.jsx";
+import ComponentsPage from "./pages/dev/ComponentsPage.jsx";
 
 export default function App() {
   return (
@@ -17,6 +18,7 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/dev/api-test" element={<ApiTestPage />} />
+        <Route path="/dev/components" element={<ComponentsPage />} />
         {/* TODO: 프론트엔드 팀원 A 담당 - /find, /results, /policies/:policyId, /chat */}
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
