@@ -4,6 +4,7 @@ import Button from "../../components/ui/Button";
 import PageContainer from "../../components/layout/PageContainer";
 import Header from "../../components/layout/Header";
 import Footer from "../../components/layout/Footer";
+import MobileTabBar from "../../components/layout/MobileTabBar";
 import styles from "./ComponentsPage.module.css";
 
 const VARIANTS = ["primary", "secondary", "text"];
@@ -123,6 +124,20 @@ export default function ComponentsPage() {
         <h2 className={styles.sectionTitle}>Footer</h2>
       </PageContainer>
       <Footer />
+    </section>
+
+    <section className={styles.section}>
+      <PageContainer as="div">
+        <h2 className={styles.sectionTitle}>MobileTabBar</h2>
+        <h3 className={styles.subTitle}>active 없음</h3>
+        <div className={styles.tabBarDemo}>
+          <MobileTabBar />
+        </div>
+        <h3 className={styles.subTitle}>active="find"</h3>
+        <div className={styles.tabBarDemo}>
+          <MobileTabBar active="find" />
+        </div>
+      </PageContainer>
     </section>
     </>
   );

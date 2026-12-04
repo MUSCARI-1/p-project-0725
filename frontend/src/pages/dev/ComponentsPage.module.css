@@ -66,3 +66,13 @@
 .footerSection {
   padding-bottom: var(--space-10);
 }
+
+.tabBarDemo {
+  max-width: var(--size-container-narrow);
+  border: 1px solid var(--color-border-default);
+}
+
+.tabBarDemo > nav {
+  position: static;
+  display: flex;
+}

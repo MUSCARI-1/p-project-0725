@@ -1,5 +1,6 @@
 import Header from "../Header";
 import Footer from "../Footer";
+import MobileTabBar from "../MobileTabBar";
 import styles from "./PageLayout.module.css";
 
 export default function PageLayout({
@@ -16,8 +17,8 @@ export default function PageLayout({
         onLogout={onLogout}
       />
       {children}
-      {/* TODO: MobileTabBar는 여기에 추가 (Footer 앞 또는 뒤는 그때 결정) */}
       <Footer />
+      <MobileTabBar active={activeMenu} />
     </div>
   );
 }

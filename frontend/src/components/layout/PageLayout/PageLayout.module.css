@@ -1,5 +1,12 @@
 .layout {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+}
+
+@media (max-width: 767px) {
+  .layout {
+    padding-bottom: calc(var(--size-tab-bar) + env(safe-area-inset-bottom));
+  }
 }
