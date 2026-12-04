@@ -4,6 +4,7 @@ import Button from "../../components/ui/Button";
 import TextField from "../../components/ui/TextField";
 import Checkbox from "../../components/ui/Checkbox";
 import Toggle from "../../components/ui/Toggle";
+import ChipSelect from "../../components/ui/ChipSelect";
 import PageContainer from "../../components/layout/PageContainer";
 import Header from "../../components/layout/Header";
 import Footer from "../../components/layout/Footer";
@@ -13,10 +14,28 @@ import styles from "./ComponentsPage.module.css";
 const VARIANTS = ["primary", "secondary", "text"];
 const SIZES = ["md", "lg"];
 
+// 쇼케이스용 임의 값 (실제 서비스에서는 백엔드 값에 맞춰 바꿀 것)
+const JOB_OPTIONS = [
+  { value: "employed", label: "재직" },
+  { value: "job_seeking", label: "구직 중" },
+  { value: "self_employed", label: "자영업" },
+  { value: "startup", label: "창업 준비" },
+  { value: "etc", label: "기타" },
+];
+const CATEGORY_OPTIONS = [
+  { value: "job", label: "일자리" },
+  { value: "housing", label: "주거" },
+  { value: "education", label: "교육" },
+  { value: "welfare", label: "금융·복지·문화" },
+  { value: "participation", label: "참여·기반" },
+];
+
 export default function ComponentsPage() {
   const [logoutMessage, setLogoutMessage] = useState("");
   const [isAgreed, setIsAgreed] = useState(false);
   const [isNotifyOn, setIsNotifyOn] = useState(false);
+  const [job, setJob] = useState("");
+  const [categories, setCategories] = useState([]);
 
   return (
     <>
@@ -147,6 +166,34 @@ export default function ComponentsPage() {
             checked={isNotifyOn}
             onChange={setIsNotifyOn}
             label={`알림 받기 (눌러서 바뀌는 예시, ${isNotifyOn ? "켜짐" : "꺼짐"})`}
+          />
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>ChipSelect</h2>
+        <div className={styles.fieldList}>
+          <ChipSelect
+            label="하나만 고르기"
+            options={JOB_OPTIONS}
+            value={job}
+            onChange={setJob}
+          />
+          <p>선택된 값: {JSON.stringify(job)}</p>
+          <ChipSelect
+            label="여러 개 고르기"
+            options={CATEGORY_OPTIONS}
+            value={categories}
+            onChange={setCategories}
+            multiple
+          />
+          <p>선택된 값: {JSON.stringify(categories)}</p>
+          <ChipSelect
+            label="disabled"
+            options={JOB_OPTIONS}
+            value="employed"
+            onChange={() => {}}
+            disabled
           />
         </div>
       </section>
