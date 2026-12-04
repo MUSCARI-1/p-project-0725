@@ -11,7 +11,7 @@
   --color-text-warning: #8a5a00;
   --color-text-neutral: #5b6470;
 
-  /* TODO: --color-text-danger 값 확정 필요 */
+  --color-text-danger: #dc2626;
 
   /* 색상 - 배경 */
   --color-bg-default: #ffffff;
@@ -26,6 +26,7 @@
   --color-border-subtle: #e2e8f0;
   --color-border-brand: #8dc63f;
   --color-border-warning: #e3b341;
+  --color-border-danger: #dc2626;
 
   /* 타이포그래피 */
   --font-family-base: "Noto Sans KR", system-ui, sans-serif;
@@ -43,6 +44,7 @@
   --line-height-body: 22px;
   --font-size-caption: 13px;
   --line-height-caption: 20px;
+  --font-size-input: 15px;
 
   --font-weight-regular: 400;
   --font-weight-medium: 500;
@@ -97,6 +99,7 @@
     --line-height-body: 21px;
     --font-size-caption: 12px;
     --line-height-caption: 18px;
+    --font-size-input: 16px;
 
     --size-control: 46px;
     --size-chip: 32px;
