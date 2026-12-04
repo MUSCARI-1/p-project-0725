@@ -5,4 +5,6 @@ body {
   font-family: var(--font-family-base);
   color: var(--color-text-default);
   background: var(--color-bg-default);
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
