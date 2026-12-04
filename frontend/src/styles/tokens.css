@@ -27,6 +27,7 @@
   --color-border-brand: #8dc63f;
   --color-border-warning: #e3b341;
   --color-border-danger: #dc2626;
+  --color-border-strong: #64748b;
 
   /* 타이포그래피 */
   --font-family-base: "Noto Sans KR", system-ui, sans-serif;
