@@ -1,0 +1,96 @@
+.page {
+  padding-top: var(--space-9);
+  padding-bottom: calc(var(--space-12) + var(--space-4));
+}
+
+.header {
+  margin-bottom: var(--space-6);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-heading);
+  line-height: var(--line-height-heading);
+  font-weight: var(--font-weight-black);
+  color: var(--color-text-default);
+  overflow-wrap: break-word;
+}
+
+.count {
+  color: var(--color-text-brand);
+}
+
+.description {
+  margin: var(--space-1) 0 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+}
+
+.body {
+  display: grid;
+  /* 피그마 목록 848px : 오른쪽 열 328px (≈ 2.6 : 1) */
+  grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-6);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.filters {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.more {
+  display: flex;
+  justify-content: center;
+}
+
+.moreError {
+  margin: 0;
+  text-align: center;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@media (max-width: 767px) {
+  /* 모바일 디자인이 없어서 한 줄로 쌓기만 함 */
+  .page {
+    padding-top: var(--space-5);
+    padding-bottom: var(--space-9);
+  }
+
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .filters {
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+}

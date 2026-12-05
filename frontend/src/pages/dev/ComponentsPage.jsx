@@ -142,6 +142,16 @@ export default function ComponentsPage() {
             inputMode="numeric"
             placeholder="연 소득"
           />
+          <TextField
+            label="multiline (여러 줄)"
+            multiline
+            placeholder="나이, 거주지역, 소득 등 현재 상황을 알려주세요."
+          />
+          <TextField
+            label="라벨 숨김 (스크린리더용)"
+            hideLabel
+            placeholder="hideLabel — 화면에는 라벨이 없음"
+          />
         </div>
       </section>
 

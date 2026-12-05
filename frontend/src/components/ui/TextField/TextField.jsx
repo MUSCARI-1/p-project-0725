@@ -6,6 +6,9 @@ export default function TextField({
   helper,
   error,
   size = "lg",
+  multiline = false,
+  rows = 3,
+  hideLabel = false,
   suffix,
   id,
   className,
@@ -17,6 +20,8 @@ export default function TextField({
   const inputId = id ?? autoId;
   const messageId = `${inputId}-message`;
 
+  const Field = multiline ? "textarea" : "input";
+
   const isError = Boolean(error);
   const message = isError ? error : helper;
   const describedBy =
@@ -26,7 +31,7 @@ export default function TextField({
   const rootClassNames = [styles.root, className].filter(Boolean).join(" ");
   const controlClassNames = [
     styles.control,
-    styles[size],
+    multiline ? styles.isMultiline : styles[size],
     isError ? styles.isError : "",
     disabled ? styles.isDisabled : "",
   ]
@@ -35,19 +40,23 @@ export default function TextField({
 
   return (
     <div className={rootClassNames}>
-      <label htmlFor={inputId} className={styles.label}>
+      <label
+        htmlFor={inputId}
+        className={hideLabel ? styles.srOnly : styles.label}
+      >
         {label}
       </label>
       <div className={controlClassNames}>
-        <input
+        <Field
           {...rest}
+          {...(multiline ? { rows } : {})}
           id={inputId}
-          className={styles.input}
+          className={multiline ? `${styles.input} ${styles.textarea}` : styles.input}
           disabled={disabled}
           aria-invalid={isError ? "true" : undefined}
           aria-describedby={describedBy}
         />
-        {suffix && <span className={styles.suffix}>{suffix}</span>}
+        {suffix &&<span className={styles.suffix}>{suffix}</span>}
       </div>
       {message && (
         <p
