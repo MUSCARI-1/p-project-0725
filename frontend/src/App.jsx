@@ -10,7 +10,10 @@ import ComponentsPage from "./pages/dev/ComponentsPage.jsx";
 
 export default function App() {
   return (
-    <BrowserRouter>
+    // v7에서 기본이 될 동작을 미리 켜서 콘솔 경고를 없앰
+    <BrowserRouter
+      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+    >
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/home" element={<HomePage />} />
