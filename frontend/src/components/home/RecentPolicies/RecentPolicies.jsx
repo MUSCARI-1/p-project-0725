@@ -1,0 +1,57 @@
+import { Link } from "react-router-dom";
+import SectionHeader from "../../ui/SectionHeader";
+import { HOME } from "../../../utils/labels.js";
+import styles from "./RecentPolicies.module.css";
+
+// policies: { id, name, category, period }[]
+// getPolicyTo(policy), moreTo: 이동 연결은 3단계, 지금은 "#"
+export default function RecentPolicies({
+  policies,
+  getPolicyTo = () => "#",
+  moreTo = "#",
+}) {
+  const { title, more, newBadge } = HOME.recent;
+
+  return (
+    <section className={styles.root}>
+      {/* 웹: 제목 아래 굵은 선 / 모바일: 선 없음 */}
+      <div className={styles.webOnly}>
+        <SectionHeader
+          title={title}
+          moreHref={moreTo}
+          moreLabel={more}
+          hasDivider
+        />
+      </div>
+      <div className={styles.mobileOnly}>
+        <SectionHeader title={title} moreHref={moreTo} moreLabel={more} />
+      </div>
+
+      <ul className={styles.list}>
+        {policies.map((policy) => (
+          <li key={policy.id} className={styles.item}>
+            {/* TODO: A 담당 PolicyCard(compact), CategoryTag, NewBadge로 교체 */}
+            <Link to={getPolicyTo(policy)} className={styles.row}>
+              <span className={styles.tags}>
+                <span className={styles.newTag}>{newBadge}</span>
+                <span className={styles.tag}>{policy.category}</span>
+              </span>
+              <span className={styles.name}>
+                {policy.name}
+                <span className={styles.chevron} aria-hidden="true">
+                  {" "}
+                  ›
+                </span>
+              </span>
+              <span className={styles.meta}>
+                <span className={styles.category}>{policy.category}</span>
+                <span className={styles.period}>{policy.period}</span>
+                <span className={styles.newText}>{newBadge}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
