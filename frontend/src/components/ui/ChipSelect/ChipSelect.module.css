@@ -1,0 +1,90 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.label {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-default);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--size-chip);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-default);
+  font-family: inherit;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-default);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.isSelected {
+  border-color: var(--color-bg-brand);
+  background: var(--color-bg-brand);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-on-brand);
+}
+
+/* 굵은 글자 폭만큼 자리를 미리 잡아서 선택해도 칩 폭이 변하지 않음 */
+.text {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.text::after {
+  content: attr(data-label);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: var(--font-weight-bold);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--color-text-brand);
+  outline-offset: 2px;
+}
+
+.chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 767px) {
+  /* 줄 사이 간격만 넓혀서 늘린 눌리는 영역이 윗줄·아랫줄끼리 겹치지 않게 함 */
+  .chips {
+    row-gap: var(--space-4);
+  }
+
+  /* 보이는 높이는 그대로, 눌리는 영역만 투명하게 넓힘 */
+  .chip::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 0;
+    left: 0;
+    height: var(--size-control);
+    transform: translateY(-50%);
+  }
+}

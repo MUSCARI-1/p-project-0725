@@ -1,0 +1,10 @@
+@import url("https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap");
+
+body {
+  margin: 0;
+  font-family: var(--font-family-base);
+  color: var(--color-text-default);
+  background: var(--color-bg-default);
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
