@@ -135,7 +135,9 @@ function JudgeChange({ change, compact = false }) {
       <span className={styles.srOnly}>에서</span>
       <EligibilityBadge value={change.to} />
       <span className={styles.srOnly}>로</span>
-      {!compact && <strong className={styles.changeText}>판정이 바뀌었어요</strong>}
+      {!compact && (
+        <strong className={styles.changeText}>판정이 바뀌었어요</strong>
+      )}
       <Link to="/results" className={styles.changeLink}>
         추천 결과에 반영됨
       </Link>

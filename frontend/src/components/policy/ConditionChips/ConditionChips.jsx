@@ -16,7 +16,10 @@ export default function ConditionChips({
       {label && <p className={styles.label}>{label}</p>}
       <ul className={styles.chips}>
         {items.map((item) => (
-          <li key={item.key} className={styles.chip}>
+          <li
+            key={item.key}
+            className={`${styles.chip} ${onRemove ? "" : styles.isStatic}`}
+          >
             <span className={styles.text}>{item.label}</span>
             {onRemove && (
               <button

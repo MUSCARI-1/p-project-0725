@@ -8,6 +8,9 @@ import SignupPage from "./pages/account/SignupPage.jsx";
 import ApiTestPage from "./pages/dev/ApiTestPage.jsx";
 import ComponentsPage from "./pages/dev/ComponentsPage.jsx";
 import PolicyComponentsPage from "./pages/dev/PolicyComponentsPage.jsx";
+import FindPage from "./pages/judge/FindPage";
+import ResultsPage from "./pages/judge/ResultsPage";
+import PolicyDetailPage from "./pages/judge/PolicyDetailPage";
 import ChatPage from "./pages/judge/ChatPage";
 import { JudgeProvider } from "./contexts/JudgeContext.jsx";
 
@@ -23,8 +26,13 @@ export default function App() {
           <Route path="/signup" element={<SignupPage />} />
           <Route path="/dev/api-test" element={<ApiTestPage />} />
           <Route path="/dev/components" element={<ComponentsPage />} />
-          <Route path="/dev/components/policy" element={<PolicyComponentsPage />} />
-          {/* TODO: 프론트엔드 팀원 A 담당 - /find, /results, /policies/:policyId */}
+          <Route
+            path="/dev/components/policy"
+            element={<PolicyComponentsPage />}
+          />
+          <Route path="/find" element={<FindPage />} />
+          <Route path="/results" element={<ResultsPage />} />
+          <Route path="/policies/:policyId" element={<PolicyDetailPage />} />
           <Route path="/chat" element={<ChatPage />} />
           <Route path="/chat/:policyId" element={<ChatPage />} />
           <Route path="*" element={<NotFoundPage />} />

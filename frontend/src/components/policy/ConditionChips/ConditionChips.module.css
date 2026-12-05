@@ -33,6 +33,11 @@
   background: var(--color-bg-default);
 }
 
+/* 지우기 버튼이 없을 때는 좌우 여백을 같게 */
+.isStatic {
+  padding: 0 var(--space-4);
+}
+
 .text {
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);

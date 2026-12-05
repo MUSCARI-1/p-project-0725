@@ -50,6 +50,14 @@ export const EDUCATION = {
   etc: "기타",
 };
 
+// 조건 칩·요약처럼 앞뒤 맥락 없이 보일 때
+export const EDUCATION_SHORT = {
+  high_school: "고졸",
+  university_enrolled: "대학 재학",
+  university_graduated: "대학 졸업",
+  etc: "학력 기타",
+};
+
 export const MARITAL_STATUS = {
   single: "미혼",
   married: "기혼",

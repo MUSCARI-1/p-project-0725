@@ -167,6 +167,88 @@
   opacity: 1;
 }
 
+.recent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.recentList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recentLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-default);
+  text-decoration: none;
+}
+
+.recentLink:hover {
+  border-color: var(--color-border-brand);
+  background: var(--color-bg-brand-subtle);
+}
+
+.recentLink:focus-visible {
+  outline: 2px solid var(--color-text-brand);
+  outline-offset: 2px;
+}
+
+.recentName {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-default);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recentCount {
+  flex-shrink: 0;
+  font-size: var(--font-size-caption);
+  color: var(--color-text-secondary);
+}
+
+.sideActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.textButton {
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.textButton:hover {
+  color: var(--color-text-default);
+}
+
+.textButton:focus-visible {
+  outline: 2px solid var(--color-text-brand);
+  outline-offset: 2px;
+}
+
 .srOnly {
   position: absolute;
   width: 1px;
@@ -235,9 +317,21 @@
     font-size: var(--font-size-caption);
   }
 
+  /* 입력창은 아래 탭 바 바로 위에 고정.
+     고정된 입력창이 바닥글을 가리지 않게, 이 화면에서만 페이지 끝에 입력창 높이만큼 여유를 둔다 */
+  :global(body):has(.form) {
+    padding-bottom: calc(var(--size-control) + var(--space-2) * 2 + 1px);
+  }
+
   .form {
-    padding: var(--space-5) 0 0;
-    border-top: none;
+    position: fixed;
+    right: 0;
+    bottom: calc(var(--size-tab-bar) + env(safe-area-inset-bottom));
+    left: 0;
+    z-index: 5;
+    padding: var(--space-2) var(--space-5);
+    border-top: 1px solid var(--color-border-subtle);
+    background: var(--color-bg-default);
     gap: var(--space-2);
   }
 

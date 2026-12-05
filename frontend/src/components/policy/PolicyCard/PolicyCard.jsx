@@ -7,7 +7,7 @@ import CategoryTag from "../CategoryTag";
 import NewBadge from "../NewBadge";
 import ReasonItem from "../ReasonItem";
 import SaveButton from "../SaveButton";
-import { formatDday } from "../../../utils/format.js";
+import { getDday } from "../../../utils/dday.js";
 import styles from "./PolicyCard.module.css";
 
 // 정책 카드
@@ -31,11 +31,17 @@ export default function PolicyCard({
   children,
   className,
 }) {
-  const href = detailHref ?? `/policies/${encodeURIComponent(policy.policy_id)}`;
+  const href =
+    detailHref ?? `/policies/${encodeURIComponent(policy.policy_id)}`;
   const Heading = `h${headingLevel}`;
   const tone = variant === "result" ? policy.eligibility : undefined;
 
-  const classNames = [styles.card, styles[variant], tone && styles[tone], className]
+  const classNames = [
+    styles.card,
+    styles[variant],
+    tone && styles[tone],
+    className,
+  ]
     .filter(Boolean)
     .join(" ");
 
@@ -61,7 +67,7 @@ export default function PolicyCard({
             policy.operating_org,
             isNew && policy.apply_period
               ? `신청 기간 ${policy.apply_period}`
-              : formatDday(policy.days_left).label,
+              : getDday(policy.days_left).label,
           ]
             .filter(Boolean)
             .join(" · ")}
@@ -70,16 +76,30 @@ export default function PolicyCard({
     );
   }
 
-  const reasons = (policy.reasons ?? []).slice(0, maxReasons);
+  // 칸이 모자라면 충족한 조건보다 확인 필요·미충족을 먼저 남긴다 (보여 줄 때는 원래 순서)
+  const allReasons = policy.reasons ?? [];
+  const keep = new Set(
+    allReasons
+      .map((reason, index) => ({ reason, index }))
+      .sort((a, b) => (a.reason.result === "met") - (b.reason.result === "met"))
+      .slice(0, maxReasons)
+      .map(({ index }) => index),
+  );
+  const reasons = allReasons.filter((_, index) => keep.has(index));
 
   return (
     <article className={classNames}>
       <div className={styles.info}>
         <div className={styles.tags}>
-          {variant === "result" && <EligibilityBadge value={policy.eligibility} />}
+          {variant === "result" && (
+            <EligibilityBadge value={policy.eligibility} />
+          )}
           {variant === "search" && <CategoryTag category={policy.category} />}
           {variant === "result" && (
-            <CategoryTag category={policy.category} className={styles.mobileOnly} />
+            <CategoryTag
+              category={policy.category}
+              className={styles.mobileOnly}
+            />
           )}
           <DdayBadge
             daysLeft={policy.days_left}
@@ -93,7 +113,7 @@ export default function PolicyCard({
         {variant === "result" ? (
           <p className={styles.meta}>
             <span className={styles.mobileOnly}>
-              {formatDday(policy.days_left).label}
+              {getDday(policy.days_left).label}
               {policy.operating_org && " · "}
             </span>
             {policy.operating_org}
@@ -115,7 +135,7 @@ export default function PolicyCard({
             <ReasonItem
               key={`${reason.condition}-${index}`}
               result={reason.result}
-              text={reason.detail || reason.condition}
+              text={reasonText(reason)}
             />
           ))}
         </ul>
@@ -174,4 +194,11 @@ function Highlighted({ text, query }) {
       part
     ),
   );
+}
+
+// "나이 · 만 26세, 대상 19세~39세" 처럼 어떤 조건인지 앞에 붙인다
+function reasonText({ condition, detail }) {
+  if (!detail) return condition;
+  if (!condition || detail.startsWith(condition)) return detail;
+  return `${condition} · ${detail}`;
 }

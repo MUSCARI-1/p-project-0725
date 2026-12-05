@@ -19,3 +19,15 @@ export function formatIncome({ mode, amount }) {
   const text = `${annual.toLocaleString("ko-KR")}만 원`;
   return mode === "month" ? `추정 연소득 ${text}` : `연소득 ${text}`;
 }
+
+// 질문에서 소득 금액을 찾는다. 예: "월 80만 원 정도예요", "연봉 2,400만원"
+// 못 찾으면 null. 단위가 없으면 월로 본다(알바 소득은 대개 월 단위로 말함).
+export function detectIncome(text) {
+  const match = text.match(
+    /(월|연|연봉|한\s*달)?\s*(?:에\s*)?(\d[\d,]*)\s*만\s*원/,
+  );
+  if (!match) return null;
+  const amount = match[2].replace(/,/g, "");
+  const isYear = match[1] && match[1].startsWith("연");
+  return { mode: isYear ? "year" : "month", amount };
+}

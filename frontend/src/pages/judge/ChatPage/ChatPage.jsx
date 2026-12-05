@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import PageLayout from "../../../components/layout/PageLayout";
 import PageContainer from "../../../components/layout/PageContainer";
 import Button from "../../../components/ui/Button";
@@ -10,19 +10,27 @@ import { toIncomePayload } from "../../../utils/income.js";
 import ChatMessage from "./ChatMessage.jsx";
 import {
   GENERAL_SUGGESTIONS,
+  GENERAL_THREAD,
   POLICY_SUGGESTIONS,
   detectIncome,
+  lastThreadKey,
+  loadThread,
+  recentPolicyThreads,
+  saveThread,
 } from "./chatUtils.js";
 import styles from "./ChatPage.module.css";
 
 // AI 정책 상담 (Figma 05 · MOBILE 05)
 // /chat            : 정책을 고르지 않고 묻기 (내 지역 정책을 먼저 찾아 답함)
 // /chat/:policyId  : 이 정책 원문을 근거로 묻기
+// 대화는 정책별로 이 탭에 남아서, 메뉴에서 다시 들어오면 마지막 상담을 이어 한다
 export default function ChatPage() {
   const { policyId } = useParams();
+  const navigate = useNavigate();
+  const threadKey = policyId ?? GENERAL_THREAD;
   const { conditions, results, setConditions, updateResult } = useJudge();
   const [fetchedPolicy, setFetchedPolicy] = useState(null);
-  const [messages, setMessages] = useState([]);
+  const [messages, setMessages] = useState(() => loadThread(threadKey));
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
   const listRef = useRef(null);
@@ -33,8 +41,19 @@ export default function ChatPage() {
   const policy = policyId ? (resultPolicy ?? fetchedPolicy) : null;
   const eligibility = resultPolicy?.eligibility;
 
+  // 메뉴에서 /chat으로 들어왔는데 마지막 상담이 정책 상담이었다면 그 정책으로 이어 간다
   useEffect(() => {
-    setMessages([]);
+    if (policyId) return;
+    const last = lastThreadKey();
+    if (last && last !== GENERAL_THREAD) {
+      navigate(`/chat/${encodeURIComponent(last)}`, { replace: true });
+    }
+    // 처음 들어올 때만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    setMessages(loadThread(threadKey));
     if (!policyId || resultPolicy) return;
     let ignore = false;
     getPolicy(policyId)
@@ -47,13 +66,40 @@ export default function ChatPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [policyId]);
 
-  // 새 메시지가 오면 맨 아래로
+  // 대화를 이 탭에 남긴다 (정책을 바꾼 직후 빈 대화로 덮어쓰지 않게 키를 같이 본다)
+  const savedKeyRef = useRef(threadKey);
+  useEffect(() => {
+    if (savedKeyRef.current !== threadKey) {
+      savedKeyRef.current = threadKey;
+      saveThread(threadKey, loadThread(threadKey));
+      return;
+    }
+    saveThread(threadKey, messages, policy?.name);
+  }, [messages, threadKey, policy?.name]);
+
+  // 정책 없이 묻는 화면에서 보여 줄 "이어서 상담하기" 목록
+  const recentThreads = policyId ? [] : recentPolicyThreads().slice(0, 3);
+
+  // 새 메시지가 오면 맨 아래로 (웹: 대화 상자 안, 모바일: 페이지)
   useEffect(() => {
     const list = listRef.current;
-    if (list && messages.length > 0) {
+    if (!list || messages.length === 0) return;
+    if (window.matchMedia("(max-width: 767px)").matches) {
+      list.lastElementChild?.scrollIntoView({ block: "end" });
+    } else {
       list.scrollTop = list.scrollHeight;
     }
   }, [messages, isSending]);
+
+  const startOver = () => {
+    setMessages([]);
+    setInput("");
+  };
+
+  const goGeneral = () => {
+    saveThread(GENERAL_THREAD, loadThread(GENERAL_THREAD));
+    navigate("/chat");
+  };
 
   const send = async (rawQuestion) => {
     const question = rawQuestion.trim();
@@ -151,7 +197,9 @@ export default function ChatPage() {
                   {policy.name}
                 </Link>
                 {eligibility && (
-                  <p className={styles.currentStatus}>{ELIGIBILITY[eligibility]}</p>
+                  <p className={styles.currentStatus}>
+                    {ELIGIBILITY[eligibility]}
+                  </p>
                 )}
               </div>
             </div>
@@ -162,6 +210,50 @@ export default function ChatPage() {
                 ? ` ${conditions.region_name}와 전국 정책을 먼저 찾아볼게요.`
                 : ""}
             </p>
+          )}
+          {recentThreads.length > 0 && (
+            <nav className={styles.recent} aria-labelledby="recent-threads">
+              <p id="recent-threads" className={styles.currentLabel}>
+                이어서 상담하기
+              </p>
+              <ul className={styles.recentList}>
+                {recentThreads.map((thread) => (
+                  <li key={thread.policyId}>
+                    <Link
+                      to={`/chat/${encodeURIComponent(thread.policyId)}`}
+                      className={styles.recentLink}
+                    >
+                      <span className={styles.recentName}>{thread.name}</span>
+                      <span className={styles.recentCount}>
+                        질문 {thread.count}개
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+          {(policyId || messages.length > 0) && (
+            <div className={styles.sideActions}>
+              {messages.length > 0 && (
+                <button
+                  type="button"
+                  className={styles.textButton}
+                  onClick={startOver}
+                >
+                  대화 새로 시작
+                </button>
+              )}
+              {policyId && (
+                <button
+                  type="button"
+                  className={styles.textButton}
+                  onClick={goGeneral}
+                >
+                  정책 없이 묻기
+                </button>
+              )}
+            </div>
           )}
         </aside>
 
@@ -183,7 +275,9 @@ export default function ChatPage() {
                 message={message}
                 showLabel={index === firstAnswerIndex}
                 onRetry={
-                  message.role === "error" ? () => retry(message.question) : undefined
+                  message.role === "error"
+                    ? () => retry(message.question)
+                    : undefined
                 }
               />
             ))}
@@ -240,10 +334,18 @@ export default function ChatPage() {
 
 // 소득만 바꿔서 추천을 다시 받고, 이 정책의 새 판정을 찾는다
 async function rejudgeWithIncome(conditions, income, policyId) {
-  const nextConditions = { ...conditions, ...toIncomePayload(income) };
-  const { message, ...body } = nextConditions;
+  const nextConditions = {
+    ...conditions,
+    ...toIncomePayload(income),
+    income_input: income,
+  };
+  // message는 이미 한 번 이해했으니 빼고, 화면 복원용 키도 빼고 보낸다
+  // eslint-disable-next-line no-unused-vars
+  const { message, income_input, request_key, ...body } = nextConditions;
   const response = await recommend({ ...body, page: 1, size: 30 });
-  const nextPolicy = response.results?.find((item) => item.policy_id === policyId);
+  const nextPolicy = response.results?.find(
+    (item) => item.policy_id === policyId,
+  );
   if (!nextPolicy) return null;
   return { nextConditions, nextPolicy };
 }
