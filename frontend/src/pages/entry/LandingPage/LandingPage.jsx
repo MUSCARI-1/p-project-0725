@@ -9,7 +9,7 @@ import StartBanner from "./StartBanner";
 import useAsync from "../../../hooks/useAsync.js";
 import { getMeta } from "../../../api.js";
 import { LANDING } from "../../../utils/labels.js";
-import { formatCount, roundPolicyCount } from "../../../utils/metaFormat.js";
+import { formatCount, roundPolicyCount } from "../../../utils/format.js";
 import styles from "./LandingPage.module.css";
 
 // 정책 수만 /api/meta에서 받아 온다. 소개 화면이라 로딩·오류 화면은 두지 않고,
