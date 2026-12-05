@@ -42,6 +42,11 @@
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
   color: var(--color-text-secondary);
+  /* 요약이 길면 3줄까지만 보이게 줄임 (홈과 같은 방식) */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
 }
 
 .meta {

@@ -22,6 +22,7 @@ function Highlighted({ text, query }) {
 // TODO: A 담당 PolicyCard(search)로 교체
 export default function SearchResultCard({ policy, query }) {
   const { category, daysLeft, name, summary, org, period } = policy;
+  const meta = [org, period].filter(Boolean).join(" · ");
 
   return (
     <article className={styles.card}>
@@ -33,10 +34,9 @@ export default function SearchResultCard({ policy, query }) {
         <h3 className={styles.name}>
           <Highlighted text={name} query={query} />
         </h3>
-        <p className={styles.summary}>{summary}</p>
-        <p className={styles.meta}>
-          {org} · {period}
-        </p>
+        {summary && <p className={styles.summary}>{summary}</p>}
+        {/* 운영 기관이나 기간이 비어 있으면 그 부분만 뺀다 */}
+        {meta && <p className={styles.meta}>{meta}</p>}
       </div>
 
       <div className={styles.actions}>
