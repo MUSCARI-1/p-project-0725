@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import LandingPage from "./pages/entry/LandingPage.jsx";
+import LandingPage from "./pages/entry/LandingPage";
 import HomePage from "./pages/entry/HomePage.jsx";
 import SearchPage from "./pages/entry/SearchPage.jsx";
 import NotFoundPage from "./pages/entry/NotFoundPage.jsx";
