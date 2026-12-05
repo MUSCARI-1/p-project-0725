@@ -97,6 +97,36 @@ export const HOME = {
   },
 };
 
+// 검색 결과(/search) 문구
+export const SEARCH = {
+  // ‘검색어’ 검색 결과 N건
+  titleLead: (query) => `‘${query}’ 검색 결과`,
+  count: (count) => `${count}건`,
+  description: "정책 이름과 키워드에 검색어가 들어간 정책이에요.",
+  categoryGroup: "분야 선택",
+  all: "전체",
+  sort: {
+    label: "정렬",
+    deadline: "마감 임박순",
+  },
+  card: {
+    detail: "상세 보기",
+    save: (name) => `${name} 저장`,
+    ddayPrefix: "마감 ",
+    periodPrefix: "신청 기간 ",
+  },
+  check: {
+    title: "신청할 수 있는지 궁금하다면",
+    description:
+      "내 상황을 입력하면 이 정책들의 신청 가능 여부를 근거와 함께 알려 드려요.",
+    button: "내 조건으로 확인하기",
+  },
+  recent: {
+    title: "최근 검색어",
+    remove: (term) => `${term} 지우기`,
+  },
+};
+
 // 상태 안내(StatePanel) 기본 문구
 export const STATE_PANEL = {
   error: {
