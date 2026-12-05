@@ -18,9 +18,6 @@ export default function HeroSection() {
         {/* 장식 (스크린 리더는 건너뜀) */}
         <span className={`${styles.circle} ${styles.circleLarge}`} aria-hidden="true" />
         <span className={`${styles.circle} ${styles.circleSmall}`} aria-hidden="true" />
-        <span className={`${styles.dot} ${styles.dotA}`} aria-hidden="true" />
-        <span className={`${styles.dot} ${styles.dotB}`} aria-hidden="true" />
-        <span className={`${styles.dot} ${styles.dotC}`} aria-hidden="true" />
 
         <div className={styles.intro}>
           <p className={styles.badge}>{hero.badge}</p>

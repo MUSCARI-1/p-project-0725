@@ -15,8 +15,7 @@
 }
 
 /* ── 장식 ── */
-.circle,
-.dot {
+.circle {
   position: absolute;
   border-radius: var(--radius-full);
   pointer-events: none;
@@ -38,32 +37,6 @@
   width: calc(var(--space-10) * 4);
   height: calc(var(--space-10) * 4);
   background: var(--color-bg-brand-subtle);
-}
-
-.dot {
-  background: var(--color-bg-brand);
-}
-
-.dotA {
-  top: calc(var(--space-12) + var(--space-10));
-  left: 55%;
-  width: var(--space-3);
-  height: var(--space-3);
-}
-
-.dotB {
-  top: calc(var(--space-12) * 9);
-  left: 94.5%;
-  width: var(--space-3);
-  height: var(--space-3);
-}
-
-.dotC {
-  top: calc(var(--space-12) + var(--space-5) + var(--space-1));
-  left: 92%;
-  width: var(--space-2);
-  height: var(--space-2);
-  background: var(--color-border-default);
 }
 
 /* ── 왼쪽 소개 ── */
@@ -269,7 +242,6 @@
   }
 
   .circle,
-  .dot,
   .floating {
     display: none;
   }
