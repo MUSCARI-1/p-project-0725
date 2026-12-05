@@ -1,0 +1,11 @@
+.tag {
+  display: inline-block;
+  /* 피그마 글자 12px/18px에 맞는 토큰이 없어 caption 토큰 사용 (웹 13px/20px) */
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-xs);
+  background: var(--color-bg-muted);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
