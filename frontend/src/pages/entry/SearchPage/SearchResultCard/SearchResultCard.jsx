@@ -1,4 +1,6 @@
+import { Link } from "react-router-dom";
 import Button from "../../../../components/ui/Button";
+import { ROUTES } from "../../../../utils/routes.js";
 // 홈에서 만든 저장 아이콘(피그마 경로 그대로)을 20px로 줄여서 재사용
 import { BookmarkIcon } from "../../../../components/home/LoginPromoCard/icons.jsx";
 import { SEARCH } from "../../../../utils/labels.js";
@@ -48,7 +50,12 @@ export default function SearchResultCard({ policy, query }) {
         >
           <BookmarkIcon className={styles.saveIcon} />
         </button>
-        <Button variant="secondary" size="md">
+        <Button
+          as={Link}
+          to={ROUTES.policy(policy.id)}
+          variant="secondary"
+          size="md"
+        >
           {SEARCH.card.detail}
         </Button>
       </div>

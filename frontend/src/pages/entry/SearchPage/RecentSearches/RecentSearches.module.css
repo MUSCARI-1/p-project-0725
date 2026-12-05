@@ -39,6 +39,12 @@
 
 .term {
   color: var(--color-text-secondary);
+  text-decoration: none;
+}
+
+.term:focus-visible {
+  outline: 2px solid var(--color-text-brand);
+  outline-offset: 2px;
 }
 
 .remove {

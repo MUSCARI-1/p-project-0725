@@ -3,7 +3,7 @@ import PageLayout from "../../../components/layout/PageLayout";
 import PageContainer from "../../../components/layout/PageContainer";
 import Button from "../../../components/ui/Button";
 import SectionState from "../../../components/home/SectionState";
-import { SAMPLE_RECENT_SEARCHES } from "../../../mocks/searchSample.js";
+import useRecentSearches from "../../../hooks/useRecentSearches.js";
 import { HOME, SEARCH } from "../../../utils/labels.js";
 import SearchCategoryTabs from "./SearchCategoryTabs";
 import SearchSortSelect from "./SearchSortSelect";
@@ -45,15 +45,26 @@ function toTitleLead(query, category) {
   return SEARCH.titleAll;
 }
 
-// 2단계: 주소의 q, category, sort로 API를 불러 화면에 그린다.
-// 칩·정렬을 눌러 주소를 바꾸는 일과 이동은 3단계에서 연결한다.
+const SORT_OPTIONS = SORTS.map((key) => ({ value: key, label: SEARCH.sort[key] }));
+
+// 주소의 q, category, sort로 API를 불러 화면에 그린다.
+// 칩·정렬은 주소를 바꾸고(뒤로가기 가능), 목록은 조건이 바뀌면 처음부터 다시 받는다.
 export default function SearchPage() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const recent = useRecentSearches();
   const query = (searchParams.get("q") ?? "").trim();
   const categoryParam = searchParams.get("category");
   const category = CATEGORIES.includes(categoryParam) ? categoryParam : "";
   const sortParam = searchParams.get("sort");
   const sort = SORTS.includes(sortParam) ? sortParam : DEFAULT_SORT;
+
+  // 다른 조건(q 등)은 그대로 두고 하나만 바꾼다
+  const updateParam = (key, value) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setSearchParams(next);
+  };
 
   const results = useSearchResults({ q: query, category, sort });
   const isSuccess = results.status === "success";
@@ -84,8 +95,15 @@ export default function SearchPage() {
               <SearchCategoryTabs
                 options={CATEGORY_OPTIONS}
                 value={category || SEARCH.all}
+                onChange={(value) =>
+                  updateParam("category", value === SEARCH.all ? "" : value)
+                }
               />
-              <SearchSortSelect selectedLabel={SEARCH.sort[sort]} />
+              <SearchSortSelect
+                options={SORT_OPTIONS}
+                value={sort}
+                onChange={(value) => updateParam("sort", value)}
+              />
             </div>
 
             {!isSuccess || isEmpty ? (
@@ -132,8 +150,11 @@ export default function SearchPage() {
 
           <aside className={styles.side}>
             <ConditionCheckCard />
-            {/* TODO: 3단계에서 저장된 최근 검색어로 교체 (지금은 고정값) */}
-            <RecentSearches terms={SAMPLE_RECENT_SEARCHES} />
+            <RecentSearches
+              terms={recent.terms}
+              onSelect={recent.add}
+              onRemove={recent.remove}
+            />
           </aside>
         </div>
       </PageContainer>
