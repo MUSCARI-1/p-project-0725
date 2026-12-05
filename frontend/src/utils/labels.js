@@ -5,6 +5,9 @@ export const FOOTER_NOTICE =
 
 // 서비스 소개(랜딩, /) 문구. Figma 「00 서비스 소개 (랜딩)」 그대로
 export const LANDING = {
+  // /api/meta를 못 받았을 때 보여 주는 정책 수 (100 단위로 반올림한 값)
+  policyCountDefault: 4000,
+  approxCount: (formattedCount) => `약 ${formattedCount}건`,
   hero: {
     badge: "만 19~34세 청년을 위한 정책 가이드",
     // accent: true인 조각만 강조색
@@ -72,10 +75,11 @@ export const LANDING = {
     cards: [
       {
         key: "many",
-        big: "약 4,000건",
+        // 정책 수가 들어가는 카드라 문구를 함수로 둠 (인자는 "약 4,000건")
+        big: (count) => count,
         title: "정책이 너무 많아요",
-        description:
-          "온통청년에 등록된 청년정책만 약 4,000건이에요. 하나씩 읽고 비교하기 어려워요.",
+        description: (count) =>
+          `온통청년에 등록된 청년정책만 ${count}이에요. 하나씩 읽고 비교하기 어려워요.`,
       },
       {
         key: "different",
@@ -166,7 +170,6 @@ export const LANDING = {
     title: "공공데이터 온통청년 청년정책 API(한국고용정보원) 기반",
     description:
       "1934는 온통청년의 청년정책 정보를 바탕으로 판정해요. AI 판정은 참고용이며, 최종 자격은 각 운영 기관의 공고에서 확인할 수 있어요.",
-    count: "약 4,000건",
     countCaption: "청년정책 데이터",
   },
   start: {

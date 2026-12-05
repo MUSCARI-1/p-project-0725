@@ -11,8 +11,13 @@ const ICONS = {
   deadline: CalendarClock,
 };
 
+// 정책 수가 들어가는 문구는 함수라서 값을 넣어 문자열로 바꿈
+const resolve = (text, policyCountText) =>
+  typeof text === "function" ? text(policyCountText) : text;
+
 // 왜 1934일까요: 카드 3개
-export default function ProblemSection() {
+// policyCountText: "약 4,000건" 같이 이미 만든 정책 수 문구
+export default function ProblemSection({ policyCountText }) {
   const { problem } = LANDING;
 
   return (
@@ -30,9 +35,9 @@ export default function ProblemSection() {
                 <span className={styles.iconBox} aria-hidden="true">
                   <Icon className={styles.icon} />
                 </span>
-                <p className={styles.big}>{card.big}</p>
+                <p className={styles.big}>{resolve(card.big, policyCountText)}</p>
                 <h3 className={styles.title}>{card.title}</h3>
-                <p className={styles.description}>{card.description}</p>
+                <p className={styles.description}>{resolve(card.description, policyCountText)}</p>
               </li>
             );
           })}
