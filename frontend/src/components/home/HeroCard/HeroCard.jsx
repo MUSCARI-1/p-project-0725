@@ -1,0 +1,75 @@
+import { useState } from "react";
+import Button from "../../ui/Button";
+import ChipSelect from "../../ui/ChipSelect";
+import TextField from "../../ui/TextField";
+import { HOME } from "../../../utils/labels.js";
+import styles from "./HeroCard.module.css";
+
+const QUICK_OPTIONS = HOME.hero.quickPhrases.map((phrase) => ({
+  value: phrase,
+  label: phrase,
+}));
+
+export default function HeroCard({ policyCount, onSubmit }) {
+  const [text, setText] = useState("");
+
+  // 문구가 입력칸에 들어 있으면 선택된 칩으로 보임
+  const selectedPhrases = HOME.hero.quickPhrases.filter((phrase) =>
+    text.includes(phrase),
+  );
+
+  // 칩을 누르면 문구를 입력칸 끝에 붙이고, 선택된 칩을 다시 누르면 그 문구를 지움
+  const handleChipChange = (next) => {
+    const added = next.filter((phrase) => !selectedPhrases.includes(phrase));
+    const removed = selectedPhrases.filter((phrase) => !next.includes(phrase));
+
+    let result = text;
+    removed.forEach((phrase) => {
+      result = result.split(phrase).join(" ");
+    });
+    result = result.replace(/\s{2,}/g, " ").trim();
+    added.forEach((phrase) => {
+      result = result ? `${result} ${phrase}` : phrase;
+    });
+    setText(result);
+  };
+
+  const handleSubmit = (event) => {
+    event.preventDefault();
+    onSubmit?.(text.trim());
+  };
+
+  return (
+    <form className={styles.card} onSubmit={handleSubmit}>
+      <p className={styles.eyebrow}>{HOME.hero.eyebrow(policyCount)}</p>
+      <h1 className={styles.title}>
+        {HOME.hero.titleLines.map((line) => (
+          <span key={line} className={styles.titleLine}>
+            {line}
+          </span>
+        ))}
+      </h1>
+
+      <TextField
+        label={HOME.hero.inputLabel}
+        hideLabel
+        multiline
+        placeholder={HOME.hero.inputPlaceholder}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+      />
+
+      <div className={styles.actions}>
+        <ChipSelect
+          multiple
+          options={QUICK_OPTIONS}
+          value={selectedPhrases}
+          onChange={handleChipChange}
+        />
+        <Button type="submit" size="lg" className={styles.submit}>
+          {HOME.hero.submit}
+        </Button>
+      </div>
+    </form>
+  );
+}
