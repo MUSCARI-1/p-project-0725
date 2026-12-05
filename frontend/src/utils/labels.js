@@ -117,6 +117,7 @@ export const SEARCH = {
   card: {
     detail: "상세 보기",
     save: (name) => `${name} 저장`,
+    saveNotice: "로그인 후 이용할 수 있어요",
     ddayPrefix: "마감 ",
     periodPrefix: "신청 기간 ",
     periodAlways: "상시 신청",

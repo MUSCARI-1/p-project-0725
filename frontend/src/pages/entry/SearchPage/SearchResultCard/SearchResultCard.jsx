@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Button from "../../../../components/ui/Button";
 import { ROUTES } from "../../../../utils/routes.js";
@@ -20,10 +21,20 @@ function Highlighted({ text, query }) {
   ));
 }
 
+const NOTICE_MS = 3000;
+
 // policy: { id, category, daysLeft, name, summary, org, period }
 // TODO: A 담당 PolicyCard(search)로 교체
 export default function SearchResultCard({ policy, query }) {
   const { category, daysLeft, name, summary, org, period } = policy;
+  // 저장 버튼을 누르면 안내 문구를 잠깐 보여 준다
+  const [isNoticeVisible, setIsNoticeVisible] = useState(false);
+  useEffect(() => {
+    if (!isNoticeVisible) return undefined;
+    const timer = setTimeout(() => setIsNoticeVisible(false), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [isNoticeVisible]);
+
   const meta = [org, period].filter(Boolean).join(" · ");
 
   return (
@@ -42,11 +53,12 @@ export default function SearchResultCard({ policy, query }) {
       </div>
 
       <div className={styles.actions}>
-        {/* 저장은 로그인 기능이 붙을 때 연결한다 (지금은 모양만) */}
+        {/* TODO: 로그인 기능 붙이면 PUT /api/me/favorites/:policyId 연결 (비로그인은 로그인 유도 팝업) */}
         <button
           type="button"
           className={styles.save}
           aria-label={SEARCH.card.save(name)}
+          onClick={() => setIsNoticeVisible(true)}
         >
           <BookmarkIcon className={styles.saveIcon} />
         </button>
@@ -58,6 +70,10 @@ export default function SearchResultCard({ policy, query }) {
         >
           {SEARCH.card.detail}
         </Button>
+        {/* 화면 읽기 프로그램이 읽도록 항상 그려 두고, 안의 글자만 바꾼다 */}
+        <p className={styles.notice} role="status" aria-live="polite">
+          {isNoticeVisible ? SEARCH.card.saveNotice : ""}
+        </p>
       </div>
     </article>
   );

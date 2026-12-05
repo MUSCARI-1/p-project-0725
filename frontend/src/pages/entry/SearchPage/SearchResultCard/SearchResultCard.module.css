@@ -57,10 +57,23 @@
 }
 
 .actions {
+  position: relative;
   display: flex;
   flex-shrink: 0;
   align-items: center;
   gap: var(--space-2);
+}
+
+/* 카드 높이를 바꾸지 않도록 버튼 아래 여백에 띄움 */
+.notice {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  margin: 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+  white-space: nowrap;
 }
 
 .save {
