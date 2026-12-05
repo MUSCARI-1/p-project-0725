@@ -5,8 +5,18 @@ export const FOOTER_NOTICE =
 
 // 서비스 홈(/home) 문구
 export const HOME = {
+  // 영역별 불러오기 상태
+  state: {
+    loading: "불러오는 중이에요",
+    errorDescription: "잠시 후 다시 시도해 주세요.",
+    retry: "다시 시도",
+  },
   hero: {
-    eyebrow: (count) => `온통청년 청년정책 ${count}건 기반`,
+    // 건수를 아직 모를 때(불러오는 중, 오류)는 숫자 없이 보여 줌
+    eyebrow: (count) =>
+      count === undefined || count === null
+        ? "온통청년 청년정책 기반"
+        : `온통청년 청년정책 ${count}건 기반`,
     titleLines: ["지금 내 상황에 맞는", "청년정책을 찾아보세요."],
     inputLabel: "내 상황을 문장으로",
     inputPlaceholder:
@@ -40,11 +50,21 @@ export const HOME = {
       { key: "참여·기반", tagline: "청년 권리 지키기" },
     ],
     count: (count) => `${count}건`,
+    empty: {
+      title: "분야별 정책 수가 없어요",
+      description: "정책 데이터가 아직 준비되지 않았어요.",
+    },
   },
   deadline: {
     title: "마감 임박 정책",
     description: "곧 신청이 마감되는 정책이에요",
     more: "더 보기",
+    // dday 문구 앞에 붙임: "마감 D-12". 상시·마감은 그대로 보여 줌
+    ddayPrefix: "마감 ",
+    empty: {
+      title: "마감이 임박한 정책이 없어요",
+      description: "지금은 곧 마감되는 정책이 없어요.",
+    },
   },
   ai: {
     title: "AI에게 이런 것도 물어볼 수 있어요",
@@ -69,6 +89,11 @@ export const HOME = {
     title: "최근 등록된 정책",
     more: "전체 보기",
     newBadge: "NEW",
+    periodPrefix: "신청 기간 ",
+    empty: {
+      title: "최근 등록된 정책이 없어요",
+      description: "새로 올라온 정책이 아직 없어요.",
+    },
   },
 };
 
