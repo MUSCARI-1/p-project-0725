@@ -58,6 +58,19 @@
   list-style: none;
 }
 
+.more {
+  display: flex;
+  justify-content: center;
+}
+
+.moreError {
+  margin: 0;
+  text-align: center;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
 .side {
   display: flex;
   flex-direction: column;
