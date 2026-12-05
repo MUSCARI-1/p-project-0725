@@ -10,6 +10,7 @@ const QUICK_OPTIONS = HOME.hero.quickPhrases.map((phrase) => ({
   label: phrase,
 }));
 
+// policyCount: 전체 정책 수. 모르면(불러오는 중, 오류) 비워 두면 숫자 없이 보임
 export default function HeroCard({ policyCount, onSubmit }) {
   const [text, setText] = useState("");
 

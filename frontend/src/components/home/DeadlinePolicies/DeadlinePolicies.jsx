@@ -1,16 +1,21 @@
 import { Link } from "react-router-dom";
 import SectionHeader from "../../ui/SectionHeader";
+import SectionState from "../SectionState";
 import { HOME } from "../../../utils/labels.js";
 import styles from "./DeadlinePolicies.module.css";
 
+// status: "loading" | "error" | "success"
 // policies: { id, name, org, category, support, dday }[]
 // getPolicyTo(policy), moreTo: 이동 연결은 3단계, 지금은 "#"
 export default function DeadlinePolicies({
+  status,
   policies,
+  onRetry,
   getPolicyTo = () => "#",
   moreTo = "#",
 }) {
-  const { title, description, more } = HOME.deadline;
+  const { title, description, more, empty } = HOME.deadline;
+  const isEmpty = status === "success" && policies.length === 0;
 
   return (
     <section className={styles.root}>
@@ -27,31 +32,42 @@ export default function DeadlinePolicies({
         />
       </div>
 
-      <ul className={styles.list}>
-        {policies.map((policy) => (
-          <li key={policy.id}>
-            {/* TODO: A 담당 PolicyCard, DdayBadge, CategoryTag로 교체 */}
-            <Link to={getPolicyTo(policy)} className={styles.card}>
-              <span className={styles.tag}>{policy.category}</span>
-              <span className={styles.dday}>{policy.dday}</span>
-              <span className={styles.name}>
-                {policy.name}
-                <span className={styles.chevron} aria-hidden="true">
-                  {" "}
-                  ›
+      {status !== "success" || isEmpty ? (
+        <SectionState
+          status={isEmpty ? "empty" : status}
+          onRetry={onRetry}
+          emptyTitle={empty.title}
+          emptyDescription={empty.description}
+        />
+      ) : (
+        <ul className={styles.list}>
+          {policies.map((policy) => (
+            <li key={policy.id}>
+              {/* TODO: A 담당 PolicyCard, DdayBadge, CategoryTag로 교체 */}
+              <Link to={getPolicyTo(policy)} className={styles.card}>
+                <span className={styles.tag}>{policy.category}</span>
+                <span className={styles.dday}>{policy.dday}</span>
+                <span className={styles.name}>
+                  {policy.name}
+                  <span className={styles.chevron} aria-hidden="true">
+                    {" "}
+                    ›
+                  </span>
                 </span>
-              </span>
-              <span className={styles.metaWeb}>
-                {policy.org} · {policy.category}
-              </span>
-              <span className={styles.metaMobile}>
-                {policy.org} · {policy.dday}
-              </span>
-              <span className={styles.support}>{policy.support}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+                <span className={styles.metaWeb}>
+                  {[policy.org, policy.category].filter(Boolean).join(" · ")}
+                </span>
+                <span className={styles.metaMobile}>
+                  {[policy.org, policy.dday].filter(Boolean).join(" · ")}
+                </span>
+                {policy.support && (
+                  <span className={styles.support}>{policy.support}</span>
+                )}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

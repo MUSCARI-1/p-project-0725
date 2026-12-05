@@ -6,27 +6,79 @@ import CategoryGrid from "../../../components/home/CategoryGrid";
 import DeadlinePolicies from "../../../components/home/DeadlinePolicies";
 import AiQuestionExamples from "../../../components/home/AiQuestionExamples";
 import RecentPolicies from "../../../components/home/RecentPolicies";
-import {
-  SAMPLE_POLICY_COUNT,
-  SAMPLE_CATEGORY_COUNTS,
-  SAMPLE_DEADLINE_POLICIES,
-  SAMPLE_RECENT_POLICIES,
-} from "../../../mocks/homeSample.js";
+import useAsync from "../../../hooks/useAsync.js";
+import { getMeta, searchPolicies } from "../../../api.js";
+import { formatDday } from "../../../utils/format.js";
+import { HOME } from "../../../utils/labels.js";
 import styles from "./HomePage.module.css";
 
-// 1단계: 화면만. 데이터는 mocks/homeSample.js의 고정값이고, 이동·API 연결은 아직 없다.
+const LIST_SIZE = 3;
+// "최근 등록된 정책"으로 볼 기간(일). 서버가 아니라 화면이 정한다 (backend/README.md)
+const RECENT_DAYS = 30;
+
+// "마감 D-12", 상시·마감은 접두어 없이 "상시", "마감"
+function toDdayText(daysLeft) {
+  const text = formatDday(daysLeft);
+  const isCountdown = daysLeft !== null && daysLeft !== undefined && daysLeft >= 0;
+  return isCountdown ? `${HOME.deadline.ddayPrefix}${text}` : text;
+}
+
+const toDeadlineItem = (policy) => ({
+  id: policy.policy_id,
+  name: policy.name,
+  org: policy.operating_org,
+  category: policy.category,
+  support: policy.support,
+  dday: toDdayText(policy.days_left),
+});
+
+const toRecentItem = (policy) => ({
+  id: policy.policy_id,
+  name: policy.name,
+  category: policy.category,
+  period: policy.apply_period
+    ? `${HOME.recent.periodPrefix}${policy.apply_period}`
+    : "",
+});
+
+// 2단계: API 연결. 버튼·링크 이동은 3단계에서 붙인다.
 export default function HomePage() {
+  const meta = useAsync(getMeta);
+  const deadline = useAsync(() =>
+    searchPolicies({ sort: "deadline", size: LIST_SIZE }),
+  );
+  const recent = useAsync(() =>
+    searchPolicies({ sort: "registered", days: RECENT_DAYS, size: LIST_SIZE }),
+  );
+
+  const policyCount =
+    meta.status === "success"
+      ? meta.data.policy_count.toLocaleString("ko-KR")
+      : undefined;
+
   return (
     <PageLayout activeMenu="home">
       <PageContainer className={styles.page}>
         <div className={styles.top}>
-          <HeroCard policyCount={SAMPLE_POLICY_COUNT} />
+          <HeroCard policyCount={policyCount} />
           <LoginPromoCard />
         </div>
-        <CategoryGrid counts={SAMPLE_CATEGORY_COUNTS} />
-        <DeadlinePolicies policies={SAMPLE_DEADLINE_POLICIES} />
+        <CategoryGrid
+          status={meta.status}
+          counts={meta.data?.category_counts}
+          onRetry={meta.reload}
+        />
+        <DeadlinePolicies
+          status={deadline.status}
+          policies={(deadline.data?.results ?? []).map(toDeadlineItem)}
+          onRetry={deadline.reload}
+        />
         <AiQuestionExamples />
-        <RecentPolicies policies={SAMPLE_RECENT_POLICIES} />
+        <RecentPolicies
+          status={recent.status}
+          policies={(recent.data?.results ?? []).map(toRecentItem)}
+          onRetry={recent.reload}
+        />
       </PageContainer>
     </PageLayout>
   );

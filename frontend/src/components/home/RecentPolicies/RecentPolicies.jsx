@@ -1,16 +1,21 @@
 import { Link } from "react-router-dom";
 import SectionHeader from "../../ui/SectionHeader";
+import SectionState from "../SectionState";
 import { HOME } from "../../../utils/labels.js";
 import styles from "./RecentPolicies.module.css";
 
+// status: "loading" | "error" | "success"
 // policies: { id, name, category, period }[]
 // getPolicyTo(policy), moreTo: 이동 연결은 3단계, 지금은 "#"
 export default function RecentPolicies({
+  status,
   policies,
+  onRetry,
   getPolicyTo = () => "#",
   moreTo = "#",
 }) {
-  const { title, more, newBadge } = HOME.recent;
+  const { title, more, newBadge, empty } = HOME.recent;
+  const isEmpty = status === "success" && policies.length === 0;
 
   return (
     <section className={styles.root}>
@@ -27,31 +32,42 @@ export default function RecentPolicies({
         <SectionHeader title={title} moreHref={moreTo} moreLabel={more} />
       </div>
 
-      <ul className={styles.list}>
-        {policies.map((policy) => (
-          <li key={policy.id} className={styles.item}>
-            {/* TODO: A 담당 PolicyCard(compact), CategoryTag, NewBadge로 교체 */}
-            <Link to={getPolicyTo(policy)} className={styles.row}>
-              <span className={styles.tags}>
-                <span className={styles.newTag}>{newBadge}</span>
-                <span className={styles.tag}>{policy.category}</span>
-              </span>
-              <span className={styles.name}>
-                {policy.name}
-                <span className={styles.chevron} aria-hidden="true">
-                  {" "}
-                  ›
+      {status !== "success" || isEmpty ? (
+        <SectionState
+          status={isEmpty ? "empty" : status}
+          onRetry={onRetry}
+          emptyTitle={empty.title}
+          emptyDescription={empty.description}
+        />
+      ) : (
+        <ul className={styles.list}>
+          {policies.map((policy) => (
+            <li key={policy.id} className={styles.item}>
+              {/* TODO: A 담당 PolicyCard(compact), CategoryTag, NewBadge로 교체 */}
+              <Link to={getPolicyTo(policy)} className={styles.row}>
+                <span className={styles.tags}>
+                  <span className={styles.newTag}>{newBadge}</span>
+                  {policy.category && (
+                    <span className={styles.tag}>{policy.category}</span>
+                  )}
                 </span>
-              </span>
-              <span className={styles.meta}>
-                <span className={styles.category}>{policy.category}</span>
-                <span className={styles.period}>{policy.period}</span>
-                <span className={styles.newText}>{newBadge}</span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+                <span className={styles.name}>
+                  {policy.name}
+                  <span className={styles.chevron} aria-hidden="true">
+                    {" "}
+                    ›
+                  </span>
+                </span>
+                <span className={styles.meta}>
+                  <span className={styles.category}>{policy.category}</span>
+                  <span className={styles.period}>{policy.period}</span>
+                  <span className={styles.newText}>{newBadge}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
