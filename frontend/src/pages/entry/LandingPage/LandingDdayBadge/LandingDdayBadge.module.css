@@ -1,0 +1,7 @@
+.dday {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-brand);
+  white-space: nowrap;
+}
