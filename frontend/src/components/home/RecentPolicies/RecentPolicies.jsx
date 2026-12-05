@@ -1,0 +1,73 @@
+import { Link } from "react-router-dom";
+import SectionHeader from "../../ui/SectionHeader";
+import SectionState from "../SectionState";
+import { HOME } from "../../../utils/labels.js";
+import styles from "./RecentPolicies.module.css";
+
+// status: "loading" | "error" | "success"
+// policies: { id, name, category, period }[]
+// getPolicyTo(policy): 정책 이동 주소, moreTo: "전체 보기" 이동 주소
+export default function RecentPolicies({
+  status,
+  policies,
+  onRetry,
+  getPolicyTo = () => "#",
+  moreTo = "#",
+}) {
+  const { title, more, newBadge, empty } = HOME.recent;
+  const isEmpty = status === "success" && policies.length === 0;
+
+  return (
+    <section className={styles.root}>
+      {/* 웹: 제목 아래 굵은 선 / 모바일: 선 없음 */}
+      <div className={styles.webOnly}>
+        <SectionHeader
+          title={title}
+          moreHref={moreTo}
+          moreLabel={more}
+          hasDivider
+        />
+      </div>
+      <div className={styles.mobileOnly}>
+        <SectionHeader title={title} moreHref={moreTo} moreLabel={more} />
+      </div>
+
+      {status !== "success" || isEmpty ? (
+        <SectionState
+          status={isEmpty ? "empty" : status}
+          onRetry={onRetry}
+          emptyTitle={empty.title}
+          emptyDescription={empty.description}
+        />
+      ) : (
+        <ul className={styles.list}>
+          {policies.map((policy) => (
+            <li key={policy.id} className={styles.item}>
+              {/* TODO: A 담당 PolicyCard(compact), CategoryTag, NewBadge로 교체 */}
+              <Link to={getPolicyTo(policy)} className={styles.row}>
+                <span className={styles.tags}>
+                  <span className={styles.newTag}>{newBadge}</span>
+                  {policy.category && (
+                    <span className={styles.tag}>{policy.category}</span>
+                  )}
+                </span>
+                <span className={styles.name}>
+                  {policy.name}
+                  <span className={styles.chevron} aria-hidden="true">
+                    {" "}
+                    ›
+                  </span>
+                </span>
+                <span className={styles.meta}>
+                  <span className={styles.category}>{policy.category}</span>
+                  <span className={styles.period}>{policy.period}</span>
+                  <span className={styles.newText}>{newBadge}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

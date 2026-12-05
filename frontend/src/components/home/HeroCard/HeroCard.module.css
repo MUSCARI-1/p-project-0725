@@ -1,0 +1,68 @@
+.card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: var(--space-10);
+  /* 피그마 모서리 20px에 맞는 토큰이 없어 가장 가까운 radius-lg 사용 */
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-subtle);
+}
+
+.eyebrow {
+  margin: 0 0 var(--space-5);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-brand);
+}
+
+.title {
+  margin: 0 0 var(--space-5);
+  font-size: var(--font-size-heading);
+  line-height: var(--line-height-heading);
+  font-weight: var(--font-weight-black);
+  color: var(--color-text-default);
+}
+
+.titleLine {
+  display: block;
+}
+
+.actions {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: var(--space-11);
+}
+
+.submit {
+  flex-shrink: 0;
+}
+
+@media (max-width: 767px) {
+  /* 모바일은 카드 배경 없이 페이지 위에 바로 놓임 */
+  .card {
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: none;
+  }
+
+  .eyebrow {
+    margin-bottom: var(--space-3);
+  }
+
+  .title {
+    margin-bottom: var(--space-11);
+  }
+
+  .actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+  }
+}
