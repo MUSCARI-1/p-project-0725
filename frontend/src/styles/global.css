@@ -1,5 +1,10 @@
 @import url("https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap");
 
+/* 세로 스크롤바가 생기고 사라져도 화면 폭이 바뀌지 않게 자리를 항상 비워 둠 */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   font-family: var(--font-family-base);

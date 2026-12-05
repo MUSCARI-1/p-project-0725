@@ -1,0 +1,97 @@
+.inner {
+  padding-bottom: calc(var(--space-12) * 2);
+}
+
+/* 모서리 20px = 16 + 4 */
+.card {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-10);
+  padding: var(--space-8) var(--space-10);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: calc(var(--radius-lg) + var(--space-1));
+  background: var(--color-bg-default);
+}
+
+.iconBox {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--size-icon-lg);
+  height: var(--size-icon-lg);
+  border-radius: calc(var(--radius-lg) + var(--space-1));
+  background: var(--color-bg-brand-subtle);
+  color: var(--color-text-brand);
+}
+
+.icon {
+  width: var(--space-10);
+  height: var(--space-10);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.eyebrow {
+  margin: 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-brand);
+}
+
+.title {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-default);
+}
+
+.description {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+}
+
+.count {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+}
+
+/* Figma 40px/52px은 토큰에 없어서 heading(32)의 1.25배 */
+.countNumber {
+  font-size: calc(var(--font-size-heading) * 1.25);
+  line-height: calc(var(--line-height-heading) + var(--space-1));
+  font-weight: var(--font-weight-black);
+  color: var(--color-text-brand);
+  white-space: nowrap;
+}
+
+.countCaption {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 767px) {
+  .inner {
+    padding-bottom: var(--space-10);
+  }
+
+  .card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-5);
+    padding: var(--space-6);
+  }
+}

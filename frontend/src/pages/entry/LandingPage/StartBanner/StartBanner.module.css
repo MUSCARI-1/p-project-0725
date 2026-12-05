@@ -1,0 +1,79 @@
+.inner {
+  padding-bottom: calc(var(--space-12) * 2);
+}
+
+/* 왼쪽 여백 64px = 40 + 24, 모서리 24px = 16 + 8 */
+.banner {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-8);
+  padding: var(--space-6) var(--space-12) var(--space-6)
+    calc(var(--space-10) + var(--space-6));
+  border-radius: calc(var(--radius-lg) + var(--space-2));
+  background: var(--color-bg-brand-subtle);
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-heading);
+  line-height: var(--line-height-heading);
+  font-weight: var(--font-weight-black);
+  color: var(--color-text-default);
+}
+
+.line {
+  display: block;
+}
+
+.description {
+  margin: var(--space-3) 0 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+}
+
+/* Figma 버튼 높이 58px (= 50 + 8) */
+.button.button {
+  height: calc(var(--size-control-lg) + var(--space-2));
+  margin-top: var(--space-7);
+  padding: 0 var(--space-9);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-subtitle);
+  line-height: var(--line-height-subtitle);
+}
+
+/* 380px 원본 크기 (40 × 9.5) */
+.illustration {
+  flex-shrink: 0;
+  width: calc(var(--space-10) * 9.5);
+  max-width: 100%;
+  height: auto;
+}
+
+@media (max-width: 767px) {
+  .inner {
+    padding-bottom: var(--space-10);
+  }
+
+  .banner {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: var(--space-6);
+  }
+
+  .line {
+    display: inline;
+  }
+
+  .illustration {
+    align-self: center;
+  }
+}

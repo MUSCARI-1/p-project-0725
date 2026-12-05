@@ -1,0 +1,26 @@
+.badge {
+  display: inline-flex;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+.eligible {
+  background: var(--color-bg-brand);
+  color: var(--color-text-default);
+}
+
+.check {
+  background: var(--color-bg-default);
+  border-color: var(--color-border-warning);
+  color: var(--color-text-warning);
+}
+
+.ineligible {
+  background: var(--color-bg-neutral-subtle);
+  color: var(--color-text-neutral);
+}

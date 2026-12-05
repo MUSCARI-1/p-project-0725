@@ -1,0 +1,102 @@
+.inner {
+  padding-block: calc(var(--space-12) * 2);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  box-sizing: border-box;
+  padding: var(--space-7);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-default);
+}
+
+/* 높이 88px = 36 × 2 + 16 */
+.preview {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: calc(var(--space-9) * 2 + var(--space-4));
+  padding: var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+}
+
+.reasonText {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+}
+
+.quote {
+  margin-left: var(--space-2);
+  padding: 0 2px;
+  border-bottom: 2px solid var(--color-border-brand);
+  background: var(--color-bg-brand-subtle);
+  color: var(--color-text-default);
+}
+
+/* 오른쪽 아래 모서리만 4px (Figma) */
+.question {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg) var(--radius-lg) var(--space-1) var(--radius-lg);
+  background: var(--color-bg-brand);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-on-brand);
+}
+
+.day {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border-brand);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-brand);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-on-brand);
+}
+
+.dayOff {
+  border-color: var(--color-border-subtle);
+  background: var(--color-bg-default);
+  color: var(--color-text-default);
+}
+
+/* Figma 17px/26px은 토큰에 없어서 subtitle(15/22)을 씀 */
+.title {
+  margin: var(--space-5) 0 0;
+  font-size: var(--font-size-subtitle);
+  line-height: var(--line-height-subtitle);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-default);
+}
+
+.description {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 767px) {
+  .inner {
+    padding-block: var(--space-10);
+  }
+
+  .list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
