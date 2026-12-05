@@ -285,7 +285,12 @@ export default function ResultsPage() {
   useEffect(() => {
     if (restoredRef.current || isLoading || results.length === 0) return;
     restoredRef.current = true;
-    if (savedView?.scrollY) window.scrollTo(0, savedView.scrollY);
+    if (!savedView?.scrollY) return;
+    // 화면 이동 때 맨 위로 올리는 처리(PageLayout)와 그리기가 끝난 다음에 옮긴다
+    const y = savedView.scrollY;
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => window.scrollTo(0, y)),
+    );
   }, [isLoading, results.length, savedView]);
   const hasMore = !isLoading && meta && results.length < (meta.total ?? 0);
 
