@@ -1,15 +1,18 @@
 import { AlarmClock, Check } from "lucide-react";
+import { Link } from "react-router-dom";
 import PageContainer from "../../../../components/layout/PageContainer";
 import Button from "../../../../components/ui/Button";
 import { LANDING } from "../../../../utils/labels.js";
+import { ROUTES } from "../../../../utils/routes.js";
 import LandingEligibilityBadge from "../LandingEligibilityBadge";
 import LandingConditionChips from "../LandingConditionChips";
 import LandingReasonItem from "../LandingReasonItem";
 import LandingDdayBadge from "../LandingDdayBadge";
 import styles from "./HeroSection.module.css";
 
-// 첫 화면. 버튼은 모양만 있고 이동은 3단계에서 붙인다.
-export default function HeroSection() {
+// 첫 화면
+// onShowSteps: "어떻게 찾아 주나요?"를 눌렀을 때 (같은 페이지의 「04 이용 방법」으로 이동)
+export default function HeroSection({ onShowSteps }) {
   const { hero, preview } = LANDING;
 
   return (
@@ -43,10 +46,15 @@ export default function HeroSection() {
             ))}
           </p>
           <div className={styles.buttons}>
-            <Button size="lg" className={styles.button}>
+            <Button as={Link} to={ROUTES.home} size="lg" className={styles.button}>
               {hero.primary}
             </Button>
-            <Button variant="secondary" size="lg" className={styles.button}>
+            <Button
+              variant="secondary"
+              size="lg"
+              className={styles.button}
+              onClick={onShowSteps}
+            >
               {hero.secondary}
             </Button>
           </div>

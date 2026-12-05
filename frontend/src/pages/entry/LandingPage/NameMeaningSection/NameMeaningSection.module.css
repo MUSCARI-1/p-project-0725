@@ -117,6 +117,13 @@
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
   background: var(--color-bg-default);
+  color: inherit;
+  text-decoration: none;
+}
+
+.category:focus-visible {
+  outline: 2px solid var(--color-text-brand);
+  outline-offset: 2px;
 }
 
 .categoryIcon {

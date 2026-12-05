@@ -16,6 +16,8 @@
 }
 
 .title {
+  /* 제목으로 스크롤할 때 위의 작은 제목(eyebrow)까지 보이게 여백을 둠 (88px = 48 + 40) */
+  scroll-margin-top: calc(var(--space-12) + var(--space-10));
   margin: 0;
   font-size: var(--font-size-heading);
   line-height: var(--line-height-heading);

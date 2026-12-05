@@ -1,13 +1,15 @@
 import { Briefcase, GraduationCap, House, Landmark, Wallet } from "lucide-react";
+import { Link } from "react-router-dom";
 import PageContainer from "../../../../components/layout/PageContainer";
 import { LANDING } from "../../../../utils/labels.js";
+import { ROUTES } from "../../../../utils/routes.js";
 import LandingSectionHeader from "../LandingSectionHeader";
 import styles from "./NameMeaningSection.module.css";
 
 // LANDING.meaning.categories 순서와 같다
 const CATEGORY_ICONS = [Briefcase, House, GraduationCap, Wallet, Landmark];
 
-// 이름에 담긴 뜻: 19 ─ 34, 분야 5개
+// 이름에 담긴 뜻: 19 ─ 34, 분야 5개 (카드를 누르면 그 분야의 검색 결과로 이동)
 export default function NameMeaningSection() {
   const { meaning } = LANDING;
 
@@ -48,9 +50,14 @@ export default function NameMeaningSection() {
           {meaning.categories.map((name, index) => {
             const Icon = CATEGORY_ICONS[index];
             return (
-              <li key={name} className={styles.category}>
-                <Icon className={styles.categoryIcon} aria-hidden="true" />
-                <span className={styles.categoryName}>{name}</span>
+              <li key={name}>
+                <Link
+                  to={ROUTES.searchByCategory(name)}
+                  className={styles.category}
+                >
+                  <Icon className={styles.categoryIcon} aria-hidden="true" />
+                  <span className={styles.categoryName}>{name}</span>
+                </Link>
               </li>
             );
           })}

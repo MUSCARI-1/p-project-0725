@@ -18,13 +18,18 @@ const ICONS = {
 };
 
 // 이렇게 찾아 드려요: 1~4단계 카드
-export default function StepsSection() {
+// titleRef: 「04」 큰 제목을 가리키는 ref (히어로의 "어떻게 찾아 주나요?"가 여기로 이동)
+export default function StepsSection({ titleRef }) {
   const { steps } = LANDING;
 
   return (
     <section className={styles.root}>
       <PageContainer as="div" className={styles.inner}>
-        <LandingSectionHeader eyebrow={steps.eyebrow} titleLines={[steps.title]} />
+        <LandingSectionHeader
+          eyebrow={steps.eyebrow}
+          titleLines={[steps.title]}
+          titleRef={titleRef}
+        />
         <ol className={styles.list}>
           {steps.items.map((step, index) => {
             const Icon = ICONS[step.key];

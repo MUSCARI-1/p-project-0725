@@ -1,10 +1,12 @@
+import { Link } from "react-router-dom";
 import PageContainer from "../../../../components/layout/PageContainer";
 import Button from "../../../../components/ui/Button";
 import { LANDING } from "../../../../utils/labels.js";
+import { ROUTES } from "../../../../utils/routes.js";
 import illustration from "../../../../assets/landing/cta-illustration.svg";
 import styles from "./StartBanner.module.css";
 
-// 마지막 안내: 문구, 버튼, 일러스트. 버튼은 모양만 있고 이동은 3단계에서 붙인다.
+// 마지막 안내: 문구, 버튼, 일러스트
 export default function StartBanner() {
   const { start } = LANDING;
 
@@ -21,7 +23,7 @@ export default function StartBanner() {
               ))}
             </h2>
             <p className={styles.description}>{start.description}</p>
-            <Button size="lg" className={styles.button}>
+            <Button as={Link} to={ROUTES.home} size="lg" className={styles.button}>
               {start.button}
             </Button>
           </div>
