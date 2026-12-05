@@ -1,7 +1,7 @@
 # '이번 주 추천 정책' 시제품 시연입니다 (실행: python -m ai.try_today). 백엔드·프론트 코드는 바꾸지 않고, 백엔드 DB와 함수를 읽기만 합니다
 from __future__ import annotations  # 타입 표시를 최신 문법으로 쓰기 위한 코드입니다
 
-import json  # policies.raw(JSON 글)를 읽기 위한 모듈입니다
+import json  # 관심 단어를 저장할 모양(JSON)으로 출력하기 위한 모듈입니다
 import sys  # 백엔드 폴더를 import 경로에 넣기 위한 모듈입니다
 import time  # 단계별로 걸린 시간을 재기 위한 모듈입니다
 from datetime import date, datetime, timedelta, timezone  # 날짜 계산을 위한 도구입니다
@@ -15,7 +15,8 @@ from . import settings, usage  # DB 주소, 호출 수 세기 기능을 가져�
 CHAT = ["월세가 너무 부담돼요", "보증금 대출도 있나요?", "은평구 살아요"]  # 예시: 사용자가 챗봇에 한 말 (오래된 것 → 최근)
 BODY = {"birth_date": "1999-05-12", "region_code": "11380", "region_name": "서울특별시 은평구"}  # 예시 프로필 (만 27세, 서울 은평구) = 추천 요청 바디 모양
 TOP = 10  # 자격 판단할 상위 정책 수입니다 (백엔드 한 페이지와 같음)
-NEW_DAYS = 7  # '이번 주 새 정책'으로 볼 기간(일)입니다
+NEW_DAYS = (7, 14, 30)  # '이번 주 새 정책'으로 볼 기간(일)입니다. 7일로 먼저 찾고 적으면 넓힙니다
+NEW_MIN = 5  # 이 사용자 후보에 드는 새 정책이 이보다 적으면 기간을 넓힙니다
 KST = timezone(timedelta(hours=9))  # 한국 시간입니다 (백엔드 today_kst와 같음)
 
 
@@ -71,18 +72,18 @@ def candidates_sql(profile: dict, today: date) -> tuple[list[str], dict]:  # 백
         return [r.policy_id for r in rows], {}  # 규칙 판단은 없음
 
 
-def new_policies(base: date, candidate_ids: set[str]) -> None:  # '이번 주 새 정책': 최초 등록일(raw.frstRegDt)이 base 포함 최근 7일인 정책을 출력합니다
-    start = base - timedelta(days=NEW_DAYS - 1)  # 7일 전 (base 포함 7일)
-    found = []  # (등록일, 정책 번호, 이름)
+def new_policies(today: date, candidate_ids: set[str]) -> None:  # '이번 주 새 정책': 등록일(policies.first_registered_at)이 최근 7일인 정책을 출력합니다. 적으면 14일, 30일로 넓힙니다
+    sql = text("SELECT policy_id, name, first_registered_at FROM policies WHERE first_registered_at >= :start ORDER BY first_registered_at DESC")  # 기간 안에 등록된 정책 (최근 등록 순)
     with create_engine(settings.DATABASE_URL).connect() as conn:  # DB에 접속해서
-        for pid, name, raw in conn.execute(text("SELECT policy_id, name, raw FROM policies")):  # 정책마다
-            reg = (json.loads(raw) if isinstance(raw, str) else raw or {}).get("frstRegDt") or ""  # 최초 등록일 (예: '2026-11-23 17:19:32')
-            if reg and start.isoformat() <= reg[:10] <= base.isoformat():  # 기간 안이면
-                found.append((reg[:10], pid, name))  # 모읍니다
-    mine = sorted([f for f in found if f[1] in candidate_ids], reverse=True)  # 그중 이 사용자 후보(나이·지역·마감 통과)에 드는 것 (최근 등록 순)
-    print(f"  기준일 {base} ({start} ~ {base}): 새 정책 {len(found)}개, 이 사용자 후보에 드는 것 {len(mine)}개")  # 개수
-    for reg, _, name in mine[:10]:  # 최대 10개만
-        print(f"    - {reg} {name}")  # 등록일과 이름
+        for days in NEW_DAYS:  # 7일 → 14일 → 30일 순서로
+            start = today - timedelta(days=days - 1)  # 오늘 포함 days일 (예: 7일이면 6일 전부터)
+            found = conn.execute(sql, {"start": start.isoformat()}).all()  # 기간 안에 등록된 정책 전체
+            mine = [r for r in found if r.policy_id in candidate_ids]  # 그중 이 사용자 후보(나이·지역·마감 통과)에 드는 것
+            print(f"  최근 {days}일 ({start} ~ {today}): 새 정책 {len(found)}개, 이 사용자 후보에 드는 것 {len(mine)}개")  # 개수
+            if len(mine) >= NEW_MIN:  # 충분히 모였으면
+                break  # 더 넓히지 않습니다 (30일에도 적으면 있는 만큼만 보여 줌)
+    for r in mine[:10]:  # 최대 10개만
+        print(f"    - {str(r.first_registered_at)[:10]} {r.name}")  # 등록일과 이름
 
 
 def main() -> None:  # 시연 전체입니다
@@ -131,13 +132,8 @@ def main() -> None:  # 시연 전체입니다
                 if r["result"] != "met":  # 충족이 아닌 것만 (짧게)
                     print(f"        {r['result']} {r['condition']}: {r['detail'][:60]}")  # 출력합니다
 
-    with Step(f"5. 이번 주 새 정책 (raw.frstRegDt, 최근 {NEW_DAYS}일)"):  # 5단계
-        with create_engine(settings.DATABASE_URL).connect() as conn:  # DB에서
-            latest = max(json.loads(r[0]).get("frstRegDt") or "" for r in conn.execute(text("SELECT raw FROM policies")))  # 가장 최근 최초 등록일을 찾습니다
-        db_day = date.fromisoformat(latest[:10])  # DB에서 가장 최근 등록일
-        for base in (today, db_day):  # 기준일 두 가지로
-            new_policies(base, set(ids))  # 새 정책을 보여 줍니다
-        print("  (DB는 11/25에 받은 것이라, 오늘 기준으로는 새 정책이 거의 없을 수 있습니다)")  # 안내
+    with Step(f"5. 이번 주 새 정책 (first_registered_at, 최근 {NEW_DAYS[0]}일 → 적으면 {NEW_DAYS[1]}·{NEW_DAYS[2]}일)"):  # 5단계
+        new_policies(today, set(ids))  # 오늘 기준으로 새 정책을 보여 줍니다
 
     print(f"\n전체 AI 호출 {sum(usage.COUNTS.values())}번: {dict(usage.COUNTS) or '없음'}")  # 전체 호출 수
 

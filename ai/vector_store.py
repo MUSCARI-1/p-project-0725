@@ -1,6 +1,7 @@
 from __future__ import annotations  # 타입 표시를 최신 문법으로 쓰기 위한 코드입니다
 
 import hashlib  # 정책 내용으로 지문(해시)을 만들기 위한 모듈입니다
+import threading  # 여러 요청이 동시에 벡터 DB를 열지 못하게 잠금을 쓰기 위한 모듈입니다
 import time  # 잠깐 기다리기(sleep)를 위한 모듈입니다
 from functools import lru_cache  # 벡터 DB 연결을 한 번만 만들고 재사용하게 해 주는 도구입니다
 
@@ -18,8 +19,16 @@ POLICY_COLUMNS = [  # 백엔드 DB의 policies 테이블에서 읽어 올 칸(�
 ]
 
 
-@lru_cache(maxsize=1)  # 벡터 DB 연결을 한 번만 만들고 재사용합니다
+_STORE_LOCK = threading.Lock()  # 벡터 DB를 동시에 두 번 열지 못하게 막는 잠금입니다 (서버를 켜자마자 요청 두 개가 동시에 오면 Chroma가 충돌했음)
+
+
 def get_store() -> Chroma:  # Chroma 벡터 DB를 돌려주는 함수입니다
+    with _STORE_LOCK:  # 한 번에 한 요청만 들어오게 하고
+        return _open_store()  # 처음이면 열고, 이미 열었으면 열어 둔 것을 돌려줍니다
+
+
+@lru_cache(maxsize=1)  # 벡터 DB 연결을 한 번만 만들고 재사용합니다
+def _open_store() -> Chroma:  # 실제로 벡터 DB를 여는 함수입니다 (get_store를 거쳐서만 부릅니다)
     return Chroma(  # 벡터 DB를 열거나(이미 있으면) 새로 만드는 코드입니다
         collection_name=settings.COLLECTION,  # 정책을 모아 둘 이름
         embedding_function=get_embeddings(),  # 글을 벡터로 바꿀 때 쓸 임베딩 모델
