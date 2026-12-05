@@ -38,17 +38,15 @@ export default function Modal({ isOpen, onClose, title, children }) {
   }, []);
 
   // 열려 있는 동안 뒤 화면 스크롤 막기
+  // 스크롤바 자리는 global.css의 html { scrollbar-gutter: stable }이 항상 비워 두므로
+  // 스크롤바가 사라져도 화면이 밀리지 않는다. 여백을 따로 넣으면 이중으로 밀리니 넣지 않는다.
   useEffect(() => {
     if (!isOpen) return undefined;
-    const { body, documentElement } = document;
+    const { body } = document;
     const prevOverflow = body.style.overflow;
-    const prevPaddingRight = body.style.paddingRight;
-    const scrollbarWidth = window.innerWidth - documentElement.clientWidth;
     body.style.overflow = "hidden";
-    if (scrollbarWidth > 0) body.style.paddingRight = `${scrollbarWidth}px`;
     return () => {
       body.style.overflow = prevOverflow;
-      body.style.paddingRight = prevPaddingRight;
     };
   }, [isOpen]);
 
