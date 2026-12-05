@@ -1,0 +1,35 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid transparent;
+  border-radius: var(--radius-xs);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+.eligible {
+  border-color: var(--color-bg-brand);
+  background: var(--color-bg-brand);
+  color: var(--color-text-on-brand);
+}
+
+.check_needed {
+  border-color: var(--color-border-warning);
+  background: var(--color-bg-default);
+  color: var(--color-text-warning);
+}
+
+.ineligible {
+  background: var(--color-bg-neutral-subtle);
+  color: var(--color-text-neutral);
+}
+
+@media (max-width: 767px) {
+  .badge {
+    padding: 0 var(--space-2);
+  }
+}

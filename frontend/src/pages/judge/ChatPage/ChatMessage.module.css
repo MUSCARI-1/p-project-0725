@@ -1,0 +1,292 @@
+.row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.userRow {
+  align-items: flex-end;
+}
+
+.bubble {
+  box-sizing: border-box;
+  max-width: min(688px, 100%);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.user {
+  max-width: min(520px, 85%);
+  border-bottom-right-radius: var(--radius-xs);
+  background: var(--color-bg-brand);
+  color: var(--color-text-on-brand);
+}
+
+.assistant {
+  border-top-left-radius: var(--radius-xs);
+  background: var(--color-bg-muted);
+  color: var(--color-text-default);
+}
+
+.answer {
+  margin: 0;
+}
+
+.assistantGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 688px;
+}
+
+.assistantGroup .bubble {
+  align-self: flex-start;
+}
+
+/* AI 이름표 */
+.label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-default);
+}
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background: var(--color-bg-brand);
+  font-weight: var(--font-weight-black);
+  color: var(--color-text-on-brand);
+}
+
+/* 참고한 원문 (웹: 상자) */
+.sourceBox {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-brand);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-default);
+}
+
+.source,
+.sourceCompact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.sourceTitle {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-brand);
+}
+
+.sourceText {
+  margin: var(--space-1) 0 var(--space-1);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-default);
+}
+
+.sourceLink {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-default);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sourceLink:focus-visible,
+.changeLink:focus-visible,
+.retry:focus-visible {
+  outline: 2px solid var(--color-text-brand);
+  outline-offset: 2px;
+}
+
+/* 판정 변경 */
+.changeBox {
+  align-self: flex-start;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-brand);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-brand-subtle);
+}
+
+.change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.arrow {
+  width: 16px;
+  height: 16px;
+  color: var(--color-text-default);
+}
+
+.changeText {
+  margin-right: var(--space-6);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.changeLink {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-default);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 답변 기다리는 중 */
+.typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 46px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background: var(--color-text-muted);
+  animation: blink 1.2s ease-in-out infinite;
+}
+
+.dot:nth-child(3) {
+  animation-delay: 0.2s;
+}
+
+.dot:nth-child(4) {
+  animation-delay: 0.4s;
+}
+
+@keyframes blink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dot {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+/* 오류 */
+.errorBubble {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  border: 1px solid var(--color-border-warning);
+  background: var(--color-bg-default);
+}
+
+.errorText {
+  margin: 0;
+  color: var(--color-text-warning);
+}
+
+.retry {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--size-control);
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-default);
+  cursor: pointer;
+}
+
+.retry svg {
+  width: 16px;
+  height: 16px;
+}
+
+.mobileOnly {
+  display: none;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .webOnly {
+    display: none;
+  }
+
+  .mobileOnly {
+    display: block;
+  }
+
+  .user {
+    max-width: 85%;
+  }
+
+  .assistantGroup .bubble {
+    width: 100%;
+  }
+
+  .label {
+    margin-top: var(--space-1);
+  }
+
+  .avatar {
+    display: none;
+  }
+
+  .inlineExtra {
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-border-subtle);
+  }
+
+  .sourceTitle {
+    font-weight: var(--font-weight-regular);
+    color: var(--color-text-secondary);
+  }
+
+  .sourceTextInline {
+    color: var(--color-text-secondary);
+  }
+}

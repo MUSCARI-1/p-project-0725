@@ -1,0 +1,159 @@
+.root {
+  margin: 0;
+  padding: 0;
+  border: none;
+  min-width: 0;
+}
+
+.legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-default);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* 월 | 연 토글 */
+.period {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: var(--space-1);
+  height: var(--size-control);
+  padding: 3px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-default);
+}
+
+.periodButton {
+  min-width: 40px;
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: 7px;
+  background: none;
+  font-family: inherit;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.periodButton.isSelected {
+  background: var(--color-bg-brand);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-on-brand);
+}
+
+/* 금액 입력 */
+.amount {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  flex: 1 1 150px;
+  min-width: 0;
+  max-width: 180px;
+  height: var(--size-control);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-default);
+}
+
+.amount:focus-within {
+  border-color: var(--color-border-brand);
+  outline: 1px solid var(--color-border-brand);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--font-size-input);
+  line-height: var(--line-height-body);
+  color: var(--color-text-default);
+  outline: none;
+}
+
+.input::placeholder {
+  font-size: var(--font-size-body);
+  color: var(--color-text-placeholder);
+}
+
+.unit {
+  flex-shrink: 0;
+  font-size: var(--font-size-body);
+  color: var(--color-text-secondary);
+}
+
+/* 모름 */
+.unknown {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  height: var(--size-control);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-default);
+  font-family: inherit;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-default);
+  cursor: pointer;
+}
+
+.unknown.isSelected {
+  border-color: var(--color-bg-brand);
+  background: var(--color-bg-brand);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-on-brand);
+}
+
+/* 모름을 고르면 기간·금액은 흐리게 */
+.isOff {
+  background: var(--color-bg-muted);
+  border-color: var(--color-border-subtle);
+}
+
+.isOff .periodButton {
+  font-weight: var(--font-weight-regular);
+  background: none;
+  color: var(--color-text-placeholder);
+}
+
+.periodButton:focus-visible,
+.unknown:focus-visible {
+  outline: 2px solid var(--color-text-brand);
+  outline-offset: 2px;
+}
+
+.helper {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 767px) {
+  .periodButton {
+    min-width: 32px;
+    padding: 0 var(--space-2);
+  }
+
+  .amount {
+    padding: 0 var(--space-3);
+  }
+
+  .unknown {
+    padding: 0 var(--space-3);
+  }
+}

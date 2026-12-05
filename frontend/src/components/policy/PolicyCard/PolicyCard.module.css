@@ -1,0 +1,256 @@
+.card {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-default);
+}
+
+/* 카드 어디를 눌러도 상세로 이동 (제목 링크를 카드 전체로 넓힘) */
+.titleLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.card:hover {
+  border-color: var(--color-border-strong);
+}
+
+.card:has(.titleLink:focus-visible) {
+  outline: 2px solid var(--color-text-brand);
+  outline-offset: 2px;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-black);
+  color: var(--color-text-default);
+}
+
+.titleLink {
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+}
+
+.chevron {
+  display: none;
+}
+
+.mark {
+  background: none;
+  color: var(--color-text-brand);
+}
+
+.summary {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+}
+
+.meta {
+  margin: 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+.reasons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+}
+
+.actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.detailButton {
+  padding: 0 var(--space-5);
+}
+
+/* 카드 아래 추가 영역 (예: 다시 판정 입력) */
+.extra {
+  position: relative;
+  z-index: 1;
+  grid-column: 1 / -1;
+}
+
+.mobileOnly {
+  display: none;
+}
+
+/* ---------- variant ---------- */
+
+/* 추천 결과: 정보 | 근거 | 버튼 */
+.result {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+
+.result.eligible {
+  border-color: var(--color-border-brand);
+  background: var(--color-bg-brand-subtle);
+}
+
+/* 검색 결과 · 저장한 정책: 정보 | 버튼 */
+.search,
+.saved {
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-color: var(--color-border-subtle);
+}
+
+.search .meta,
+.saved .meta {
+  color: var(--color-text-placeholder);
+}
+
+/* 목록용 간단 카드 */
+.compact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding: var(--space-4) 0;
+  border: none;
+  border-bottom: 1px solid var(--color-border-subtle);
+  border-radius: 0;
+}
+
+.compact:hover {
+  border-color: var(--color-border-subtle);
+}
+
+.compact .title {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.compact .chevron,
+.compact .tags {
+  display: inline-flex;
+}
+
+.compact .tags {
+  margin-bottom: var(--space-1);
+}
+
+.chevron {
+  width: 14px;
+  height: 14px;
+  margin-left: 2px;
+  vertical-align: -2px;
+  color: var(--color-text-muted);
+}
+
+/* ---------- 모바일 ---------- */
+@media (max-width: 767px) {
+  .card {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-2);
+    padding: var(--space-4) 0;
+    border: none;
+    border-bottom: 1px solid var(--color-border-subtle);
+    border-radius: 0;
+    background: none;
+  }
+
+  .card:hover {
+    border-color: var(--color-border-subtle);
+  }
+
+  .result.eligible {
+    border-color: var(--color-border-subtle);
+    background: none;
+  }
+
+  .info {
+    gap: var(--space-1);
+  }
+
+  .title {
+    font-weight: var(--font-weight-bold);
+  }
+
+  .chevron {
+    display: inline-block;
+  }
+
+  .reasons {
+    gap: var(--space-1);
+    margin-top: var(--space-1);
+  }
+
+  .meta {
+    color: var(--color-text-tertiary);
+  }
+
+  .mobileOnly {
+    display: inline;
+  }
+
+  .tags .mobileOnly {
+    display: inline-flex;
+  }
+
+  .webOnly {
+    display: none;
+  }
+
+  /* 모바일은 카드 전체를 눌러 이동하므로 상세 보기 버튼을 숨김 */
+  .detailButton {
+    display: none;
+  }
+
+  .result .actions {
+    display: none;
+  }
+
+  .search .actions,
+  .saved .actions {
+    position: absolute;
+    top: var(--space-4);
+    right: 0;
+  }
+
+  .search .info,
+  .saved .info {
+    padding-right: calc(var(--size-control) + var(--space-2));
+  }
+
+  .extra {
+    margin-top: var(--space-2);
+  }
+}
