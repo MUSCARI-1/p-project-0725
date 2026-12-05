@@ -3,7 +3,7 @@ import SectionHeader from "../../ui/SectionHeader";
 import { HOME } from "../../../utils/labels.js";
 import styles from "./AiQuestionExamples.module.css";
 
-// chatTo: AI 상담 이동 연결은 3단계, 지금은 "#"
+// chatTo: AI 상담으로 이동하는 주소
 export default function AiQuestionExamples({ chatTo = "#" }) {
   const { title, more, exampleLabel, examples } = HOME.ai;
 

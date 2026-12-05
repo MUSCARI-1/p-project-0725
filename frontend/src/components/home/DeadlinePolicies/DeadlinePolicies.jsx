@@ -6,7 +6,7 @@ import styles from "./DeadlinePolicies.module.css";
 
 // status: "loading" | "error" | "success"
 // policies: { id, name, org, category, support, dday }[]
-// getPolicyTo(policy), moreTo: 이동 연결은 3단계, 지금은 "#"
+// getPolicyTo(policy): 정책 카드 이동 주소, moreTo: 모바일 "더 보기" 이동 주소
 export default function DeadlinePolicies({
   status,
   policies,

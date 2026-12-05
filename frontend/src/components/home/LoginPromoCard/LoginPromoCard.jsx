@@ -4,7 +4,7 @@ import { HOME } from "../../../utils/labels.js";
 import { BookmarkIcon, ClockIcon } from "./icons.jsx";
 import styles from "./LoginPromoCard.module.css";
 
-// loginTo, signupTo: 이동 연결은 3단계에서 넣는다 (지금은 모양만)
+// loginTo, signupTo: 로그인·회원가입 이동 주소
 export default function LoginPromoCard({ loginTo = "#", signupTo = "#" }) {
   const { login } = HOME;
 

@@ -6,7 +6,7 @@ import styles from "./RecentPolicies.module.css";
 
 // status: "loading" | "error" | "success"
 // policies: { id, name, category, period }[]
-// getPolicyTo(policy), moreTo: 이동 연결은 3단계, 지금은 "#"
+// getPolicyTo(policy): 정책 이동 주소, moreTo: "전체 보기" 이동 주소
 export default function RecentPolicies({
   status,
   policies,

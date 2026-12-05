@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import PageLayout from "../../../components/layout/PageLayout";
 import PageContainer from "../../../components/layout/PageContainer";
 import HeroCard from "../../../components/home/HeroCard";
@@ -10,6 +11,8 @@ import useAsync from "../../../hooks/useAsync.js";
 import { getMeta, searchPolicies } from "../../../api.js";
 import { formatDday } from "../../../utils/format.js";
 import { HOME } from "../../../utils/labels.js";
+import { ROUTES } from "../../../utils/routes.js";
+import { goToFind } from "../../../utils/situationHandoff.js";
 import styles from "./HomePage.module.css";
 
 const LIST_SIZE = 3;
@@ -41,8 +44,8 @@ const toRecentItem = (policy) => ({
     : "",
 });
 
-// 2단계: API 연결. 버튼·링크 이동은 3단계에서 붙인다.
 export default function HomePage() {
+  const navigate = useNavigate();
   const meta = useAsync(getMeta);
   const deadline = useAsync(() =>
     searchPolicies({ sort: "deadline", size: LIST_SIZE }),
@@ -60,24 +63,32 @@ export default function HomePage() {
     <PageLayout activeMenu="home">
       <PageContainer className={styles.page}>
         <div className={styles.top}>
-          <HeroCard policyCount={policyCount} />
-          <LoginPromoCard />
+          <HeroCard
+            policyCount={policyCount}
+            onSubmit={(text) => goToFind(navigate, text)}
+          />
+          <LoginPromoCard loginTo={ROUTES.login} signupTo={ROUTES.signup} />
         </div>
         <CategoryGrid
           status={meta.status}
           counts={meta.data?.category_counts}
           onRetry={meta.reload}
+          getTo={ROUTES.searchByCategory}
         />
         <DeadlinePolicies
           status={deadline.status}
           policies={(deadline.data?.results ?? []).map(toDeadlineItem)}
           onRetry={deadline.reload}
+          getPolicyTo={(policy) => ROUTES.policy(policy.id)}
+          moreTo={ROUTES.searchByDeadline}
         />
-        <AiQuestionExamples />
+        <AiQuestionExamples chatTo={ROUTES.chat} />
         <RecentPolicies
           status={recent.status}
           policies={(recent.data?.results ?? []).map(toRecentItem)}
           onRetry={recent.reload}
+          getPolicyTo={(policy) => ROUTES.policy(policy.id)}
+          moreTo={ROUTES.searchByRegistered}
         />
       </PageContainer>
     </PageLayout>

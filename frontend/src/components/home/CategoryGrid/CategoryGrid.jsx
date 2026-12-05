@@ -6,7 +6,7 @@ import { CATEGORY_ICONS } from "./icons.jsx";
 import styles from "./CategoryGrid.module.css";
 
 // status: "loading" | "error" | "success", counts: { 분야이름: 건수 }
-// getTo(분야이름): 이동 주소 (연결은 3단계, 지금은 "#")
+// getTo(분야이름): 분야 카드를 눌렀을 때 이동할 주소
 export default function CategoryGrid({
   status,
   counts,
