@@ -1,0 +1,158 @@
+.root {
+  background: var(--color-bg-subtle);
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-block: calc(var(--space-12) * 2);
+  text-align: center;
+}
+
+.range {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+  width: 100%;
+}
+
+.age {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+/* Figma 96px/112px은 토큰에 없어서 display 토큰의 2배 (모바일에서는 같이 줄어듦) */
+.number {
+  font-size: calc(var(--font-size-display) * 2);
+  line-height: calc(var(--line-height-display) * 1.75);
+  letter-spacing: var(--letter-spacing-display);
+  font-weight: var(--font-weight-black);
+  color: var(--color-text-accent);
+}
+
+.ageCaption {
+  font-size: var(--font-size-subtitle);
+  line-height: var(--line-height-subtitle);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-secondary);
+}
+
+.line {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  /* 280px = 40 × 7 */
+  width: calc(var(--space-10) * 7);
+}
+
+.bar {
+  width: 100%;
+  height: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-brand);
+}
+
+.lineCaption {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+/* Figma 17px/28px은 토큰에 없어서 본문(15/22)을 씀 */
+.description {
+  margin: var(--space-10) 0 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+}
+
+.descriptionLine {
+  display: block;
+}
+
+.note {
+  margin: var(--space-5) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-default);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+.categoriesLead {
+  margin: var(--space-10) 0 0;
+  font-size: var(--font-size-subtitle);
+  line-height: var(--line-height-subtitle);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-default);
+}
+
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 150px = 50 × 3 */
+.category {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: calc(var(--size-control-lg) * 3);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-default);
+}
+
+.categoryIcon {
+  width: var(--space-10);
+  height: var(--space-10);
+  color: var(--color-text-brand);
+}
+
+.categoryName {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 767px) {
+  .inner {
+    padding-block: var(--space-10);
+  }
+
+  .range {
+    gap: var(--space-3);
+  }
+
+  /* 280px 고정 대신 남는 폭을 씀 */
+  .line {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+
+  .descriptionLine {
+    display: inline;
+  }
+
+  .category {
+    width: calc((100% - var(--space-3)) / 2);
+  }
+}
