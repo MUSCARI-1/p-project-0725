@@ -1,0 +1,120 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  /* 피그마 카드 높이 183px에 맞춤 (토큰 조합) */
+  min-height: calc(4 * var(--space-12) - var(--space-2));
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-muted);
+  text-decoration: none;
+}
+
+.card:focus-visible {
+  outline: 2px solid var(--color-text-brand);
+  outline-offset: 2px;
+}
+
+.tagline {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+}
+
+.name {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-black);
+  color: var(--color-text-default);
+}
+
+.count {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-brand);
+}
+
+.iconBox {
+  position: absolute;
+  right: var(--space-5);
+  bottom: var(--space-6);
+  display: inline-flex;
+  color: var(--color-text-accent);
+}
+
+.icon {
+  display: block;
+  width: var(--space-10);
+  height: var(--space-10);
+}
+
+@media (max-width: 767px) {
+  .root {
+    gap: var(--space-3);
+  }
+
+  /* 모바일: 아이콘 타일 + 분야 이름만. 긴 이름("금융·복지·문화")이 한 줄로 보이게 칸 사이 간격 없음 */
+  .list {
+    gap: 0;
+  }
+
+  .card {
+    position: static;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .tagline,
+  .count {
+    display: none;
+  }
+
+  .name {
+    order: 2;
+    margin-top: 0;
+    font-size: var(--font-size-caption);
+    line-height: var(--line-height-caption);
+    font-weight: var(--font-weight-medium);
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .iconBox {
+    position: static;
+    order: 1;
+    align-items: center;
+    justify-content: center;
+    width: var(--space-12);
+    height: var(--space-12);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-brand-subtle);
+    color: var(--color-text-brand);
+  }
+
+  .icon {
+    width: var(--space-5);
+    height: var(--space-5);
+  }
+}

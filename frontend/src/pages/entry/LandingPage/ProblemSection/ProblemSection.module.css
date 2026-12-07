@@ -1,0 +1,70 @@
+.inner {
+  padding-block: calc(var(--space-12) * 2);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  box-sizing: border-box;
+  padding: var(--space-7);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-muted);
+}
+
+/* Figma 64px = 40 + 24 */
+.iconBox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--space-10) + var(--space-6));
+  height: calc(var(--space-10) + var(--space-6));
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-default);
+  color: var(--color-text-brand);
+}
+
+.icon {
+  width: var(--space-8);
+  height: var(--space-8);
+}
+
+.big {
+  margin: var(--space-5) 0 0;
+  font-size: var(--font-size-heading);
+  line-height: var(--line-height-heading);
+  font-weight: var(--font-weight-black);
+  color: var(--color-text-brand);
+}
+
+/* Figma 17px/26px은 토큰에 없어서 subtitle(15/22)을 씀 */
+.title {
+  margin: var(--space-4) 0 0;
+  font-size: var(--font-size-subtitle);
+  line-height: var(--line-height-subtitle);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-default);
+}
+
+.description {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+}
+
+@media (max-width: 767px) {
+  .inner {
+    padding-block: var(--space-10);
+  }
+
+  .list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

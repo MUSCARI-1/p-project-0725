@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import LandingPage from "./pages/entry/LandingPage.jsx";
-import HomePage from "./pages/entry/HomePage.jsx";
-import SearchPage from "./pages/entry/SearchPage.jsx";
+import LandingPage from "./pages/entry/LandingPage";
+import HomePage from "./pages/entry/HomePage";
+import SearchPage from "./pages/entry/SearchPage";
 import NotFoundPage from "./pages/entry/NotFoundPage.jsx";
 import LoginPage from "./pages/account/LoginPage.jsx";
 import SignupPage from "./pages/account/SignupPage.jsx";
@@ -16,7 +16,10 @@ import { JudgeProvider } from "./contexts/JudgeContext.jsx";
 
 export default function App() {
   return (
-    <BrowserRouter>
+    // v7에서 기본이 될 동작을 미리 켜서 콘솔 경고를 없앰
+    <BrowserRouter
+      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+    >
       <JudgeProvider>
         <Routes>
           <Route path="/" element={<LandingPage />} />

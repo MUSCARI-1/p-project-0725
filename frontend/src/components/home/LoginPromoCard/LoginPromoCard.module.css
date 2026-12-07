@@ -1,0 +1,118 @@
+/* 웹: 오른쪽 로그인 카드 */
+.card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--space-7);
+  /* 피그마 모서리 20px에 맞는 토큰이 없어 가장 가까운 radius-lg 사용 */
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.lead {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-default);
+}
+
+.leadLine {
+  display: block;
+}
+
+.leadStrong {
+  font-weight: var(--font-weight-bold);
+}
+
+.description {
+  margin: var(--space-3) 0 var(--space-7);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0 0 var(--space-5);
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  /* 피그마 모서리 14px → radius-md(12) */
+  border-radius: var(--radius-md);
+  background: var(--color-bg-muted);
+}
+
+.tileIcon {
+  color: var(--color-text-accent);
+}
+
+.tileLabel {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-default);
+}
+
+.loginButton {
+  width: 100%;
+}
+
+.signup {
+  margin: var(--space-4) 0 0;
+  padding-left: var(--space-2);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+.signupLink {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-brand);
+  text-decoration: none;
+}
+
+.signupLink:hover {
+  text-decoration: underline;
+}
+
+.signupLink:focus-visible,
+.mobileLink:focus-visible {
+  outline: 2px solid var(--color-text-brand);
+  outline-offset: 2px;
+}
+
+/* 모바일 전용 한 줄 안내는 웹에서 숨김 */
+.mobileNote {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .card {
+    display: none;
+  }
+
+  .mobileNote {
+    display: block;
+    margin: 0;
+    text-align: center;
+    font-size: var(--font-size-caption);
+    line-height: var(--line-height-caption);
+    color: var(--color-text-secondary);
+  }
+
+  .mobileLink {
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-default);
+    text-decoration: underline;
+  }
+}
