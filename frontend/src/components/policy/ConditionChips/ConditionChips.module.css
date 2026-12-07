@@ -1,0 +1,126 @@
+.root {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-2);
+}
+
+.label {
+  margin: 0 var(--space-1) 0 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--size-chip);
+  padding: 0 var(--space-2) 0 var(--space-4);
+  border: 1px solid var(--color-border-brand);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-default);
+}
+
+/* 지우기 버튼이 없을 때는 좌우 여백을 같게 */
+.isStatic {
+  padding: 0 var(--space-4);
+}
+
+.text {
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-default);
+  white-space: nowrap;
+}
+
+.remove {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.remove svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* 보이는 크기는 24px, 눌리는 영역은 44px */
+.remove::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+}
+
+.remove:hover {
+  background: var(--color-bg-muted);
+}
+
+.add {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--size-chip);
+  padding: 0 var(--space-4);
+  border: 1px dashed var(--color-border-brand);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-default);
+  font-family: inherit;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.add svg {
+  width: 14px;
+  height: 14px;
+}
+
+.remove:focus-visible,
+.add:focus-visible {
+  outline: 2px solid var(--color-text-brand);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  .root {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .chips {
+    row-gap: var(--space-3);
+  }
+
+  .chip {
+    padding-left: var(--space-3);
+  }
+
+  .text,
+  .add {
+    font-size: var(--font-size-caption);
+  }
+}

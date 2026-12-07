@@ -25,5 +25,15 @@ export const getPolicy = (policyId) => request(`/api/policies/${encodeURICompone
 export const searchPolicies = (params = {}) =>
   request(`/api/policies?${new URLSearchParams(params)}`);
 
-export const chat = ({ question, policy_id, history = [] }) =>
-  request("/api/chat", { method: "POST", body: JSON.stringify({ question, policy_id, history }) });
+// region_code: 사용자가 조건 입력에서 고른 시군구 코드. 있으면 그 지역 정책을 먼저 찾아 답한다.
+// history: 최근 대화 (최대 20개)
+export const chat = ({ question, policy_id, region_code, history = [] }) =>
+  request("/api/chat", {
+    method: "POST",
+    body: JSON.stringify({
+      question,
+      policy_id: policy_id || undefined,
+      region_code: region_code || undefined,
+      history: history.slice(-20),
+    }),
+  });

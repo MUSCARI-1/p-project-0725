@@ -1,0 +1,9 @@
+.sidebar {
+  max-width: var(--size-sidebar);
+}
+
+@media (max-width: 767px) {
+  .sidebar {
+    max-width: none;
+  }
+}
