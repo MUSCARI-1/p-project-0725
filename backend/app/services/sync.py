@@ -5,7 +5,7 @@ from datetime import datetime
 from sqlalchemy import delete, insert, select
 
 from ..extensions import db
-from ..models import Policy, PolicyCategory, PolicyRegion
+from ..models import Policy, PolicyCategory, PolicyRegion, UserFavorite
 from . import transform
 
 
@@ -49,6 +49,8 @@ def prune_missing(keep_ids: set[str]) -> int:
     stale = list(existing - keep_ids)
     for i in range(0, len(stale), 500):
         chunk = stale[i : i + 500]
+        # SQLite는 외래키 CASCADE가 꺼져 있어서 딸린 행을 직접 지운다
+        db.session.execute(delete(UserFavorite).where(UserFavorite.policy_id.in_(chunk)))
         db.session.execute(delete(PolicyRegion).where(PolicyRegion.policy_id.in_(chunk)))
         db.session.execute(delete(PolicyCategory).where(PolicyCategory.policy_id.in_(chunk)))
         db.session.execute(delete(Policy).where(Policy.policy_id.in_(chunk)))

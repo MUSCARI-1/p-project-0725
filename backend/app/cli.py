@@ -6,12 +6,13 @@ from sqlalchemy import func, select
 
 from .extensions import db
 from .models import Policy
-from .services import regions
+from .services import ai_adapter, regions
+from .services import today as today_service
 from .services.sync import prune_missing, upsert_policies
 from .services.youthcenter import YouthCenterClient
 
 
-def sync_all(echo=print, page_size=100, max_pages=None, prune=False) -> int:
+def sync_all(echo=print, page_size=100, max_pages=None, prune=False, index=False) -> int:
     db.create_all()
     cfg = current_app.config
     client = YouthCenterClient(cfg["YOUTHCENTER_API_KEY"], cfg["YOUTHCENTER_API_URL"])
@@ -27,6 +28,11 @@ def sync_all(echo=print, page_size=100, max_pages=None, prune=False) -> int:
             echo("일부만 수집해서 --prune 은 건너뜀")
         else:
             echo(f"삭제된 정책: {prune_missing(seen)}건")
+    # 정책이 바뀌었으니 저장해 둔 오늘의 추천은 버리고 다음 요청 때 다시 계산한다
+    today_service.clear_cache()
+    if index:
+        if ai_adapter.refresh_search_index(echo) is None:
+            echo("AI 검색 색인은 건너뜀 (Gemini 키가 없거나 갱신 실패)")
     return len(seen)
 
 
@@ -59,9 +65,10 @@ def register_cli(app):
     @click.option("--page-size", default=100, show_default=True, help="한 번에 받아올 정책 수")
     @click.option("--max-pages", default=None, type=int, help="테스트용: 이 페이지까지만 수집")
     @click.option("--prune", is_flag=True, help="이번 수집에 없는 정책을 DB에서 삭제")
-    def sync_policies(page_size, max_pages, prune):
-        """온통청년 정책을 받아 DB에 저장한다."""
-        sync_all(click.echo, page_size, max_pages, prune)
+    @click.option("--no-index", is_flag=True, help="AI 검색 색인 갱신을 건너뜀 (Gemini 키가 없으면 원래 건너뜀)")
+    def sync_policies(page_size, max_pages, prune, no_index):
+        """온통청년 정책을 받아 DB에 저장하고, AI 검색 색인에 새 정책·바뀐 정책을 반영한다."""
+        sync_all(click.echo, page_size, max_pages, prune, index=not no_index and not max_pages)
 
     @app.cli.command("import-regions")
     @click.argument("csv_path")
