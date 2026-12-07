@@ -1,6 +1,7 @@
 // 화면 이동 주소를 한 곳에 모은다
 
 export const ROUTES = {
+  home: "/home",
   find: "/find",
   chat: "/chat",
   login: "/login",
