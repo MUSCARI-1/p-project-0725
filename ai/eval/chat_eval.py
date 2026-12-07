@@ -33,6 +33,7 @@ CASES = [
      [{"role": "user", "content": "곡성군 월세 지원 알려줘"}, {"role": "assistant", "content": "곡성군에 사는 청년에게 월세를 지원하는 사업이에요."}],
      {"no_source_name": r"곡성"}, "지역과 상관없는 새 주제로 바꾸면 곡성 정책이 섞이지 않는지"),
     ("C10", "월세 지원 뭐 있어요?", None, [], {"same_sido": "11"}, "사용자 지역(서울 은평구 11380)을 넘기면 다른 시·도 정책이 근거에 섞이지 않는지", "11380"),
+    ("C11", "무주택자가 뭐예요?", GOKSEONG, [], {"answer": r"주택", "no_answer": r"확인되지 않", "ask": False}, "정책 용어의 뜻을 물으면 '확인되지 않아요' 대신 뜻을 설명하는지"),
 ]  # 7번째 값(있으면)은 사용자 지역 코드입니다. 없으면 예전처럼 인자 3개로 부릅니다
 
 
@@ -46,7 +47,7 @@ def sido_ok(policy_ids: list[str], sido: str) -> bool:  # 근거 정책이 모�
 
 def check(result: dict, want: dict) -> dict:  # 확인할 것마다 맞았는지 봅니다
     answer, sources = result["answer"], result["sources"]  # 답변 글과 근거 목록
-    asked = "?" in answer and not sources  # 근거 없이 물음표가 있으면 되물은 것으로 봅니다
+    asked = not sources and answer.rstrip().endswith("?")  # 근거 없이 물음표로 끝나야 되물은 것으로 봅니다 (되묻고 나서 정책을 안내하면 되묻기가 아님)
     checks = {}  # 항목별 결과
     if "answer" in want:  # 답에 있어야 할 표현
         checks["답 내용"] = bool(re.search(want["answer"], answer))

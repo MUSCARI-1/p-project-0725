@@ -148,3 +148,54 @@ def test_favorites_are_per_user(client, auth):
     other = signup(client, email="other@example.com").get_json()
     other_auth = {"Authorization": f"Bearer {other['token']}"}
     assert client.get("/api/me/favorites", headers=other_auth).get_json()["total"] == 0
+
+
+def test_delete_account(client, auth):
+    from app.extensions import db
+    from app.models import DailyRecommendation, User, UserFavorite
+
+    client.patch("/api/me", json={"birth_date": "1999-05-12", "region_code": "11380"}, headers=auth)
+    client.put("/api/me/favorites/P1", headers=auth)
+    client.get("/api/me/today", headers=auth)  # 오늘의 추천 저장
+
+    assert client.delete("/api/me").status_code == 401  # 토큰 필요
+    assert client.delete("/api/me", json={}, headers=auth).status_code == 400  # 비밀번호 필요
+    wrong = client.delete("/api/me", json={"password": "wrong-pass"}, headers=auth)
+    # 비밀번호를 잘못 쳤다고 로그아웃되면 안 되므로 401이 아니라 400이다
+    assert (wrong.status_code, wrong.get_json()["error"]) == (400, "INVALID_REQUEST")
+    assert client.get("/api/me", headers=auth).status_code == 200  # 계정은 그대로
+
+    resp = client.delete("/api/me", json={"password": SIGNUP["password"]}, headers=auth)
+    assert (resp.status_code, resp.get_json()) == (200, {"deleted": True})
+    assert client.get("/api/me", headers=auth).status_code == 401  # 옛 토큰은 못 쓴다
+    assert client.post("/api/auth/login", json=SIGNUP).status_code == 401
+    # 회원의 데이터가 남지 않는다
+    for model in (User, UserFavorite, DailyRecommendation):
+        assert db.session.scalar(db.select(db.func.count()).select_from(model)) == 0
+    assert signup(client).status_code == 201  # 같은 이메일로 다시 가입할 수 있다
+
+
+def test_deleted_users_token_does_not_open_new_account(client, auth):
+    # SQLite는 마지막 번호를 지우면 다음 가입자에게 같은 번호를 준다.
+    # 탈퇴한 사람의 옛 토큰이 그 번호의 새 계정으로 통하면 안 된다
+    from app.extensions import db
+    from app.models import User
+
+    old_id = db.session.scalar(db.select(User.id))
+    client.delete("/api/me", json={"password": SIGNUP["password"]}, headers=auth)
+    new = signup(client, email="new@example.com").get_json()
+    assert new["user"]["id"] == old_id  # 정말 같은 번호를 다시 받았다
+    assert client.get("/api/me", headers=auth).status_code == 401
+    me = client.get("/api/me", headers={"Authorization": f"Bearer {new['token']}"})
+    assert me.get_json()["email"] == "new@example.com"
+
+
+def test_token_without_account_key_is_rejected(app, client, auth):
+    # 계정 구별 값(acc)이 없는 예전 형식 토큰은 받지 않는다. 다시 로그인하면 새 형식으로 받는다
+    from datetime import datetime, timedelta, timezone
+
+    import jwt
+
+    now = datetime.now(timezone.utc)
+    old = jwt.encode({"sub": "1", "iat": now, "exp": now + timedelta(days=1)}, app.config["JWT_SECRET"], algorithm="HS256")
+    assert client.get("/api/me", headers={"Authorization": f"Bearer {old}"}).status_code == 401

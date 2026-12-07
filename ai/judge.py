@@ -3,10 +3,13 @@ from __future__ import annotations  # 타입 표시를 최신 문법으로 쓰�
 import hashlib  # 캐시 열쇠(같은 질문인지 구분하는 지문)를 만들기 위한 모듈입니다
 import logging  # 실패 이유를 화면(로그)에 남기기 위한 모듈입니다
 import re  # 조건 단어를 찾기 위한 정규식 모듈입니다
+import sqlite3  # 판단 결과를 파일에 저장하기 위한 모듈입니다 (서버를 꺼도 남게)
 import threading  # 여러 요청이 동시에 캐시를 건드려도 안전하게 하기 위한 모듈입니다
 import time  # 캐시 유효 시간을 재기 위한 모듈입니다
 from collections import OrderedDict  # 오래된 캐시부터 지우기 위해 순서를 기억하는 dict입니다
 from concurrent.futures import ThreadPoolExecutor  # 여러 정책을 동시에 판단하기 위한 도구입니다
+from contextlib import closing  # 파일 연결을 다 쓰면 꼭 닫기 위한 도구입니다
+from pathlib import Path  # 파일 경로를 다루기 위한 모듈입니다
 from typing import Literal  # 정해진 값만 허용하는 타입을 만들기 위한 도구입니다
 
 from pydantic import BaseModel, Field  # Gemini 답을 정해진 JSON 모양으로 받기 위한 도구입니다
@@ -81,25 +84,65 @@ def _cache_key(text: str) -> str:  # AI에게 보낼 글로 캐시 열쇠를 만
     return hashlib.sha1(text.encode("utf-8")).hexdigest()  # 사용자 조건·정책 내용·백엔드 판정이 하나라도 다르면 열쇠도 달라집니다
 
 
-def _cache_get(key: str) -> Judgment | None:  # 캐시에서 판단 결과를 꺼내는 함수입니다
+DISK_FILE = Path(__file__).with_name("prepared") / "judge_cache.sqlite"  # 서버를 꺼도 남는 판단 결과 파일입니다 (ai/prepared/, git에는 안 올라감)
+DISK_TTL = 7 * 24 * 60 * 60  # 파일에 저장한 판단 결과는 7일 동안 재사용합니다
+DISK_CACHE = True  # 파일 캐시를 쓸지입니다 (eval은 시험 점수가 캐시로 부풀지 않게 False로 끔)
+
+
+def _disk() -> sqlite3.Connection:  # 판단 결과 파일을 엽니다 (없으면 만듦)
+    DISK_FILE.parent.mkdir(exist_ok=True)  # ai/prepared/ 폴더가 없으면 만들고
+    conn = sqlite3.connect(DISK_FILE, timeout=5)  # 파일을 엽니다 (다른 요청이 쓰는 중이면 5초까지 기다림)
+    conn.execute("CREATE TABLE IF NOT EXISTS judgments (key TEXT PRIMARY KEY, saved_at REAL NOT NULL, data TEXT NOT NULL)")  # {열쇠, 저장 시각, 판단 결과 JSON} 표
+    return conn  # 연결을 돌려줍니다
+
+
+def _disk_get(key: str) -> Judgment | None:  # 파일에서 판단 결과를 찾습니다 (없거나 7일이 지났거나 읽기 실패면 None)
+    if not DISK_CACHE:  # 파일 캐시를 껐으면
+        return None  # 찾지 않습니다
+    try:  # 파일 문제로 판단 전체가 멈추지 않게 감쌉니다
+        with closing(_disk()) as conn:  # 파일을 열고
+            row = conn.execute("SELECT data FROM judgments WHERE key = ? AND saved_at >= ?", (key, time.time() - DISK_TTL)).fetchone()  # 7일 안에 저장된 결과만 찾습니다
+        return Judgment.model_validate_json(row[0]) if row else None  # 있으면 판단 결과로 되돌립니다
+    except Exception as e:  # 실패하면
+        log.warning("판단 캐시 파일 읽기 실패: %s: %s", type(e).__name__, e)  # 이유를 남기고
+        return None  # 없는 것으로 보고 AI에게 물어봅니다
+
+
+def _disk_put(key: str, judgment: Judgment) -> None:  # 판단 결과를 파일에도 저장합니다
+    if not DISK_CACHE:  # 파일 캐시를 껐으면
+        return  # 저장하지 않습니다
+    try:  # 파일 문제로 판단 결과가 안 나가는 일이 없게 감쌉니다
+        with closing(_disk()) as conn, conn:  # 파일을 열고 한 번에 저장합니다
+            now = time.time()  # 지금 시각
+            conn.execute("INSERT OR REPLACE INTO judgments VALUES (?, ?, ?)", (key, now, judgment.model_dump_json()))  # 같은 열쇠면 새 결과로 바꿉니다
+            conn.execute("DELETE FROM judgments WHERE saved_at < ?", (now - DISK_TTL,))  # 7일이 지난 결과는 지웁니다 (파일이 계속 커지지 않게)
+    except Exception as e:  # 실패하면
+        log.warning("판단 캐시 파일 저장 실패: %s: %s", type(e).__name__, e)  # 이유만 남깁니다 (메모리 캐시는 그대로 동작)
+
+
+def _cache_get(key: str) -> Judgment | None:  # 캐시에서 판단 결과를 꺼내는 함수입니다 (메모리 → 파일 순서로 찾음)
     with _lock:  # 다른 요청과 겹치지 않게 잠그고
         hit = _cache.get(key)  # 열쇠로 찾아봅니다
-        if not hit:  # 없으면
-            return None  # 없다고 알려 줍니다
-        saved_at, judgment = hit  # 저장 시각과 결과를 꺼냅니다
-        if time.time() - saved_at > CACHE_TTL:  # 1시간이 지났으면
-            del _cache[key]  # 오래된 결과라서 지우고
-            return None  # 없다고 알려 줍니다 (다시 AI에게 물어봄)
-        _cache.move_to_end(key)  # 최근에 쓴 것으로 표시해서 늦게 지워지게 합니다
-        return judgment  # 저장해 둔 판단 결과를 돌려줍니다
+        if hit:  # 메모리에 있으면
+            saved_at, judgment = hit  # 저장 시각과 결과를 꺼냅니다
+            if time.time() - saved_at <= CACHE_TTL:  # 1시간이 안 지났으면
+                _cache.move_to_end(key)  # 최근에 쓴 것으로 표시해서 늦게 지워지게 합니다
+                return judgment  # 저장해 둔 판단 결과를 돌려줍니다
+            del _cache[key]  # 오래된 결과라서 지웁니다 (파일에서 다시 찾아봄)
+    judgment = _disk_get(key)  # 메모리에 없으면 파일에서 찾습니다 (서버를 껐다 켜도 남아 있음)
+    if judgment:  # 파일에 있으면
+        _cache_put(key, judgment, disk=False)  # 다음엔 더 빨리 찾게 메모리에도 넣습니다 (파일엔 이미 있음)
+    return judgment  # 결과 (없으면 None → AI에게 물어봄)
 
 
-def _cache_put(key: str, judgment: Judgment) -> None:  # 판단 결과를 캐시에 넣는 함수입니다
+def _cache_put(key: str, judgment: Judgment, disk: bool = True) -> None:  # 판단 결과를 캐시에 넣는 함수입니다 (성공한 판단만 불림)
     with _lock:  # 다른 요청과 겹치지 않게 잠그고
         _cache[key] = (time.time(), judgment)  # 지금 시각과 함께 저장합니다
         _cache.move_to_end(key)  # 가장 최근 것으로 표시합니다
         while len(_cache) > CACHE_MAX:  # 최대 개수를 넘으면
             _cache.popitem(last=False)  # 가장 오래된 것부터 지웁니다
+    if disk:  # 새로 판단한 결과면
+        _disk_put(key, judgment)  # 파일에도 저장합니다
 
 
 NARRATIVE = ("income_text", "extra_qualification", "excluded_targets")  # AI가 읽어야 하는 '글로 적힌 조건' 칸들입니다 (소득 설명, 추가 자격, 참여 제한)
@@ -118,7 +161,80 @@ def needs_ai(p: dict) -> bool:  # 이 정책에 AI 판단이 필요한지 확인
     return bool(CONDITION_WORDS.search(body))  # 조건으로 보이는 단어가 있으면 AI가 읽고, 없으면 백엔드 규칙 판정만으로 충분합니다
 
 
-def _merge(p: dict, j: Judgment | None, skipped: bool = False) -> dict:  # 백엔드 판단과 Gemini 판단을 합쳐 최종 결과를 만드는 함수입니다 (skipped=AI에 물어볼 게 없어서 건너뜀)
+TARGET_WORDS = [  # 정책 글에 이 단어가 있으면 '그런 사람이 대상'이라는 뜻일 수 있습니다 (조건 이름, 사용자 정보 칸, 화면에 보일 이름, 찾을 패턴)
+    ("취업 상태", "job_status", "미취업자", r"미취업|취업\s*준비\s*생|구직\s*단념|실업자|실직"),
+    ("취업 상태", "job_status", "구직자", r"구직자(?!\s*\d)|구직\s*청년|청년\s*구직|구직\s*활동"),  # '구직자 400여 명 참여'처럼 숫자가 붙으면 인원 설명이라 뺍니다
+    ("취업 상태", "job_status", "재직자", r"재직\s*(자|중|청년)|근속\s*장려금|장기\s*근속|청년\s*근로자"),  # 근속장려금처럼 '일하고 있는 청년'이 대상인 정책 ('3개월 근속 시 인센티브'는 뺌)
+    ("취업 상태", "job_status", "경력단절자", r"경력\s*단절"),
+    ("학력", "education", "재학생", r"재학\s*(생|중)|휴학생"),
+    ("학력", "education", "대학생", r"대학\s*\(?\s*원?\s*\)?\s*생"),  # 대학생, 대학(원)생, 대학원생
+    ("학력", "education", "고등학생", r"고등학생|고교생"),
+    ("학력", "education", "졸업 예정자", r"졸업\s*\(?\s*예정"),
+    ("학력", "education", "직업계고 졸업자", r"(직업계|특성화|마이스터)\s*고\s*(졸업|재학|학생|출신)"),  # '대학·특성화고 간 협약'처럼 학교 이름만 나오면 뺌
+    ("소득", "annual_income", "저소득층", r"저소득|기초\s*생활\s*수급|차상위|중위\s*소득"),
+    ("결혼", "marital_status", "신혼부부", r"신혼\s*부부|예비\s*부부|난임\s*부부"),
+    ("결혼", "marital_status", "미혼", r"미혼\s*(남녀|청년|자)"),
+    ("가구원 수", "household_size", "1인 가구", r"1\s*인\s*가구"),
+    ("대상", None, "임신·출산·영아 가정", r"임산부|산모|난임|출산\s*가정|출생아|영아|영유아"),  # 아래는 사용자 정보에 칸이 없어 늘 '모름'인 대상입니다
+    ("대상", None, "자립준비청년", r"자립\s*준비\s*청년|보호\s*종료"),
+    ("대상", None, "장애인", r"장애인"),
+    ("대상", None, "농어업인", r"(?<!비)농업인|어업인"),
+    ("대상", None, "창업 기업", r"창업\s*기업|초기\s*(청년\s*)?창업|창업\s*\d+\s*년\s*(이내|미만)"),
+    ("대상", None, "무주택자", r"무주택"),
+    ("대상", None, "가족돌봄·돌봄 필요 청년", r"가족\s*돌봄|돌봄이?\s*필요"),
+    ("대상", None, "입영 청년", r"입영|군\s*복무\s*중"),
+    ("대상", None, "학자금 장기연체자", r"장기\s*연체"),
+    ("대상", None, "귀농인", r"귀농"),
+]
+NOT_TARGET = [re.compile(x) for x in (  # 대상 조건이 아닌데 위 단어가 들어가는 문장들 (찾기 전에 지웁니다)
+    r"구인[^가-힣]{0,12}구직(자)?|구직[^가-힣]{0,3}구인",  # '구인·구직 상담', '구직-구인 매칭'은 기관이 하는 일
+    r"(거주|주소)[가-힣]{0,4}\s*(또는|하거나|이거나|및|[·/,ㆍ‧？])\s*[^.\n]{0,30}(재학|재직|휴학|학교|직장|사업장|생활|활동)[가-힣]*",  # '거주·재학·재직 청년'은 지역 조건을 넓히는 말
+    r"소재\s*(학교|직장|사업장)[^.\n]{0,20}?(재학|재직)[가-힣]*",  # '소재 학교 또는 직장에 재학 또는 재직하는 자'도 지역 조건
+    r"[^.\n]{0,30}모두\s*(포함|이용|가능|참여)",  # '재학·휴학·졸업생 모두 포함'은 누구나 된다는 말
+    r"[가-힣]+\s*(유무|여부)?\s*(관계\s*없이|상관\s*없이|무관)",  # '결혼 유무 관계없이'
+    r"우대\s*(사항|조건)?\s*[:：][^\n]*|[^\n.,]{0,40}우대",  # 우대 조건은 신청 자격이 아님
+    r"청년\s*\([^)]{0,40}등\s*\)",  # '청년(자립준비 청년, 취업소외 청년 등)'은 예시
+    r"(신혼\s*부부|대학생|고령자|주거\s*약자)\s*\d+\s*(호|세대)",  # '행복주택 102세대(신혼부부 70호 청년 32호)'는 공급 물량
+    r"[➊-➓①-⑳][^\n]*-\s*\d+\s*분",  # '➎ 신혼부부의 경제생활 적응 … - 10분'은 강의 목록
+    r"등\s*\*\s*\n\s*\*[^\n]*",  # '구직단념청년 등*' 아래 '* 구직단념청년, 자립준비청년, …' 각주도 예시
+    r"[^\n.]{0,60}(해당\s*시|도)\s*(신청|참여)\s*가능",  # '자립준비청년 … 해당 시 신청 가능', '타지역 거주자도 신청가능'은 범위를 넓히는 말
+    r"(?:[가-힣]+\s*[,·ㆍ‧]\s*)*(?<![가-힣])(?:청년층?|사회\s*초년생)(?![가-힣])(?:\s*[,·ㆍ‧]\s*[가-힣]+)+(?:\s*등)?"  # '청년·신혼부부', '대학생·청년·신혼부부 등'은 청년도 되는 나열
+    r"|(?:[가-힣]+\s*[,·ㆍ‧]\s*)+(?:청년층?|사회\s*초년생)(?![가-힣])(?:\s*등)?",
+)]
+GUARD_FIELDS = (("name summary support etc", "정책 설명에 {} 대상이라고 적혀 있어 확인이 필요해요"),  # 찾아볼 칸과 화면 문구
+                ("extra_qualification", "추가 자격에 {} 조건이 있어 확인이 필요해요"),
+                ("excluded_targets", "참여 제한에 {} 조건이 있어 확인이 필요해요"))
+
+
+def _unknown(profile: dict, key: str | None) -> bool:  # 사용자 정보에서 그 칸이 '모름'인지 확인합니다 (칸이 없는 대상은 늘 모름)
+    return key is None or profile.get(key) in (None, "", [])  # 값이 없거나 빈 목록이면 모름
+
+
+def _guard_text(p: dict, keys: str) -> str:  # 안전장치가 읽을 글 (대상 조건이 아닌 문장은 지움)
+    if keys.startswith("name") and "센터" in (p.get("name") or ""):  # '○○일자리센터 운영'처럼 기관 소개 정책은
+        return ""  # 설명에 구직자·저소득층 같은 이용자 예시가 많아 설명 칸은 보지 않습니다 (추가 자격·참여 제한은 봄)
+    body = "\n".join(clean(p.get(k)) for k in keys.split())  # 칸 글을 합치고 (정책 이름도 설명으로 봄: '구직자 취업역량 강화 프로그램')
+    for rx in NOT_TARGET:  # 대상 조건이 아닌 문장을
+        body = rx.sub(" ", body)  # 지웁니다
+    return body
+
+
+def _target_guard(p: dict, profile: dict) -> list[dict]:  # 글로만 적힌 대상 조건을 사용자가 모르면 '확인 필요' 이유를 만듭니다 (AI 호출 없음)
+    out, seen = [], set()  # 만든 이유, 이미 만든 조건
+    for keys, message in GUARD_FIELDS:  # 칸마다
+        body = _guard_text(p, keys)  # 읽을 글
+        for condition, key, label, pattern in TARGET_WORDS:  # 단어마다
+            if condition in seen or not _unknown(profile, key):  # 같은 조건은 한 번만, 사용자가 이미 알려 준 칸은 AI 판단을 믿습니다
+                continue
+            m = re.search(pattern, body)  # 찾아보고
+            if m:  # 있으면
+                seen.add(condition)  # 기록하고
+                out.append({"condition": condition, "result": "unknown", "detail": message.format(label),  # 확인 필요 이유
+                            "source": body[max(0, m.start() - 40) : m.end() + 40].strip()})  # 근거 문장 (앞뒤 40자)
+    return out
+
+
+def _merge(p: dict, j: Judgment | None, skipped: bool = False, profile: dict | None = None) -> dict:  # 백엔드 판단과 Gemini 판단을 합쳐 최종 결과를 만드는 함수입니다 (skipped=AI에 물어볼 게 없어서 건너뜀)
     rule = [dict(r) for r in p.get("rule_checks", [])]  # 백엔드가 판단한 조건들을 복사합니다
     reasons = list(rule)  # 최종 판단 목록은 백엔드 판단으로 시작합니다
     if j:  # Gemini 판단 결과가 있으면
@@ -135,6 +251,16 @@ def _merge(p: dict, j: Judgment | None, skipped: bool = False) -> dict:  # 백�
                 same.update(ai)  # 본문을 읽은 Gemini 판단을 씁니다 (예: 지원 내용에 '중위소득 60% 이하')
     elif not skipped:  # 물어봤는데 Gemini 판단이 실패해서 없으면
         reasons.append({"condition": "추가 조건", "result": "unknown", "detail": "추가 조건을 자동으로 확인하지 못했어요. 공고문을 확인해 주세요."})  # '신청 가능'으로 잘못 나가지 않게 '확인 필요' 사유를 넣습니다
+    source_text = j.source_text if j else ""  # 근거 원문
+    if profile is not None and all(r["result"] == "met" for r in reasons):  # 이대로면 '신청 가능'인데 (안전장치)
+        for g in _target_guard(p, profile):  # 설명에만 적힌 대상 조건을 사용자가 모르면
+            source_text = source_text or g.pop("source")  # 근거 원문이 없으면 그 문장을 쓰고
+            g.pop("source", None)  # 이유에는 근거 문장을 넣지 않습니다 (백엔드가 기대하는 모양 유지)
+            same = next((x for x in reasons if x["condition"] == g["condition"]), None)  # 같은 조건이 이미 있으면 (예: 소득 '소득 조건 없음')
+            if same:  # 그 줄을
+                same.update(g)  # '확인 필요'로 바꾸고
+            else:  # 없으면
+                reasons.append(g)  # 새로 넣습니다
     if any(r["result"] == "unmet" for r in reasons):  # 하나라도 불충족이 있으면
         eligibility = "ineligible"  # 신청 불가
     elif any(r["result"] == "unknown" for r in reasons):  # 불충족은 없지만 모르는 조건이 있으면
@@ -150,7 +276,7 @@ def _merge(p: dict, j: Judgment | None, skipped: bool = False) -> dict:  # 백�
         "eligibility": eligibility,  # 최종 판단
         "reasons": reasons,  # 조건별 판단
         "documents": [d.strip() for d in documents if d and d.strip()],  # 빈 칸을 뺀 서류 목록
-        "source_text": (j.source_text if j else "")[:300],  # 근거 원문 (300자까지)
+        "source_text": source_text[:300],  # 근거 원문 (300자까지)
     }
 
 
@@ -195,4 +321,4 @@ def judge_policies(profile: dict, policies: list[dict]) -> list[dict]:  # 한 �
                     if pid in keys:  # 우리가 물어본 정책이면 (AI가 지어낸 번호는 무시)
                         by_id[pid] = judgment  # 결과에 넣고
                         _cache_put(keys[pid], judgment)  # 다음을 위해 캐시에도 저장합니다 (실패한 건 저장 안 함)
-    return [_merge(p, by_id.get(p["policy_id"]), skipped=not needs_ai(p)) for p in policies]  # 정책마다 백엔드 판단과 합쳐서 돌려줍니다
+    return [_merge(p, by_id.get(p["policy_id"]), skipped=not needs_ai(p), profile=profile) for p in policies]  # 정책마다 백엔드 판단과 합쳐서 돌려줍니다

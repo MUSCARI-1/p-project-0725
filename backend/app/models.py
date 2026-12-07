@@ -108,6 +108,18 @@ class User(db.Model):
     ai_keywords_updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
 
 
+# GET /api/me/today 결과를 회원마다 하루 동안 저장해 둔다. 추천 한 번에 AI를 불러 몇 초씩 걸려서다.
+# 날짜가 바뀌거나, 프로필·관심 단어가 바뀌거나(input_hash), 정책을 새로 받으면 다시 계산한다
+class DailyRecommendation(db.Model):
+    __tablename__ = "daily_recommendations"
+
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    day: Mapped[date] = mapped_column(Date)
+    input_hash: Mapped[str] = mapped_column(String(40))
+    payload: Mapped[dict] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+
+
 # sync-policies --prune 으로 정책이 삭제되면 관심 목록에서도 함께 사라진다
 class UserFavorite(db.Model):
     __tablename__ = "user_favorites"

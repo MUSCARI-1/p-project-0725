@@ -4,6 +4,8 @@ from __future__ import annotations
 import logging
 import sys
 
+from flask import g, has_app_context
+
 from ..config import ROOT_DIR
 from . import codes
 
@@ -13,6 +15,16 @@ if str(ROOT_DIR) not in sys.path:
 import ai  # noqa: E402
 
 log = logging.getLogger(__name__)
+
+
+def _mark_degraded() -> None:
+    # 이번 요청에서 AI 대신 규칙 기반 결과를 썼다는 표시다. 오늘의 추천이 이 결과를 하루 동안 저장하지 않게 한다
+    if has_app_context():
+        g.ai_degraded = True
+
+
+def degraded() -> bool:
+    return has_app_context() and bool(g.get("ai_degraded"))
 
 ELIGIBILITY = {"eligible", "check_needed", "ineligible"}
 REASON_RESULTS = {"met", "unmet", "unknown"}
@@ -27,6 +39,7 @@ def rank_policies(profile: dict, candidate_ids: list[str]) -> list[str]:
         ranked = list(ai.rank_policies(profile, list(candidate_ids)))
     except Exception:
         log.exception("ai.rank_policies 실패 → 기본 순서 사용")
+        _mark_degraded()
         return list(candidate_ids)
     allowed = set(candidate_ids)
     ordered = [i for i in dict.fromkeys(ranked) if i in allowed]
@@ -67,6 +80,7 @@ def judge_policies(profile: dict, policies: list[dict]) -> dict[str, dict]:
         judged = ai.judge_policies(profile, policies) or []
     except Exception:
         log.exception("ai.judge_policies 실패 → 규칙 기반 결과 사용")
+        _mark_degraded()
         return fallbacks
     out = dict(fallbacks)
     for j in judged:
@@ -102,6 +116,24 @@ def understand_message(message: str) -> dict | None:
     understood["keywords"] = _str_list(raw.get("keywords"), MAX_KEYWORDS)
     understood["summary"] = str(raw.get("summary") or "")
     return understood
+
+
+def refresh_search_index(echo=print) -> int | None:
+    """정책 수집 뒤 AI 검색 색인(Chroma)에 새 정책·바뀐 정책을 반영한다. 안 바뀐 정책은 건너뛴다.
+
+    색인에 없는 정책은 추천 순위 맨 뒤로 밀리고 챗봇 검색에도 안 잡히므로, 수집할 때마다 같이 돌린다.
+    Gemini 키가 없으면(stub 모드) 아무것도 하지 않고 None을 돌려준다. 실패해도 수집은 끝난 상태로 둔다.
+    """
+    if not ai.settings.GEMINI_API_KEY:
+        return None
+    try:
+        from ai.vector_store import build_index
+
+        return build_index(echo=echo)
+    except Exception as e:
+        log.exception("AI 검색 색인 갱신 실패")
+        echo(f"⚠ AI 검색 색인 갱신 실패: {type(e).__name__}: {e} (나중에 python -m ai.build_index 로 이어서 할 수 있음)")
+        return None
 
 
 def answer_question(question: str, policy: dict | None, history: list[dict], region_code: str | None = None) -> dict:

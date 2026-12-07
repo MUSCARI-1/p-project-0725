@@ -1,0 +1,96 @@
+.root {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.tab {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  border: 1px solid var(--color-border-default);
+  background: var(--color-bg-default);
+  font-family: inherit;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-default);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.isSelected {
+  border-color: var(--color-bg-brand);
+  background: var(--color-bg-brand);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-on-brand);
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--color-text-brand);
+  outline-offset: 2px;
+}
+
+/* 굵게 바뀌어도 폭이 흔들리지 않게 굵은 글자 폭을 미리 잡아 둠 */
+.label {
+  display: inline-flex;
+  flex-direction: column;
+}
+
+.label::after {
+  content: attr(data-label);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: var(--font-weight-bold);
+}
+
+/* 세로: 웹 추천 결과 왼쪽 판정 필터 */
+.vertical {
+  flex-direction: column;
+}
+
+.vertical .tab {
+  justify-content: space-between;
+  width: 100%;
+  height: var(--size-control);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-sm);
+}
+
+/* 가로: 알약 모양 */
+.horizontal {
+  flex-wrap: wrap;
+}
+
+.horizontal .tab {
+  height: var(--size-chip);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-full);
+}
+
+@media (max-width: 767px) {
+  .vertical,
+  .horizontal {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: calc(var(--size-page-padding) * -1);
+    padding: 2px var(--size-page-padding);
+    scrollbar-width: none;
+  }
+
+  .vertical .tab,
+  .horizontal .tab {
+    flex-shrink: 0;
+    justify-content: center;
+    width: auto;
+    height: var(--size-chip);
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-full);
+    font-size: var(--font-size-caption);
+  }
+
+  .count {
+    margin-left: -4px;
+  }
+}
