@@ -6,8 +6,10 @@ export const ROUTES = {
   login: "/login",
   signup: "/signup",
   policy: (policyId) => `/policies/${encodeURIComponent(policyId)}`,
+  search: "/search",
   searchByCategory: (category) =>
     `/search?${new URLSearchParams({ category })}`,
+  searchByQuery: (query) => `/search?${new URLSearchParams({ q: query })}`,
   searchByDeadline: "/search?sort=deadline",
   searchByRegistered: "/search?sort=registered",
 };

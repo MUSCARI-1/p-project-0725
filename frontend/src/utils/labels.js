@@ -97,6 +97,50 @@ export const HOME = {
   },
 };
 
+// 검색 결과(/search) 문구
+export const SEARCH = {
+  // ‘검색어’ 검색 결과 N건
+  titleLead: (query) => `‘${query}’ 검색 결과`,
+  // 검색어 없이 들어온 경우 (분야만 고른 경우 / 아무것도 없는 경우)
+  titleCategory: (category) => `${category} 분야 정책`,
+  titleAll: "전체 정책",
+  count: (count) => `${count}건`,
+  description: "정책 이름과 키워드에 검색어가 들어간 정책이에요.",
+  categoryGroup: "분야 선택",
+  all: "전체",
+  sort: {
+    label: "정렬",
+    deadline: "마감 임박순",
+    registered: "최근 등록순",
+    updated: "최근 수정순",
+  },
+  card: {
+    detail: "상세 보기",
+    save: (name) => `${name} 저장`,
+    saveNotice: "로그인 후 이용할 수 있어요",
+    ddayPrefix: "마감 ",
+    periodPrefix: "신청 기간 ",
+    periodAlways: "상시 신청",
+  },
+  state: {
+    emptyTitle: "조건에 맞는 정책을 찾지 못했어요",
+    emptyDescription: "검색어나 분야를 바꾸거나, AI 상담에서 내 상황을 물어보세요.",
+    more: "더 보기",
+    moreError: "다음 정책을 불러오지 못했어요.",
+    moreRetry: "다시 시도",
+  },
+  check: {
+    title: "신청할 수 있는지 궁금하다면",
+    description:
+      "내 상황을 입력하면 이 정책들의 신청 가능 여부를 근거와 함께 알려 드려요.",
+    button: "내 조건으로 확인하기",
+  },
+  recent: {
+    title: "최근 검색어",
+    remove: (term) => `${term} 지우기`,
+  },
+};
+
 // 상태 안내(StatePanel) 기본 문구
 export const STATE_PANEL = {
   error: {

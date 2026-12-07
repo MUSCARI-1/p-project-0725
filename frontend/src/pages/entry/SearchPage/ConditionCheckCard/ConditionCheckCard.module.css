@@ -1,0 +1,30 @@
+.card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-brand-subtle);
+}
+
+.title {
+  margin: 0;
+  /* 피그마 17px/26px에 맞는 토큰이 없어 subtitle 토큰 사용 (15px/22px) */
+  font-size: var(--font-size-subtitle);
+  line-height: var(--line-height-subtitle);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-default);
+}
+
+.description {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+}
+
+.button {
+  width: 100%;
+  margin-top: var(--space-2);
+}

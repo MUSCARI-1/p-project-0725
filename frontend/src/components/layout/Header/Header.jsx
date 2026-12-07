@@ -1,7 +1,9 @@
-import { useId, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useId, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Search } from "lucide-react";
 import Button from "../../ui/Button";
+import useRecentSearches from "../../../hooks/useRecentSearches.js";
+import { ROUTES } from "../../../utils/routes.js";
 import PageContainer from "../PageContainer";
 import styles from "./Header.module.css";
 
@@ -16,13 +18,24 @@ const MENUS = [
 export default function Header({ isLoggedIn = false, activeMenu, onLogout }) {
   const navigate = useNavigate();
   const searchId = useId();
-  const [query, setQuery] = useState("");
+  const { pathname } = useLocation();
+  const [searchParams] = useSearchParams();
+  const { add: addRecentSearch } = useRecentSearches();
+  // 검색 결과 화면에서는 현재 검색어를 입력창에 보여 준다
+  const currentQuery = pathname === ROUTES.search ? (searchParams.get("q") ?? "") : "";
+  const [query, setQuery] = useState(currentQuery);
+
+  // 주소의 검색어가 바뀌면(뒤로가기, 최근 검색어 칩 등) 입력창도 맞춘다
+  useEffect(() => {
+    setQuery(currentQuery);
+  }, [currentQuery]);
 
   const handleSubmit = (event) => {
     event.preventDefault();
     const trimmed = query.trim();
     if (!trimmed) return;
-    navigate(`/search?q=${encodeURIComponent(trimmed)}`);
+    addRecentSearch(trimmed);
+    navigate(ROUTES.searchByQuery(trimmed));
   };
 
   return (
