@@ -290,3 +290,18 @@ def test_body_too_large(client):
     resp = client.post("/api/chat", json={"question": "질문", "history": [{"role": "user", "content": "x" * 300_000}]})
     assert resp.status_code == 413
     assert resp.get_json()["error"] == "PAYLOAD_TOO_LARGE"
+
+
+def test_chat_survives_ai_error(client, monkeypatch):
+    # Gemini 한도 초과 등으로 AI가 예외를 내도 500이 아니라 안내 문장으로 답한다
+    def boom(*a, **k):
+        raise RuntimeError("임베딩 한도 초과")
+
+    monkeypatch.setattr(ai, "answer_question", boom)
+    resp = client.post("/api/chat", json={"question": "월세 지원 있어요?"})
+    assert resp.status_code == 200
+    assert resp.get_json() == {"answer": "지금은 답변을 만들 수 없어요. 잠시 후 다시 질문해 주세요.", "sources": []}
+
+    # 빈 답이 와도 빈 말풍선 대신 안내 문장을 준다
+    monkeypatch.setattr(ai, "answer_question", lambda *a, **k: {"answer": "", "sources": []})
+    assert client.post("/api/chat", json={"question": "질문"}).get_json()["answer"].startswith("지금은")
