@@ -23,12 +23,20 @@ def _optional_enum(body: dict, key: str):
     return value
 
 
-def _optional_int(body: dict, key: str, minimum: int):
+# 상한이 없으면 아주 큰 수가 DB 정수 칸을 넘쳐서 500이 난다. 실제로 나올 수 없는 값은 미리 막는다
+INT_RANGES = {
+    "annual_income": (0, 1_000_000),  # 만 원 단위, 100억 원
+    "household_size": (1, 20),
+}
+
+
+def _optional_int(body: dict, key: str):
     value = body.get(key)
     if value is None:
         return None
-    if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
-        raise invalid(f"{key} 는 {minimum} 이상의 정수 또는 null 이어야 합니다.")
+    lo, hi = INT_RANGES[key]
+    if isinstance(value, bool) or not isinstance(value, int) or not lo <= value <= hi:
+        raise invalid(f"{key} 는 {lo}~{hi} 사이의 정수 또는 null 이어야 합니다.")
     return value
 
 
@@ -98,7 +106,7 @@ def parse_recommend_request(body: dict, today: date, default_size: int, max_size
     birth, age = _age_and_birth(body, today)
     region_code = _region_code(body.get("region_code"))
     categories = _categories(body.get("categories"))
-    annual_income = _optional_int(body, "annual_income", 0)
+    annual_income = _optional_int(body, "annual_income")
 
     message = body.get("message")
     if message is not None and not isinstance(message, str):
@@ -107,23 +115,26 @@ def parse_recommend_request(body: dict, today: date, default_size: int, max_size
     if len(message) > 1000:
         raise invalid("message 는 1000자 이하로 입력해 주세요.")
 
-    region_name = body.get("region_name")
     return {
         "birth_date": birth.isoformat() if birth else None,
         "age": age,
         "region_code": region_code,
-        "region_name": region_name if isinstance(region_name, str) else None,
+        # 보낸 값은 쓰지 않고 코드로 찾는다. AI 프롬프트에 들어가는 값이라 아무 글이나 받지 않는다
+        "region_name": regions.name_of(region_code) if region_code else None,
         "marital_status": _optional_enum(body, "marital_status"),
         "job_status": _optional_enum(body, "job_status"),
         "education": _optional_enum(body, "education"),
         "annual_income": annual_income,
         "income_is_estimated": _income_is_estimated(body, annual_income),
-        "household_size": _optional_int(body, "household_size", 1),
+        "household_size": _optional_int(body, "household_size"),
         "categories": categories,
         "message": message,
         "page": int_value(body.get("page"), "page", 1, 1, 10_000),
         "size": int_value(body.get("size"), "size", default_size, 1, max_size),
     }
+
+
+HISTORY_CONTENT_MAX = 1000
 
 
 def parse_chat_request(body: dict) -> dict:
@@ -147,7 +158,9 @@ def parse_chat_request(body: dict) -> dict:
     return {
         "question": question.strip(),
         "policy_id": policy_id.strip() if policy_id else None,
-        "history": [{"role": h["role"], "content": h["content"]} for h in history],
+        # 이전 대화는 AI 프롬프트에 그대로 들어가서 길이만큼 요금이 나간다. 맥락만 알면 되므로 잘라서 넘긴다.
+        # 에러로 막지 않는 건, 챗봇의 긴 답변을 프론트가 그대로 돌려보내도 대화가 끊기지 않게 하려는 것이다
+        "history": [{"role": h["role"], "content": h["content"][:HISTORY_CONTENT_MAX]} for h in history],
         # 정책을 안 고르고 물었을 때, AI가 사용자 지역·전국 정책을 먼저 찾게 하는 데 쓴다
         "region_code": _region_code(body.get("region_code")),
     }
@@ -215,7 +228,7 @@ def parse_profile_update(body: dict, today: date) -> dict:
         elif key == "categories":
             changes[key] = _categories(body[key])
         elif key in ("annual_income", "household_size"):
-            changes[key] = _optional_int(body, key, 0 if key == "annual_income" else 1)
+            changes[key] = _optional_int(body, key)
         elif key == "income_is_estimated":
             if not isinstance(body[key], bool):
                 raise invalid("income_is_estimated 는 true 또는 false 여야 합니다.")

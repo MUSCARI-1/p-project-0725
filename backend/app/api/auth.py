@@ -2,6 +2,7 @@ from flask import jsonify
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
+from .. import limits
 from ..errors import email_taken, unauthorized
 from ..extensions import db
 from ..models import User
@@ -13,6 +14,7 @@ from . import bp
 
 
 @bp.post("/auth/signup")
+@limits.per_ip("LIMIT_SIGNUP")
 def signup():
     req = parse_signup_request(json_body())
     if db.session.scalar(select(User).where(User.email == req["email"])) is not None:
@@ -34,6 +36,8 @@ def signup():
 
 
 @bp.post("/auth/login")
+@limits.per_ip("LIMIT_LOGIN")
+@limits.login_failures()
 def login():
     req = parse_login_request(json_body())
     user = db.session.scalar(select(User).where(User.email == req["email"]))

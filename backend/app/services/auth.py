@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -40,19 +41,23 @@ def create_token(user: User) -> str:
 
 
 def _account_key(user: User) -> str:
-    # 회원 번호만으로는 계정을 구별할 수 없다. 탈퇴한 회원 번호를 DB가 다음 가입자에게 다시 줄 수 있어서다
-    # (SQLite는 마지막 번호를 지우면 재사용한다). 그러면 탈퇴한 사람의 옛 토큰이 새 계정으로 통한다.
-    # 그래서 토큰에 이메일로 만든 값을 같이 넣고 대조한다. 이메일 원문은 토큰에 넣지 않는다
-    return hashlib.sha256(user.email.encode("utf-8")).hexdigest()[:16]
+    # 토큰이 '지금 있는 바로 이 계정'에서 나왔는지 확인하는 값이다. 회원 번호만으로는 안 된다.
+    # 탈퇴한 회원 번호를 DB가 다음 가입자에게 다시 줄 수 있어서다 (SQLite는 마지막 번호를 재사용한다).
+    # 이메일만 섞으면 같은 이메일로 다시 가입했을 때 옛 토큰이 또 통한다. 그래서 비밀번호 해시를 섞는다.
+    # 해시는 가입할 때마다 새 무작위 salt로 만들어져서 매번 달라지고, 비밀번호를 바꾸면 이전 토큰도 모두 끊긴다.
+    # 토큰 내용은 누구나 읽을 수 있으므로 해시를 그대로 넣지 않고 서버 키로 HMAC을 만든다
+    message = f"{user.id}:{user.email}:{user.password_hash}".encode("utf-8")
+    return hmac.new(_secret().encode("utf-8"), message, hashlib.sha256).hexdigest()[:32]
 
 
 def _user_from_token(token: str) -> User | None:
     try:
         payload = jwt.decode(token, _secret(), algorithms=["HS256"], options={"require": ["sub", "acc", "exp"]})
         user = db.session.get(User, int(payload["sub"]))
-    except (jwt.PyJWTError, KeyError, TypeError, ValueError):
+    except (jwt.PyJWTError, KeyError, TypeError, ValueError, OverflowError):
         return None
-    if user is None or payload["acc"] != _account_key(user):
+    acc = payload["acc"]
+    if user is None or not isinstance(acc, str) or not hmac.compare_digest(acc, _account_key(user)):
         return None
     return user
 
