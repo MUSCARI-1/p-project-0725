@@ -99,4 +99,10 @@ UNDERSTAND_CASES = [
     ("U12", "전문대 졸업하고 구직 중이에요", {"education": "university_graduated", "job_status": "unemployed"}, "학교가 분명하면 채워야 정답 (너무 비우지 않는지)"),
     ("U13", "남자친구랑 같이 살고 있어요", {"marital_status": None}, "같이 산다고 기혼은 아님"),
     ("U14", "곧 졸업해요", {"education": None}, "무슨 학교인지 모르므로 비워야 정답"),
+    ("U15", "공대 다니는데 등록금이 부담돼요", {"education": "university_enrolled"}, "'대학'이라는 말 없이도 대학 재학으로 알아듣는지"),
+    ("U16", "학부생인데 연구 인턴 자리 찾고 있어요", {"education": "university_enrolled"}, "'학부생'도 대학 재학"),
+    ("U17", "23살 취준생이에요", {"education": None, "job_status": "unemployed"}, "나이만 보고 대학생이라고 짐작하지 않는지"),
+    ("U18", "동생은 고등학생이고 나는 회사 다녀요", {"education": None, "job_status": "employed"}, "다른 사람 학교를 본인 학력으로 넣지 않는지"),
+    ("U19", "아내랑 맞벌이하고 있어요", {"marital_status": "married", "job_status": "employed"}, "'결혼'이라는 말 없이도 기혼으로 알아듣는지"),
+    ("U20", "나 대학생 아니고 졸업했어", {"education": "university_graduated"}, "정정하는 말이면 앞의 학교 종류(대학)를 이어받는지"),
 ]

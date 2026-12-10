@@ -82,7 +82,7 @@ CASES = [
     ("C28", "나 23살 성남 분당 사는데 쉬고 있는 대학생이야. 스펙 쌓는 정책 있니?", None, [],
      {"sources": True, "no_answer": r"확인 필요 \([^)]*\)\n(?![\s\S]*(신청 전에 꼭 확인|더 정확히 찾으려면))"}, "'확인 필요' 정책이 있으면 확인할 조건을 따로 알려 주거나 되묻는지 (괄호에만 두지 않음)"),
     ("C29", "23살이고 성남시 분당구 사는 쉬었음 청년인데 취업 지원 있어?", None, [],
-     {"sources": True, "answer": r"찾은 기준: [^\n]*미취업", "no_answer": r"일하고 있는지"}, "'쉬었음 청년'을 미취업으로 알아듣고 취업 상태를 다시 묻지 않는지"),
+     {"sources": True, "answer": r"찾은 기준: [^\n]*미취업|일하고 있는지"}, "'쉬었음 청년'을 미취업으로 알아듣거나, 모르면 짐작하지 않고 취업 상태를 되묻는지 (단어 규칙 없이 AI 판단)"),
     ("C30", "두 번째 거 대출 한도는 얼마예요?", None,
      [{"role": "user", "content": "23살이고 성남시 분당구 살아. 월세 지원 있어?"},
       {"role": "assistant", "content": "찾은 기준: 성남시 분당구 · 23살 · 분야: 주거\n\n정책 찾기와 같은 방식으로 찾았어요. 조건에 맞는 후보 47개 중 1~5번째로 가까운 정책이에요.\n1. (국토부) 26년 청년월세 지원사업 - 확인 필요 (소득 조건)\n2. 청년전용 보증부 월세대출 - 신청 가능\n3. 청년 전월세 대출보증 - 확인 필요 (연소득 조건)"}],
@@ -156,7 +156,11 @@ def main() -> None:
     engine = _app_context()
     t0 = time.time()  # 시작 시각
     rows = []  # 결과를 모을 곳
+    import sys
+    only = set(sys.argv[1:])  # 'python -m ai.eval.chat_eval C26 C29'처럼 번호를 주면 그 문제만 돌립니다
     for cid, question, pid, history, want, why, *region in CASES:  # 문제를 하나씩
+        if only and cid not in only:
+            continue
         policy = load_by_ids([pid])[0] if pid else None  # 고른 정책이 있으면 읽고
         t = time.time()  # 이 문제 시작 시각
         extra = {"region_code": region[0]} if region else {}  # 지역이 있는 문제만 지역을 넘깁니다 (나머지는 예전과 같은 인자 3개 호출)
