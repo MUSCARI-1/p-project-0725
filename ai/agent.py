@@ -579,21 +579,34 @@ def _conditions(profile: dict) -> list[dict]:  # 엔진에 실제로 넣은 조�
     return out
 
 
-def _friendly(detail: str) -> str:  # 엔진의 판정 이유를 한눈에 읽히는 말로 바꿉니다 (정책 찾기 화면의 원래 문장은 그대로 둠)
-    d = (detail or "").strip()
+def _targets(text: str) -> str:  # '대학 졸업, 기타' → '대학 졸업 또는 그 밖의 경우' ('기타'는 정부 데이터에 기준 없이 적힌 값)
+    items = [t.strip() for t in text.split(",") if t.strip()]
+    etc = "기타" in items
+    items = [t for t in items if t != "기타"] + (["그 밖의 경우"] if etc else [])
+    return " 또는 ".join(items)
+
+
+def _friendly(reason: dict) -> str:  # 엔진의 판정 이유를 '어떤 조건인지 · 왜 확인이 필요한지'로 바꿉니다 (정책 찾기 화면의 원래 문장은 그대로 둠)
+    cond = (reason.get("condition") or "").strip()
+    d = (reason.get("detail") or "").strip()
     m = re.match(r"(.+?) 정보 없음, 대상: (.+)$", d)  # '취업 상태 정보 없음, 대상: 미취업자'
     if m:
-        return f"{m.group(2).replace(', ', '·')} 대상 · {m.group(1)} 정보가 없어요"
-    m = re.match(r"대상: (.+) \(확인 필요\)$", d)  # '대상: 미취업자 (확인 필요)'
+        return f"{m.group(1)} 조건: {_targets(m.group(2))} · 내 {m.group(1)}를 아직 몰라요"
+    m = re.match(r"대상: (.+) \(확인 필요\)$", d)  # '대상: 대학 졸업, 기타 (확인 필요)'
     if m:
-        return f"{m.group(1).replace(', ', '·')} 대상 · 해당되는지 확인이 필요해요"
+        return f"{cond} 조건: {_targets(m.group(1))} · 정확한 기준은 공고문 확인"
     m = re.match(r"연소득 (.*?)~(.*?) 조건, 소득 정보 없음$", d)  # '연소득 ~5,000만원 조건, 소득 정보 없음'
     if m:
         lo, hi = m.group(1), m.group(2)
-        cond = f"연소득 {lo}~{hi}" if lo and hi else f"연소득 {hi} 이하" if hi else f"연소득 {lo} 이상"
-        return f"{cond} 대상 · 소득 정보가 없어요"
+        rng = f"{lo}~{hi}" if lo and hi else f"{hi} 이하" if hi else f"{lo} 이상"
+        return f"소득 조건: 연소득 {rng} · 내 소득을 아직 몰라요"
     if d == "거주 지역 정보 없음":
-        return "사는 지역 정보가 없어요"
+        return "사는 지역을 아직 몰라요"
+    if d == "별도 소득 기준 있음, 공고문 확인 필요":
+        return "소득 기준이 따로 있어요 · 공고문 확인"
+    if cond == "소득":  # 정책에 적힌 소득 기준 원문 ('Ⅰ유형 중위소득60%이하 …')
+        t = d if len(d) <= 60 else d[:60].rstrip() + "…"
+        return f"소득 기준이 따로 있어요 · 공고문 원문: {t}"
     return d if len(d) <= 70 else d[:70].rstrip() + "…"
 
 
@@ -644,7 +657,7 @@ def _engine_answer(info: dict, recommend, page: int = 1) -> dict | None:  # 엔�
         unknown = [x for x in reasons if x.get("result") == "unknown"]
         line = f"{i}. {r['name']} - {ELIG_KO[r['eligibility']]}"
         if r["eligibility"] == "check_needed" and unknown:
-            line += f" ({_friendly(unknown[0].get('detail'))})"
+            line += f" ({_friendly(unknown[0])})"
         lines.append(line)
         for x in unknown:  # 확인 필요 이유를 되물을 조건으로 바꿉니다
             cond = x.get("condition", "")
@@ -654,7 +667,7 @@ def _engine_answer(info: dict, recommend, page: int = 1) -> dict | None:  # 엔�
             if r["eligibility"] == "check_needed" and (not key or asked(key)):  # 정해진 질문으로 물을 수 없거나, 이미 물어봤는데도 확인이 필요하면 따로 알립니다
                 d = (x.get("detail") or "").strip()
                 if d and not any(t.startswith(f"· {i}번 ") for t in to_check):  # 정책 하나당 한 줄만 (같은 조건을 다르게 쓴 이유가 여러 개 나오는 경우가 있음)
-                    to_check.append(f"· {i}번 {r['name']}: {_friendly(d)}")
+                    to_check.append(f"· {i}번 {r['name']}: {_friendly(x)}")
     if not shown:
         lines.append("지금 조건으로 신청할 수 있어 보이는 정책을 찾지 못했어요.")
     if hidden:
