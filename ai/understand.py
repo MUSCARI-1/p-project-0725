@@ -8,6 +8,7 @@ from typing import Literal, Optional  # 정해진 값만 허용하는 타입을 
 from pydantic import BaseModel, Field  # Gemini 답을 정해진 JSON 모양으로 받기 위한 도구입니다
 
 from .llm import structured  # 대체 모델까지 포함한 Gemini 실행기를 만드는 함수를 가져옵니다
+from .privacy import mask  # 글 속 개인정보를 가리는 함수
 
 log = logging.getLogger(__name__)  # 이 파일에서 쓸 로그 기록기입니다
 
@@ -34,6 +35,7 @@ PROMPT = """너는 청년정책 서비스에서 사용자가 쓴 문장을 읽�
    두 가지 이상으로 읽힐 수 있으면 null로 둔다. 틀리게 채우는 것보다 비워 두는 게 낫다.
    - 학교 종류 없이 '학교', '졸업'만 있으면 고등학교인지 대학교인지 모르므로 education은 null
    - 무엇을 쉬는지 없이 '쉬고 있다'만 있으면 일인지 학교인지 모르므로 job_status와 education은 null ('일을 쉬고 있다'처럼 분명하면 unemployed)
+   - '쉬었음', '쉬었음 청년'은 일도 구직도 하지 않는 청년을 뜻하는 말이므로 job_status는 unemployed (학력은 따로 판단)
 2. 아르바이트만 하는 사람은 job_status를 etc로 한다. 휴학생은 education을 university_enrolled로 한다.
 3. keywords는 사용자 말을 정책 이름에 자주 나오는 말로 바꾼다 (집세→월세, 빚→채무·신용회복, 학원비→교육비·응시료).
 4. 이름, 연락처, 정확한 주소 같은 개인을 알아볼 수 있는 정보는 어디에도 넣지 않는다.
@@ -61,7 +63,7 @@ def _understand(message: str) -> Understood:  # 문장 하나를 AI에게 보내
 
 
 def understand_message(message: str) -> dict:  # [백엔드가 부르는 함수 4] 상황 문장에서 조건을 뽑아 '이렇게 이해했어요'용으로 돌려줍니다
-    message = (message or "").strip()[:1000]  # 앞뒤 공백을 지우고 1000자까지만 씁니다
+    message = mask((message or "").strip())[:1000]  # 전화번호·이메일 등을 가리고, 앞뒤 공백을 지우고 1000자까지만 씁니다
     if not message:  # 문장이 없으면
         return {}  # 빈 결과를 돌려줍니다
     try:  # 실패해도 서비스가 멈추지 않게 감쌉니다

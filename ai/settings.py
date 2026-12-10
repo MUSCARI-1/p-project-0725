@@ -23,3 +23,4 @@ CHROMA_DIR = str(ROOT_DIR / "chroma_db")  # 벡터 DB 파일을 저장할 폴더
 COLLECTION = "policies"  # 벡터 DB 안에서 정책을 모아 둘 이름(테이블 같은 것)입니다
 
 DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite:///{(ROOT_DIR / 'backend' / 'local.db').as_posix()}"  # 백엔드 DB 주소입니다 (없으면 backend/local.db)
+CHAT_USE_ENGINE = os.getenv("CHAT_USE_ENGINE", "1") == "1"  # [시험] AI 상담이 나이·지역을 알면 정책 찾기와 같은 추천 엔진(DB 필터·규칙·정렬·자격 판단)으로 찾을지입니다 (끄면 비슷한 정책 검색만 씀)

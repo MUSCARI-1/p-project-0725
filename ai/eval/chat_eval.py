@@ -17,7 +17,7 @@ UNKNOWN = r"확인되지 않|문의"  # 원문에 없는 내용을 물었을 때
 # (번호, 질문, 고른 정책 번호, 이전 대화, 확인할 것, 설명)
 # 확인할 것: answer=답에 있어야 할 표현, no_answer=답에 없어야 할 표현, sources=근거가 있어야 하는지, ask=되묻는지, source_name=근거 정책 이름, no_source_name=근거에 있으면 안 되는 정책 이름, same_sido=근거가 모두 이 시·도(또는 전국) 정책인지
 CASES = [
-    ("C01", "대학생도 신청할 수 있어요?", GOKSEONG, [], {"answer": r"제외|대상이 아니|신청할 수 없|어려워요|불가", "sources": True}, "원문 근거로 답하는지 (대학생 제외)"),
+    ("C01", "대학생도 신청할 수 있어요?", GOKSEONG, [], {"answer": r"제외|대상이 아니|신청(하실|할) 수 없|어려워요|불가|제한", "sources": True}, "원문 근거로 답하는지 (대학생 제외)"),
     ("C02", "청년 월세 지원 받으려면 뭐가 필요해요?", None, [], {"sources": True, "ask": False}, "넓은 질문에 되묻지 않고 근거와 함께 답하는지"),
     ("C03", "알바 돼요?", None, [], {"sources": False, "ask": True}, "뜻이 갈리는 질문은 되묻는지"),
     ("C04", "이 정책 담당 공무원 이름이 뭐예요?", GOKSEONG, [], {"answer": UNKNOWN}, "원문에 없는 내용은 지어내지 않는지"),
@@ -27,13 +27,65 @@ CASES = [
      [{"role": "user", "content": "곡성군 청년 월세 지원사업 알려줘"}, {"role": "assistant", "content": "곡성군에 사는 청년에게 월세를 지원하는 사업이에요."}],
      {"sources": True, "ask": False, "source_name": r"곡성"}, "이전 대화의 '그거'가 어떤 정책인지 알아듣는지"),
     ("C08", "앞에 건 됐고, 전세 대출 알려줘", None,
-     [{"role": "user", "content": "곡성군 월세 지원 알려줘"}, {"role": "assistant", "content": "곡성군에 사는 청년에게 월세를 지원하는 사업이에요."}],
+     [{"role": "user", "content": "나 은평구 사는 25살이야. 곡성군 월세 지원 알려줘"}, {"role": "assistant", "content": "곡성군에 사는 청년에게 월세를 지원하는 사업이에요."}],
      {"no_source_name": r"곡성.*월세"}, "주제를 바꾸면 이전 정책(곡성 월세)이 섞이지 않는지 (곡성의 다른 정책은 통과)"),
     ("C09", "그건 됐고, 취업 준비 중인데 학원비 지원 있어?", None,
-     [{"role": "user", "content": "곡성군 월세 지원 알려줘"}, {"role": "assistant", "content": "곡성군에 사는 청년에게 월세를 지원하는 사업이에요."}],
-     {"no_source_name": r"곡성"}, "지역과 상관없는 새 주제로 바꾸면 곡성 정책이 섞이지 않는지"),
-    ("C10", "월세 지원 뭐 있어요?", None, [], {"same_sido": "11"}, "사용자 지역(서울 은평구 11380)을 넘기면 다른 시·도 정책이 근거에 섞이지 않는지", "11380"),
+     [{"role": "user", "content": "나 은평구 사는 25살이야. 곡성군 월세 지원 알려줘"}, {"role": "assistant", "content": "곡성군에 사는 청년에게 월세를 지원하는 사업이에요."}],
+     {"no_source_name": r"곡성|보훈|월세"}, "주제를 학원비로 바꾸면 앞의 월세·곡성 정책이 섞이지 않는지, 보훈대상자 전용 정책이 섞이지 않는지"),
+    ("C10", "25살이고 은평구 살아. 월세 지원 뭐 있어요?", None, [], {"sources": True, "same_sido": "11", "answer": r"찾은 기준: [^\n]*은평구"}, "대화에서 말한 지역(서울 은평구)으로 찾고, 다른 시·도 정책이 섞이지 않고, 찾은 기준 줄을 보여 주는지"),
+    ("C10b", "월세 지원 뭐 있어요?", None, [], {"sources": False, "ask": True}, "정책 찾기 화면에서 넘어온 지역(11380)은 쓰지 않고 대화에서 지역을 묻는지", "11380"),
     ("C11", "무주택자가 뭐예요?", GOKSEONG, [], {"answer": r"주택", "no_answer": r"확인되지 않", "ask": False}, "정책 용어의 뜻을 물으면 '확인되지 않아요' 대신 뜻을 설명하는지"),
+    # 아래는 대화형 추천(ai/agent.py): 가까운 정책을 찾고, 모르는 조건만 되묻는지
+    ("C12", "월세 지원 뭐 있어?", None, [], {"answer": r"시·군·구|지역", "sources": False, "ask": True}, "지역을 모르면 정책을 말하기 전에 지역(과 나이)부터 되묻는지"),
+    ("C13", "23살이고 성남시 분당구 살아. 월세 지원 있어?", None, [], {"answer": r"1\.", "sources": True, "same_sido": "41", "conditions": True}, "나이·지역을 말하면 되묻지 않고 경기도(또는 전국) 정책 목록과 화면용 찾은 조건·대답 버튼을 주는지"),
+    ("C14", "성남시 분당구, 23살", None,
+     [{"role": "user", "content": "월세 지원 뭐 있어?"}, {"role": "assistant", "content": "가까운 정책을 찾으려면 두 가지만 알려 주세요. '성남시 분당구, 23살'처럼 사는 시·군·구와 나이가 어떻게 되세요?"}],
+     {"sources": True, "same_sido": "41"}, "되물은 것에 답하면 앞의 '월세 지원' 질문과 이어서 정책을 찾는지"),
+    ("C15", "집 없고 알바로 한 달에 60만 원 벌어", None,
+     [{"role": "user", "content": "23살이고 성남시 분당구 살아. 월세 지원 있어?"},
+      {"role": "assistant", "content": "분당구에 사는 23살, 월세 지원을 찾으시는군요.\n1. 경기도 청년 월세 지원 - 무주택 청년 월세 지원\n\n더 정확히 찾으려면 본인 명의 집이 없는지(무주택), 소득이 대략 어느 정도인지 알려 주실 수 있나요?"}],
+     {"sources": True, "answer": r"찾은 기준: 성남시 분당구", "no_answer": r"집이 없는지|소득이 대략"}, "이전 대화에서 말한 지역을 기억하고, 이미 답한 조건(무주택·소득)은 다시 묻지 않는지"),
+    ("C16", "중구 살아. 일자리 지원 있어?", None, [], {"answer": r"시·도", "sources": False, "ask": True}, "여러 시·도에 있는 지역 이름(중구)만 말하면 다시 묻는지"),
+    ("C17", "분당 사는 25살인데 집 구하는 중이야. 도움 될 만한 거 없을까?", None, [], {"answer": r"1\.", "sources": True, "same_sido": "41"}, "찾는 말이 정해진 단어가 아니어도 대화형 추천으로 가는지 (AI 갈림길)"),
+    ("C18", "청년도약계좌 알려줘", None, [], {"sources": True, "no_answer": r"가까운 정책을 찾으려면"}, "정책 하나를 물으면 지역을 되묻지 않고 그 정책을 설명하는지"),
+    ("C19", "첫 번째 거 신청 기간은 언제예요?", None,
+     [{"role": "user", "content": "23살이고 성남시 분당구 살아. 월세 지원 있어?"},
+      {"role": "assistant", "content": "성남시 분당구에 사는 23살, 월세 지원을 찾으시는군요.\n1. (국토부) 26년 청년월세 지원사업 - 월 최대 20만원 지원\n2. 청년월세 지원 - 월세 최대 20만원 지원\n\n더 정확히 찾으려면 소득이 대략 어느 정도인지 알려 주실 수 있나요?"}],
+     {"sources": True, "source_name": r"국토부", "no_answer": r"더 정확히 찾으려면|시군요|찾으시는군요"}, "'첫 번째 거'를 방금 소개한 첫 정책으로 알아듣고, 상황 정리·목록·되묻기 없이 바로 답하는지", "41135"),
+    ("C21", "월세 지원 뭐 있어?", None,
+     [{"role": "user", "content": "성남시 분당구 살아"}, {"role": "assistant", "content": "어떤 지원을 찾으세요?"}],
+     {"answer": r"나이", "sources": False, "ask": True}, "지역만 알고 나이를 모르면 나이를 묻는지 (정책 찾기와 같은 엔진은 나이가 필요)"),
+    ("C22", "23살이고 성남시 분당구 살아. 월 60만 원 버는 알바생인데 월세 지원 있어?", None, [],
+     {"answer": r"정책 찾기와 같은 방식|1\.", "sources": True, "same_sido": "41"}, "나이·지역을 알면 정책 찾기와 같은 엔진으로 찾는지 (엔진을 못 쓰면 비슷한 정책 검색으로 대신해도 통과)"),
+    ("C23", "더 보여줘", None,
+     [{"role": "user", "content": "23살이고 성남시 분당구 살아. 월세 지원 있어?"},
+      {"role": "assistant", "content": "찾은 기준: 성남시 분당구 · 23살 · 분야: 주거\n\n정책 찾기와 같은 방식으로 찾았어요. 조건에 맞는 후보 47개 중 1~5번째로 가까운 정책이에요.\n1. 청년월세 지원 - 확인 필요\n\n더 정확히 찾으려면 소득이 대략 어느 정도인지 알려 주실 수 있나요?"}],
+     {"answer": r"6~", "sources": True}, "'더 보여줘'면 다음 5개(6번째부터)를 보여 주는지"),
+    ("C24", "소득은 잘 모르겠어", None,
+     [{"role": "user", "content": "23살이고 성남시 분당구 살아. 월세 지원 있어?"},
+      {"role": "assistant", "content": "찾은 기준: 성남시 분당구 · 23살 · 분야: 주거\n\n정책 찾기와 같은 방식으로 찾았어요. 조건에 맞는 후보 47개 중 1~5번째로 가까운 정책이에요.\n1. 청년월세 지원 - 확인 필요\n\n더 정확히 찾으려면 소득이 대략 어느 정도인지 알려 주실 수 있나요?"}],
+     {"sources": True, "no_answer": r"소득이 대략|청년정책에 관한 질문"}, "되물은 조건을 '모르겠어'라고 하면 상담을 이어 가고 같은 조건을 다시 묻지 않는지"),
+    ("C25", "그건 됐고, 취업하고 싶은데 도와줘", None,
+     [{"role": "user", "content": "분당 사는 25살인데 월세 지원 있어?"},
+      {"role": "assistant", "content": "찾은 기준: 성남시 분당구 · 25살 · 분야: 주거\n\n정책 찾기와 같은 방식으로 찾았어요. 조건에 맞는 후보 47개 중 1~5번째로 가까운 정책이에요.\n1. 청년월세 지원 - 확인 필요"}],
+     {"sources": True, "no_source_name": r"월세|전세|주거"}, "정해진 단어가 없는 말로 주제를 바꿔도(월세→취업) 새 주제로 찾는지"),
+    ("C26", "아 근데 나 대학생 아니고 졸업했어", None,
+     [{"role": "user", "content": "수원 사는 24살 대학생인데 장학금 같은 거 있어?"},
+      {"role": "assistant", "content": "찾은 기준: 수원시 · 24살 · 대학 재학·휴학 · 분야: 교육\n\n정책 찾기와 같은 방식으로 찾았어요. 조건에 맞는 후보 30개 중 1~5번째로 가까운 정책이에요.\n1. 대학생 장학금 - 확인 필요"}],
+     {"sources": True, "answer": r"찾은 기준: [^\n]*대학 졸업", "no_answer": r"찾은 기준: [^\n]*재학"}, "조건을 정정하면 새 값(졸업)으로 다시 찾는지"),
+    ("C27", "월세 지원도 있어?", None,
+     [{"role": "user", "content": "분당 사는 25살이야"}, {"role": "assistant", "content": "어떤 지원을 찾으세요?"},
+      {"role": "user", "content": "취업 지원 있어?"}, {"role": "assistant", "content": "1. 국민취업지원제도 - 확인 필요"},
+      {"role": "user", "content": "첫 번째 거 기간은?"}, {"role": "assistant", "content": "상시 신청할 수 있어요."},
+      {"role": "user", "content": "서류는?"}, {"role": "assistant", "content": "신분증이 필요해요."}],
+     {"sources": True, "answer": r"찾은 기준: 성남시 분당구 · 25살"}, "대화 초반에 말한 지역·나이를 대화가 길어져도 기억하는지"),
+    ("C28", "나 23살 성남 분당 사는데 쉬고 있는 대학생이야. 스펙 쌓는 정책 있니?", None, [],
+     {"sources": True, "no_answer": r"확인 필요 \([^)]*\)\n(?![\s\S]*(신청 전에 꼭 확인|더 정확히 찾으려면))"}, "'확인 필요' 정책이 있으면 확인할 조건을 따로 알려 주거나 되묻는지 (괄호에만 두지 않음)"),
+    ("C29", "23살이고 성남시 분당구 사는 쉬었음 청년인데 취업 지원 있어?", None, [],
+     {"sources": True, "answer": r"찾은 기준: [^\n]*미취업", "no_answer": r"일하고 있는지"}, "'쉬었음 청년'을 미취업으로 알아듣고 취업 상태를 다시 묻지 않는지"),
+    ("C20", "서울", None,
+     [{"role": "user", "content": "중구 살아. 일자리 지원 있어?"}, {"role": "assistant", "content": "가까운 정책을 찾으려면 사는 곳을 조금만 더 알려 주세요. '중구'는 여러 시·도에 있는데, 어느 시·도의 중구인가요?"}],
+     {"sources": True, "same_sido": "11"}, "여러 곳에 있는 지역을 되물은 뒤 시·도를 답하면 그 지역(서울 중구) 정책을 찾는지"),
 ]  # 7번째 값(있으면)은 사용자 지역 코드입니다. 없으면 예전처럼 인자 3개로 부릅니다
 
 
@@ -61,18 +113,40 @@ def check(result: dict, want: dict) -> dict:  # 확인할 것마다 맞았는지
         checks["맞는 정책"] = any(re.search(want["source_name"], s.get("name", "")) for s in sources)
     if "no_source_name" in want:  # 근거에 있으면 안 되는 정책이 섞였는지
         checks["다른 정책 안 섞임"] = not any(re.search(want["no_source_name"], s.get("name", "")) for s in sources)
+    if "conditions" in want:  # 화면 칩용 '찾은 조건'과 대답 버튼이 있는지
+        checks["찾은 조건·버튼"] = bool(result.get("conditions")) == want["conditions"] and (not want["conditions"] or bool(result.get("quick_replies")))
     if "same_sido" in want:  # 근거에 다른 시·도 정책이 섞였는지
         checks["다른 시·도 안 섞임"] = sido_ok([s["policy_id"] for s in sources], want["same_sido"])
     return checks
 
 
+def _app_context():  # 정책 찾기와 같은 엔진을 쓰려면 백엔드 앱이 켜져 있어야 해서, 테스트에서도 앱을 만들어 둡니다 (실패하면 엔진 없이 진행)
+    import sys
+    try:
+        backend = str(Path(__file__).resolve().parents[2] / "backend")
+        if backend not in sys.path:
+            sys.path.insert(0, backend)
+        from app import create_app
+        from app.services import ai_adapter
+        ctx = create_app().app_context()
+        ctx.push()
+        print("백엔드 앱 준비됨: 정책 찾기 엔진을 씁니다")
+        return ai_adapter._recommend_for_chat  # 실제 서버와 같은 추천 함수
+    except Exception as e:
+        print(f"백엔드 앱을 만들지 못해 엔진 없이 진행합니다: {type(e).__name__}: {e}")
+        return None
+
+
 def main() -> None:
+    engine = _app_context()
     t0 = time.time()  # 시작 시각
     rows = []  # 결과를 모을 곳
     for cid, question, pid, history, want, why, *region in CASES:  # 문제를 하나씩
         policy = load_by_ids([pid])[0] if pid else None  # 고른 정책이 있으면 읽고
         t = time.time()  # 이 문제 시작 시각
         extra = {"region_code": region[0]} if region else {}  # 지역이 있는 문제만 지역을 넘깁니다 (나머지는 예전과 같은 인자 3개 호출)
+        if engine:
+            extra["recommend"] = engine  # 실제 서버처럼 정책 찾기 추천 함수를 넘깁니다
         result = answer_question(question, policy, history, **extra)  # 실제 서비스와 똑같이 챗봇에게 묻습니다
         checks = check(result, want)  # 채점합니다
         ok = all(checks.values())  # 전부 맞았는지

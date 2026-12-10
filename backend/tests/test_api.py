@@ -71,7 +71,7 @@ def test_recommend_income_is_estimated(client, user):
 def test_chat_passes_region_code(client, monkeypatch):
     seen = {}
 
-    def fake(question, policy, history, region_code=None):
+    def fake(question, policy, history, region_code=None, recommend=None):
         seen["region_code"] = region_code
         return {"answer": "임시 답변", "sources": []}
 

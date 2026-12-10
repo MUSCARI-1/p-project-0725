@@ -136,9 +136,21 @@ def refresh_search_index(echo=print) -> int | None:
         return None
 
 
+def _recommend_for_chat(profile: dict) -> dict:
+    # AI 상담이 대화로 모은 조건(정책 찾기 요청과 같은 모양)으로 정책 찾기와 같은 추천을 돌린다
+    # AI 모듈이 백엔드 코드를 직접 부르지 않도록 이 함수를 넘겨준다
+    from flask import current_app
+
+    from ..utils import today_kst
+    from . import recommend  # recommend가 이 파일을 불러서, 파일 맨 위에서 부르면 서로 꼬인다
+
+    return recommend.recommend(profile, today_kst(), current_app.config["AI_BATCH_SIZE"])
+
+
 def answer_question(question: str, policy: dict | None, history: list[dict], region_code: str | None = None) -> dict:
     # region_code를 주면 AI가 그 지역·전국 정책을 먼저 찾는다. 없으면 전과 똑같이 동작한다
-    result = ai.answer_question(question, policy, history, region_code) or {}
+    # 정책을 안 고른 상담에서 나이·지역을 알면 AI가 _recommend_for_chat으로 정책 찾기와 같은 추천을 돌린다
+    result = ai.answer_question(question, policy, history, region_code, recommend=_recommend_for_chat) or {}
     # name(정책 이름), url(공고 링크)은 화면에서 근거를 하이퍼링크로 보여주기 위해 함께 넘긴다
     sources = [
         {
@@ -150,4 +162,11 @@ def answer_question(question: str, policy: dict | None, history: list[dict], reg
         for s in result.get("sources") or []
         if isinstance(s, dict)
     ]
-    return {"answer": str(result.get("answer", "")), "sources": sources}
+    # conditions: AI 상담이 정책을 찾을 때 실제로 쓴 조건 (화면에서 칩으로 보여 주고 고칠 수 있게), quick_replies: 대답 버튼 글
+    conditions = [
+        {"key": str(c.get("key", "")), "label": str(c.get("label", "")), "value": str(c.get("value", ""))}
+        for c in result.get("conditions") or []
+        if isinstance(c, dict)
+    ][:10]
+    quick_replies = [str(q)[:30] for q in result.get("quick_replies") or [] if isinstance(q, str) and q.strip()][:6]
+    return {"answer": str(result.get("answer", "")), "sources": sources, "conditions": conditions, "quick_replies": quick_replies}
