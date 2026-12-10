@@ -91,9 +91,12 @@ def _region_table() -> tuple[list[tuple], dict[str, str], dict[str, str]]:  # (�
 def _find_region(line: str, must_live: bool) -> dict | None:  # 한 문장에서 사는 지역을 찾습니다 → {code, name} 또는 {sido, name} 또는 None
     names, sido_names, sgg_names = _region_table()
     hits = []  # (이름 길이, 종류, 코드, 시·도 코드, 맞은 이름)
+    sgg_full = {a for a, k, _, _ in names if k == "sgg"}  # '광주시', '고성군' 같은 시·군·구 이름
     for alias, kind, code, sido in names:
         pattern = re.escape(alias) + (SHORT_OK if kind == "sgg-short" or (kind == "sido" and len(alias) == 2) else "")
         for m in re.finditer(pattern, line):
+            if kind == "sido" and len(alias) == 2 and line[m.end():m.end() + 1] in ("시", "군", "구") and alias + line[m.end()] in sgg_full:
+                continue  # '광주시'처럼 시·군·구 이름의 앞부분이면 시·도로 보지 않습니다 (경기 광주시를 전남광주로 오해하지 않게)
             if must_live and not LIVE_RX.search(line[m.end():]):  # 바로 뒤에 '살아요'처럼 사는 곳이라는 말이 붙은 경우만 (정책 이름 속 지역은 빼기 위해)
                 continue
             hits.append((len(alias), kind, code, sido, alias))
@@ -310,10 +313,16 @@ def _age_ok(p: dict, age: int | None) -> bool:  # 나이를 알면 나이 범위
 def _shown_ids(last_bot: str, region_code: str | None = None) -> list[str]:  # 직전 답에 이름이 나온 정책 번호 (답에 나온 순서대로, 같은 이름이 여러 지역에 있으면 내 지역 정책)
     if not last_bot:
         return []
-    sql = text("SELECT policy_id, name FROM policies WHERE LENGTH(name) >= 4 AND INSTR(:t, name) > 0")
+    listed = [m.group(1).strip() for m in re.finditer(r"(?m)^\s*\d+\.\s*(.+?)\s+-\s", last_bot)]  # 답의 '1. 정책 이름 - …' 줄에서 이름을 그대로 읽습니다 (순서 = 번호)
     try:
         with create_engine(settings.DATABASE_URL).connect() as conn:
-            rows = [(last_bot.find(r.name), r.policy_id, r.name) for r in conn.execute(sql, {"t": last_bot[:3000]})]
+            if listed:  # 목록이 있으면 그 이름과 똑같은 정책만 찾습니다 (긴 이름 안에 든 다른 정책 이름이 끼어들지 않게)
+                marks = ", ".join(f":n{i}" for i in range(len(listed)))
+                found = conn.execute(text(f"SELECT policy_id, name FROM policies WHERE name IN ({marks})"), {f"n{i}": v for i, v in enumerate(listed)})
+                rows = [(listed.index(r.name), r.policy_id, r.name) for r in found]
+            else:  # 목록 모양이 아니면 예전처럼 답 글 안에 이름이 나온 정책을 찾습니다
+                sql = text("SELECT policy_id, name FROM policies WHERE LENGTH(name) >= 4 AND INSTR(:t, name) > 0")
+                rows = [(last_bot.find(r.name), r.policy_id, r.name) for r in conn.execute(sql, {"t": last_bot[:3000]})]
     except Exception as e:
         log.warning("직전 정책 찾기 실패: %s: %s", type(e).__name__, e)
         return []
@@ -456,7 +465,7 @@ def _other_region(name: str, supervisor: str, user_sido: str) -> bool:  # 이름
 
 
 QUICK = {  # 되물을 때 화면에 버튼으로 보여 줄 대답 (누르면 그 글이 그대로 보내짐). 숫자가 필요한 대답(나이·소득 금액)은 직접 쓰게 둡니다
-    "취업 상태": ["일하고 있어요", "구직 중이에요", "쉬고 있어요"],
+    "취업 상태": ["일하고 있어요", "구직 중이에요", "일을 쉬고 있어요"],  # '쉬고 있어요'만 쓰면 일인지 학교인지 몰라 문장 이해가 비워 둠
     "학력": ["대학 재학 중이에요", "대학 졸업했어요", "고등학교 졸업했어요"],
     "소득": ["소득 없어요", "잘 모르겠어요"],
     "결혼": ["미혼이에요", "결혼했어요"],
