@@ -550,7 +550,7 @@ def _engine_answer(info: dict, recommend, page: int = 1) -> dict | None:  # 엔�
                 unknown_conditions[key] = unknown_conditions.get(key, 0) + 1
             if r["eligibility"] == "check_needed" and (not key or asked(key)):  # 정해진 질문으로 물을 수 없거나, 이미 물어봤는데도 확인이 필요하면 따로 알립니다
                 d = (x.get("detail") or "").strip()
-                if d:
+                if d and not any(t.startswith(f"· {i}번 ") for t in to_check):  # 정책 하나당 한 줄만 (같은 조건을 다르게 쓴 이유가 여러 개 나오는 경우가 있음)
                     to_check.append(f"· {i}번 {r['name']}: {d if len(d) <= 80 else d[:80].rstrip() + '…'}")
     if not shown:
         lines.append("지금 조건으로 신청할 수 있어 보이는 정책을 찾지 못했어요.")
