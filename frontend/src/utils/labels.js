@@ -39,6 +39,23 @@ export const HOME = {
     signup: "회원가입",
     mobileNote: "로그인 없이도 자격 판정까지 이용할 수 있어요 ·",
   },
+  // 로그인 상태의 오른쪽 카드
+  member: {
+    cardLabel: "내 계정",
+    greetingPrefix: "안녕하세요, ",
+    greetingSuffix: "님",
+    greetingNoName: "안녕하세요!",
+    leadSecond: "오늘도 내게 맞는 정책을 확인해 보세요",
+    descriptionLines: [
+      "저장한 정책과 마감 알림을",
+      "한곳에서 관리할 수 있어요",
+    ],
+    saved: "저장한 정책",
+    deadline: "마감 임박",
+    count: (n) => `${n.toLocaleString("ko-KR")}건`,
+    linksLabel: "계정 메뉴",
+    logout: "로그아웃",
+  },
   categories: {
     title: "분야별로 찾기",
     // key는 GET /api/meta의 category_counts 키와 같다

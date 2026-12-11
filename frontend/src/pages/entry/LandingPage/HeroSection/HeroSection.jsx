@@ -2,6 +2,7 @@ import { AlarmClock, Check } from "lucide-react";
 import { Link } from "react-router-dom";
 import PageContainer from "../../../../components/layout/PageContainer";
 import Button from "../../../../components/ui/Button";
+import { useAuth } from "../../../../contexts/AuthContext.jsx";
 import { LANDING } from "../../../../utils/labels.js";
 import { ROUTES } from "../../../../utils/routes.js";
 import LandingEligibilityBadge from "../LandingEligibilityBadge";
@@ -14,6 +15,7 @@ import styles from "./HeroSection.module.css";
 // onShowSteps: "어떻게 찾아 주나요?"를 눌렀을 때 (같은 페이지의 「04 이용 방법」으로 이동)
 export default function HeroSection({ onShowSteps }) {
   const { hero, preview } = LANDING;
+  const { isLoggedIn, isAuthLoading } = useAuth();
 
   return (
     <section className={styles.root}>
@@ -58,7 +60,15 @@ export default function HeroSection({ onShowSteps }) {
               {hero.secondary}
             </Button>
           </div>
-          <p className={styles.note}>{hero.note}</p>
+          {/* 로그인 안내는 로그인 상태에서 숨긴다. 확인 중에는 자리만 잡아 깜빡이지 않게 한다 */}
+          {!isLoggedIn && (
+            <p
+              className={`${styles.note} ${isAuthLoading ? styles.pending : ""}`}
+              aria-hidden={isAuthLoading || undefined}
+            >
+              {hero.note}
+            </p>
+          )}
         </div>
 
         <div className={styles.previewWrap}>

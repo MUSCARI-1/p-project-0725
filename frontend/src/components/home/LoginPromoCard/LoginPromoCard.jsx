@@ -5,13 +5,22 @@ import { BookmarkIcon, ClockIcon } from "./icons.jsx";
 import styles from "./LoginPromoCard.module.css";
 
 // loginTo, signupTo: 로그인·회원가입 이동 주소
-export default function LoginPromoCard({ loginTo = "#", signupTo = "#" }) {
+// pending: 로그인 확인 중이면 보이지 않게 두고 자리만 차지한다 (비로그인 카드가 잠깐 보였다 바뀌지 않게)
+export default function LoginPromoCard({
+  loginTo = "#",
+  signupTo = "#",
+  pending = false,
+}) {
   const { login } = HOME;
 
   return (
     <>
       {/* 웹: 오른쪽 카드 */}
-      <aside className={styles.card} aria-label={login.loginButton}>
+      <aside
+        className={`${styles.card} ${pending ? styles.pending : ""}`}
+        aria-label={login.loginButton}
+        aria-hidden={pending || undefined}
+      >
         <p className={styles.lead}>
           <span className={styles.leadLine}>{login.leadTop}</span>
           <strong className={styles.leadStrong}>{login.leadStrong}</strong>
@@ -48,7 +57,10 @@ export default function LoginPromoCard({ loginTo = "#", signupTo = "#" }) {
       </aside>
 
       {/* 모바일: 정책 찾기 버튼 아래 한 줄 안내 */}
-      <p className={styles.mobileNote}>
+      <p
+        className={`${styles.mobileNote} ${pending ? styles.pending : ""}`}
+        aria-hidden={pending || undefined}
+      >
         {login.mobileNote}{" "}
         <Link to={loginTo} className={styles.mobileLink}>
           {login.loginButton}
