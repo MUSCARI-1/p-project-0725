@@ -1,12 +1,6 @@
 // 로그인·회원가입 API가 던진 오류(api.js의 status, code, retryAfter)를 화면 문구로 바꾼다.
 import { AUTH } from "./labels.js";
 
-// 429의 Retry-After(초)를 "30초", "5분"처럼 바꾼다
-export function formatWait(seconds) {
-  if (seconds < 60) return `${Math.max(1, Math.ceil(seconds))}초`;
-  return `${Math.ceil(seconds / 60)}분`;
-}
-
 // 돌려주는 값: { field, message }
 //   field "email": 이메일 칸 아래에 보여 준다
 //   field "form":  화면 전체 오류 영역에 보여 준다
@@ -20,11 +14,9 @@ export function toAuthError(error) {
   if (error.status === 401) {
     return { field: "form", message: text.loginFailed };
   }
+  // error.retryAfter(몇 초 뒤에 다시 되는지)도 오지만 지금은 화면에 보여 주지 않는다
   if (error.status === 429) {
-    const message = error.retryAfter
-      ? text.tooManyRequestsWait(formatWait(error.retryAfter))
-      : text.tooManyRequests;
-    return { field: "form", message };
+    return { field: "form", message: text.tooManyRequests };
   }
   // 400: 서버가 보낸 message를 그대로 보여 준다
   if (error.status === 400 && error.message) {
