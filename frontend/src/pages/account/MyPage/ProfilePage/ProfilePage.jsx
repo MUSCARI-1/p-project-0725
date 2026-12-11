@@ -2,7 +2,6 @@ import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { updateMe } from "../../../../api.js";
 import Button from "../../../../components/ui/Button";
-import Modal from "../../../../components/ui/Modal";
 import StatePanel from "../../../../components/ui/StatePanel";
 import TextField from "../../../../components/ui/TextField";
 import ConditionChips from "../../../../components/policy/ConditionChips";
@@ -16,9 +15,10 @@ import { toMyPageMessage } from "../../../../utils/mypageErrors.js";
 import { buildProfileChips } from "../../../../utils/profileChips.js";
 import { ROUTES } from "../../../../utils/routes.js";
 import useMyPage from "../MyPageLayout/useMyPage.js";
+import WithdrawModal from "./WithdrawModal";
 import styles from "./ProfilePage.module.css";
 
-const { profile: text, withdraw: withdrawText } = MYPAGE;
+const { profile: text } = MYPAGE;
 
 // /mypage/profile - 내 정보 수정
 // 지금 서버에 저장할 수 있는 건 생년월일뿐이다 (PATCH /api/me는 닉네임을 받지 않는다).
@@ -65,28 +65,10 @@ export default function ProfilePage() {
         </div>
       )}
 
-      <Modal
+      <WithdrawModal
         isOpen={isWithdrawOpen}
         onClose={() => setIsWithdrawOpen(false)}
-        title={withdrawText.title}
-      >
-        <p className={styles.modalDescription}>{withdrawText.description}</p>
-        <TextField
-          label={withdrawText.password.label}
-          hideLabel
-          type="password"
-          placeholder={withdrawText.password.placeholder}
-          autoComplete="current-password"
-        />
-        <div className={styles.modalActions}>
-          <Button size="lg" onClick={() => setIsWithdrawOpen(false)}>
-            {withdrawText.cancel}
-          </Button>
-          <Button variant="secondary" size="lg">
-            {withdrawText.confirm}
-          </Button>
-        </div>
-      </Modal>
+      />
     </>
   );
 }

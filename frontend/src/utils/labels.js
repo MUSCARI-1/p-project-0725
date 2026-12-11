@@ -456,6 +456,7 @@ export const MYPAGE = {
     common: "처리하지 못했어요. 잠시 후 다시 시도해 주세요.",
     removeFailed: "저장을 해제하지 못했어요. 잠시 후 다시 시도해 주세요.",
     saveFailed: "저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
+    withdrawFailed: "탈퇴하지 못했어요. 잠시 후 다시 시도해 주세요.",
   },
   nameSuffix: "님",
   menuLabel: "마이페이지 메뉴",
@@ -526,5 +527,8 @@ export const MYPAGE = {
     password: { label: "비밀번호", placeholder: "비밀번호를 입력해 주세요" },
     cancel: "취소",
     confirm: "탈퇴하기",
+    doneTitle: "탈퇴가 처리됐어요",
+    doneDescription: "저장한 정책과 내 조건이 모두 지워졌어요.\n이용해 주셔서 감사해요.",
+    close: "닫기",
   },
 };
