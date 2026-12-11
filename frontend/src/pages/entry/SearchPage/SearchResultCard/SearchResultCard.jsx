@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import Button from "../../../../components/ui/Button";
+import LoginPromptModal from "../../../../components/ui/LoginPromptModal";
 import { ROUTES } from "../../../../utils/routes.js";
 // 홈에서 만든 저장 아이콘(피그마 경로 그대로)을 20px로 줄여서 재사용
 import { BookmarkIcon } from "../../../../components/home/LoginPromoCard/icons.jsx";
@@ -35,21 +36,21 @@ export default function SearchResultCard({
   onToggleSave,
 }) {
   const { category, daysLeft, name, summary, org, period } = policy;
-  const { pathname, search } = useLocation();
-  // 저장 버튼을 누른 뒤 보여 주는 안내: null | "login" | "failed"
+  // 저장 실패 안내: null | "failed"
   const [notice, setNotice] = useState(null);
+  const [isLoginPromptOpen, setIsLoginPromptOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  // 실패 안내는 잠깐만 보여 준다. 로그인 안내는 링크를 누를 수 있게 그대로 둔다
+  // 실패 안내는 잠깐만 보여 준다
   useEffect(() => {
-    if (notice !== "failed") return undefined;
+    if (!notice) return undefined;
     const timer = setTimeout(() => setNotice(null), NOTICE_MS);
     return () => clearTimeout(timer);
   }, [notice]);
 
   const handleSave = async () => {
     if (!isLoggedIn) {
-      setNotice("login");
+      setIsLoginPromptOpen(true);
       return;
     }
     if (isSaving) return;
@@ -111,22 +112,15 @@ export default function SearchResultCard({
         </Button>
         {/* 화면 읽기 프로그램이 읽도록 항상 그려 두고, 안의 글자만 바꾼다 */}
         <p className={styles.notice} role="status" aria-live="polite">
-          {notice === "login" && (
-            <>
-              {SEARCH.card.saveNotice}{" "}
-              {/* 로그인하면 지금 보던 검색 결과(검색어·분야·정렬)로 돌아온다 */}
-              <Link
-                to={ROUTES.login}
-                state={{ from: `${pathname}${search}` }}
-                className={styles.noticeLink}
-              >
-                {SEARCH.card.loginLink}
-              </Link>
-            </>
-          )}
           {noticeText}
         </p>
       </div>
+      {/* 닫으면 모달이 저장 버튼으로 포커스를 돌려 준다 */}
+      <LoginPromptModal
+        isOpen={isLoginPromptOpen}
+        onClose={() => setIsLoginPromptOpen(false)}
+        reason="save"
+      />
     </article>
   );
 }

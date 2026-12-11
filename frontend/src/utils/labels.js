@@ -118,8 +118,6 @@ export const SEARCH = {
     detail: "상세 보기",
     save: (name) => `${name} 저장`,
     unsave: (name) => `${name} 저장 취소`,
-    saveNotice: "로그인 후 이용할 수 있어요",
-    loginLink: "로그인",
     saveFailed: "저장하지 못했어요. 다시 시도해 주세요",
     unsaveFailed: "저장을 해제하지 못했어요. 다시 시도해 주세요",
     ddayPrefix: "마감 ",
