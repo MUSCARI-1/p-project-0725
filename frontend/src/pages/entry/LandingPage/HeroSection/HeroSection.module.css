@@ -259,3 +259,8 @@
     align-self: stretch;
   }
 }
+
+/* 로그인 확인 중: 보이지 않게 두고 자리만 차지한다 */
+.pending {
+  visibility: hidden;
+}

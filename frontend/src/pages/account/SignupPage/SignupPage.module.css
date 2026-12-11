@@ -1,0 +1,92 @@
+/*
+  PageContainer(narrow) 자체가 카드가 된다.
+  내용 폭은 --size-container-narrow(440px)이고, 양옆 여백(--size-page-padding)이 카드 안쪽 여백 역할을 함
+*/
+.card {
+  margin-top: calc(var(--space-12) + var(--space-1));
+  margin-bottom: var(--space-12);
+  padding-block: var(--space-10);
+  border: 1px solid var(--color-border-subtle);
+  /* 피그마 20px: radius 토큰 중 가장 큰 것(16px)에 4px을 더함 */
+  border-radius: calc(var(--radius-lg) + var(--space-1));
+  background: var(--color-bg-default);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-heading);
+  line-height: var(--line-height-heading);
+  font-weight: var(--font-weight-black);
+  color: var(--color-text-default);
+}
+
+.description {
+  margin: var(--space-1) 0 var(--space-8);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+  /* 줄이 넘어가도 한 단어만 덜렁 내려가지 않게: 단어 단위로 끊고 두 줄의 길이를 비슷하게 맞춤 */
+  word-break: keep-all;
+  text-wrap: balance;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* 비어 있을 때는 자리를 차지하지 않게 앞쪽 간격만큼 당겨 올림 */
+.formError {
+  margin: 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-danger);
+}
+
+.formError:empty {
+  margin-top: calc(-1 * var(--space-5));
+}
+
+.submit {
+  width: 100%;
+  margin-top: var(--space-1);
+  border-radius: var(--radius-md);
+}
+
+.switch {
+  display: flex;
+  align-items: center;
+  /* 피그마 6px = 간격 토큰 4px의 1.5배 */
+  gap: calc(var(--space-1) * 1.5);
+  margin: var(--space-5) 0 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+.switchLink {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-brand);
+  text-decoration: none;
+}
+
+.switchLink:hover {
+  text-decoration: underline;
+}
+
+.switchLink:focus-visible {
+  outline: 2px solid var(--color-text-brand);
+  outline-offset: 2px;
+}
+
+@media (max-width: 767px) {
+  /* 모바일 디자인이 없어서 카드 테두리만 없애고 폼을 화면 폭에 맞춤 */
+  .card {
+    margin-top: var(--space-8);
+    margin-bottom: var(--space-8);
+    padding-block: 0;
+    border: none;
+    border-radius: 0;
+  }
+}

@@ -39,6 +39,23 @@ export const HOME = {
     signup: "회원가입",
     mobileNote: "로그인 없이도 자격 판정까지 이용할 수 있어요 ·",
   },
+  // 로그인 상태의 오른쪽 카드
+  member: {
+    cardLabel: "내 계정",
+    greetingPrefix: "안녕하세요, ",
+    greetingSuffix: "님",
+    greetingNoName: "안녕하세요!",
+    leadSecond: "오늘도 내게 맞는 정책을 확인해 보세요",
+    descriptionLines: [
+      "저장한 정책과 마감 알림을",
+      "한곳에서 관리할 수 있어요",
+    ],
+    saved: "저장한 정책",
+    deadline: "마감 임박",
+    count: (n) => `${n.toLocaleString("ko-KR")}건`,
+    linksLabel: "계정 메뉴",
+    logout: "로그아웃",
+  },
   categories: {
     title: "분야별로 찾기",
     // key는 GET /api/meta의 category_counts 키와 같다
@@ -407,4 +424,60 @@ export const INCOME_HELPER = {
   month: "월로 입력하면 12개월을 곱한 '추정 연소득'으로 판정해요.",
   year: "",
   unknown: "소득 조건은 '확인 필요'로 판정해요.",
+};
+
+// 로그인(/login), 회원가입(/signup)
+export const AUTH = {
+  login: {
+    title: "로그인",
+    description: "저장한 정책과 마감 알림을 이어서 확인하세요",
+    email: { label: "이메일", placeholder: "이메일을 입력해 주세요" },
+    password: { label: "비밀번호", placeholder: "비밀번호를 입력해 주세요" },
+    submit: "로그인",
+    switchPrompt: "계정이 없나요?",
+    switchLink: "회원가입",
+  },
+  signup: {
+    title: "회원가입",
+    description: "가입하면 저장 · 마감 알림 · 맞춤 추천을 이용할 수 있어요",
+    email: {
+      label: "이메일",
+      placeholder: "example@email.com",
+      helper: "로그인할 때 사용하는 이메일이에요",
+    },
+    password: {
+      label: "비밀번호",
+      placeholder: "비밀번호를 입력해 주세요",
+      helper: "8자 이상 입력해 주세요",
+    },
+    passwordConfirm: {
+      label: "비밀번호 확인",
+      placeholder: "비밀번호를 한 번 더 입력해 주세요",
+    },
+    nickname: {
+      label: "닉네임 (선택)",
+      placeholder: "화면에 표시할 이름을 입력해 주세요",
+      helper: "홈과 마이페이지에서 입력한 이름으로 표시돼요",
+    },
+    submit: "가입하기",
+    switchPrompt: "이미 계정이 있나요?",
+    switchLink: "로그인",
+  },
+  // 입력 검사 오류 (브라우저에서 바로 확인할 수 있는 것)
+  errors: {
+    emailRequired: "이메일을 입력해 주세요",
+    emailInvalid: "이메일 형식이 올바르지 않아요",
+    passwordRequired: "비밀번호를 입력해 주세요",
+    passwordTooShort: "비밀번호는 8자 이상이어야 해요",
+    passwordConfirmRequired: "비밀번호를 한 번 더 입력해 주세요",
+    passwordMismatch: "비밀번호가 서로 달라요",
+  },
+  // 서버 응답으로 보여 줄 오류
+  serverErrors: {
+    loginFailed: "이메일 또는 비밀번호가 맞지 않아요. 다시 확인해 주세요.",
+    emailTaken: "이미 가입된 이메일이에요",
+    tooManyRequests: "잠시 후 다시 시도해 주세요",
+    // 그 밖의 오류, 서버에 연결하지 못했을 때
+    common: "처리하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  },
 };

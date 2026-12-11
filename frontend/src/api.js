@@ -1,14 +1,39 @@
 // 비워두면 개발 중에는 vite proxy를 쓴다. 배포 때 백엔드 주소를 넣는다.
 const BASE = import.meta.env.VITE_API_BASE ?? "";
 
-async function request(path, options = {}) {
-  const res = await fetch(BASE + path, {
-    headers: { "Content-Type": "application/json" },
-    ...options,
-  });
+// 실패하면 Error를 던진다. message는 화면에 그대로 보여 줄 수 있는 문장이고,
+// 화면이 오류를 구분해야 할 때는 아래 속성을 쓴다.
+//   status     HTTP 상태 코드 (서버에 닿지 못한 네트워크 오류는 없음)
+//   code       백엔드 에러 코드 (body.error: UNAUTHORIZED, EMAIL_TAKEN, TOO_MANY_REQUESTS ...)
+//              네트워크 오류는 "NETWORK_ERROR"
+//   retryAfter Retry-After 헤더(초). 429일 때 몇 초 뒤에 다시 되는지. 없으면 undefined
+// options.token을 주면 Authorization: Bearer 헤더를 붙인다.
+async function request(path, { token, headers, ...options } = {}) {
+  let res;
+  try {
+    res = await fetch(BASE + path, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...headers,
+      },
+    });
+  } catch (error) {
+    // 서버가 꺼져 있거나 인터넷이 끊긴 경우. 요청을 직접 취소한 경우(AbortError)는 그대로 둔다
+    if (error.name !== "AbortError") error.code = "NETWORK_ERROR";
+    throw error;
+  }
   const body = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(body.message || `요청 실패 (${res.status})`);
+    const error = new Error(body.message || `요청 실패 (${res.status})`);
+    error.status = res.status;
+    error.code = body.error;
+    const retryAfter = Number(res.headers.get("Retry-After"));
+    if (Number.isFinite(retryAfter) && res.headers.get("Retry-After")) {
+      error.retryAfter = retryAfter;
+    }
+    throw error;
   }
   return body;
 }
@@ -37,3 +62,23 @@ export const chat = ({ question, policy_id, region_code, history = [] }) =>
       history: history.slice(-20),
     }),
   });
+
+// 회원. 성공하면 { token, user: { id, email, nickname } }
+// nickname은 선택이라 비어 있으면 보내지 않는다 (서버는 빈 닉네임으로 저장)
+export const signup = ({ email, password, nickname }) =>
+  request("/api/auth/signup", {
+    method: "POST",
+    body: JSON.stringify({ email, password, nickname: nickname || undefined }),
+  });
+
+export const login = ({ email, password }) =>
+  request("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+
+export const getMe = (token) => request("/api/me", { token });
+
+// 바꿀 항목만 보낸다 (data는 GET /api/me의 profile과 같은 모양)
+export const updateMe = (token, data) =>
+  request("/api/me", { method: "PATCH", token, body: JSON.stringify(data) });
