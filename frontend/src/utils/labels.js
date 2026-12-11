@@ -446,6 +446,7 @@ export const AUTH = {
 // 화면을 옮길 때 한 번만 보여 주는 안내 (FlashNotice). 키는 navigate의 state.flash에 넘긴다
 export const FLASH = {
   expired: "로그인 시간이 지났어요. 다시 로그인해 주세요.",
+  withdrawn: "탈퇴가 완료됐어요",
   close: "안내 닫기",
 };
 
@@ -533,8 +534,5 @@ export const MYPAGE = {
     password: { label: "비밀번호", placeholder: "비밀번호를 입력해 주세요" },
     cancel: "취소",
     confirm: "탈퇴하기",
-    doneTitle: "탈퇴가 처리됐어요",
-    doneDescription: "저장한 정책과 내 조건이 모두 지워졌어요.\n이용해 주셔서 감사해요.",
-    close: "닫기",
   },
 };
