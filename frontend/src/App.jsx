@@ -13,6 +13,7 @@ import ResultsPage from "./pages/judge/ResultsPage";
 import PolicyDetailPage from "./pages/judge/PolicyDetailPage";
 import ChatPage from "./pages/judge/ChatPage";
 import { JudgeProvider } from "./contexts/JudgeContext.jsx";
+import { AuthProvider } from "./contexts/AuthContext.jsx";
 
 export default function App() {
   return (
@@ -20,27 +21,29 @@ export default function App() {
     <BrowserRouter
       future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
     >
-      <JudgeProvider>
-        <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/home" element={<HomePage />} />
-          <Route path="/search" element={<SearchPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/signup" element={<SignupPage />} />
-          <Route path="/dev/api-test" element={<ApiTestPage />} />
-          <Route path="/dev/components" element={<ComponentsPage />} />
-          <Route
-            path="/dev/components/policy"
-            element={<PolicyComponentsPage />}
-          />
-          <Route path="/find" element={<FindPage />} />
-          <Route path="/results" element={<ResultsPage />} />
-          <Route path="/policies/:policyId" element={<PolicyDetailPage />} />
-          <Route path="/chat" element={<ChatPage />} />
-          <Route path="/chat/:policyId" element={<ChatPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
-      </JudgeProvider>
+      <AuthProvider>
+        <JudgeProvider>
+          <Routes>
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/home" element={<HomePage />} />
+            <Route path="/search" element={<SearchPage />} />
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/signup" element={<SignupPage />} />
+            <Route path="/dev/api-test" element={<ApiTestPage />} />
+            <Route path="/dev/components" element={<ComponentsPage />} />
+            <Route
+              path="/dev/components/policy"
+              element={<PolicyComponentsPage />}
+            />
+            <Route path="/find" element={<FindPage />} />
+            <Route path="/results" element={<ResultsPage />} />
+            <Route path="/policies/:policyId" element={<PolicyDetailPage />} />
+            <Route path="/chat" element={<ChatPage />} />
+            <Route path="/chat/:policyId" element={<ChatPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </JudgeProvider>
+      </AuthProvider>
     </BrowserRouter>
   );
 }
