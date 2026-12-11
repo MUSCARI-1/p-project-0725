@@ -107,6 +107,13 @@ class User(db.Model):
     ai_keywords: Mapped[list] = mapped_column(JSON, default=list)
     ai_keywords_updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
 
+    # 대화 내용을 저장해 두고 맞춤 추천에 쓰는 것에 동의했는지. 기본은 동의 안 함이다.
+    # chat_consent_at은 마지막으로 동의·철회를 누른 시각이고, None이면 아직 물어본 적이 없다는 뜻이다.
+    # False 하나로는 '거절했다'와 '아직 안 물어봤다'를 구분할 수 없어서 시각을 같이 둔다.
+    # 거절한 사람에게 동의 팝업을 다시 띄우지 않으려면 그 구분이 필요하다.
+    chat_consent: Mapped[bool] = mapped_column(Boolean, default=False)
+    chat_consent_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
 
 # GET /api/me/today 결과를 회원마다 하루 동안 저장해 둔다. 추천 한 번에 AI를 불러 몇 초씩 걸려서다.
 # 날짜가 바뀌거나, 프로필·관심 단어가 바뀌거나(input_hash), 정책을 새로 받으면 다시 계산한다

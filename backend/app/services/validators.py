@@ -179,6 +179,20 @@ PROFILE_FIELDS = (
 )
 
 
+def parse_chat_consent(body: dict) -> bool | None:
+    """대화 내용 저장·활용 동의 값을 읽는다. 보내지 않았으면 None(바꾸지 않음)이다.
+
+    동의한 시각은 서버가 직접 찍는다. 클라이언트가 chat_consent_at을 보내도 무시한다.
+    동의 기록은 나중에 '언제 동의받았는지'를 따질 근거라서 고쳐 쓸 수 있으면 안 된다.
+    """
+    if "chat_consent" not in body:
+        return None
+    value = body["chat_consent"]
+    if not isinstance(value, bool):
+        raise invalid("chat_consent 는 true 또는 false 여야 합니다.")
+    return value
+
+
 def _email(body: dict) -> str:
     value = body.get("email")
     if not isinstance(value, str) or not EMAIL_PATTERN.match(value.strip()):
