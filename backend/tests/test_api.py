@@ -253,7 +253,7 @@ def test_chat_history_is_trimmed(client, monkeypatch):
     # 이전 대화는 AI 프롬프트에 그대로 들어가서 길이만큼 요금이 나간다
     seen = {}
 
-    def fake(question, policy, history, region_code=None):
+    def fake(question, policy, history, region_code=None, recommend=None):
         seen["history"] = history
         return {"answer": "임시 답변", "sources": []}
 
@@ -300,7 +300,12 @@ def test_chat_survives_ai_error(client, monkeypatch):
     monkeypatch.setattr(ai, "answer_question", boom)
     resp = client.post("/api/chat", json={"question": "월세 지원 있어요?"})
     assert resp.status_code == 200
-    assert resp.get_json() == {"answer": "지금은 답변을 만들 수 없어요. 잠시 후 다시 질문해 주세요.", "sources": []}
+    assert resp.get_json() == {
+        "answer": "지금은 답변을 만들 수 없어요. 잠시 후 다시 질문해 주세요.",
+        "sources": [],
+        "conditions": [],
+        "quick_replies": [],
+    }
 
     # 빈 답이 와도 빈 말풍선 대신 안내 문장을 준다
     monkeypatch.setattr(ai, "answer_question", lambda *a, **k: {"answer": "", "sources": []})
