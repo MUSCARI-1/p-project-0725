@@ -25,6 +25,9 @@
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
   color: var(--color-text-secondary);
+  /* 줄이 넘어가도 한 단어만 덜렁 내려가지 않게: 단어 단위로 끊고 두 줄의 길이를 비슷하게 맞춤 */
+  word-break: keep-all;
+  text-wrap: balance;
 }
 
 .form {
