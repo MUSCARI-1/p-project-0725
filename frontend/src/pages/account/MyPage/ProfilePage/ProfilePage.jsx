@@ -6,6 +6,7 @@ import StatePanel from "../../../../components/ui/StatePanel";
 import TextField from "../../../../components/ui/TextField";
 import ConditionChips from "../../../../components/policy/ConditionChips";
 import { useAuth } from "../../../../contexts/AuthContext.jsx";
+import useSessionExpired from "../../../../hooks/useSessionExpired.js";
 import {
   parseBirthInput,
   toDisplayBirth,
@@ -75,6 +76,7 @@ export default function ProfilePage() {
 
 function ProfileForm({ me, onSaved }) {
   const { token } = useAuth();
+  const handleExpired = useSessionExpired();
   const birthId = useId();
   const [birth, setBirth] = useState(() =>
     toDisplayBirth(me.profile.birth_date),
@@ -114,6 +116,7 @@ function ProfileForm({ me, onSaved }) {
       setBirth(toDisplayBirth(updated.profile.birth_date));
       setMessage(text.birth.saved);
     } catch (error) {
+      if (handleExpired(error)) return;
       // 실패해도 입력한 값은 그대로 둔다
       setSubmitError(toMyPageMessage(error, "saveFailed"));
     } finally {

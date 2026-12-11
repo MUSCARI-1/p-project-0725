@@ -12,7 +12,7 @@ import { ROUTES } from "../../../utils/routes.js";
 // - 이 화면을 보던 중에 로그아웃되면(로그아웃 버튼, 탈퇴, 토큰 만료) 여기서는 이동시키지 않고 비워 둔다.
 //   어디로 갈지는 로그아웃시킨 쪽이 정한다 (홈, 첫 화면, 로그인 화면)
 export default function RequireAuth() {
-  const { isLoggedIn, isAuthLoading } = useAuth();
+  const { isLoggedIn, isAuthLoading, isSessionExpired } = useAuth();
   const { pathname, search } = useLocation();
   const wasLoggedIn = useRef(false);
 
@@ -30,11 +30,15 @@ export default function RequireAuth() {
   if (isLoggedIn) return <Outlet />;
   if (wasLoggedIn.current) return null;
 
+  // 저장된 로그인 정보가 만료돼서 지워진 경우에는 로그인 화면에 만료 안내를 함께 보낸다
   return (
     <Navigate
       to={ROUTES.login}
       replace
-      state={{ from: `${pathname}${search}` }}
+      state={{
+        from: `${pathname}${search}`,
+        flash: isSessionExpired ? "expired" : undefined,
+      }}
     />
   );
 }

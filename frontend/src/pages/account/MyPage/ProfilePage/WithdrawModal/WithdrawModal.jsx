@@ -4,6 +4,7 @@ import Button from "../../../../../components/ui/Button";
 import Modal from "../../../../../components/ui/Modal";
 import TextField from "../../../../../components/ui/TextField";
 import { useAuth } from "../../../../../contexts/AuthContext.jsx";
+import useSessionExpired from "../../../../../hooks/useSessionExpired.js";
 import { AUTH, MYPAGE } from "../../../../../utils/labels.js";
 import { toMyPageMessage } from "../../../../../utils/mypageErrors.js";
 import styles from "./WithdrawModal.module.css";
@@ -15,6 +16,7 @@ const text = MYPAGE.withdraw;
 // 탈퇴에 성공해도 로그아웃·화면 이동은 하지 않는다 (다음 단계에서 연결)
 export default function WithdrawModal({ isOpen, onClose }) {
   const { token } = useAuth();
+  const handleExpired = useSessionExpired();
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
@@ -42,6 +44,8 @@ export default function WithdrawModal({ isOpen, onClose }) {
       setPassword("");
       setIsDeleted(true);
     } catch (failure) {
+      // 토큰이 만료된 401만 로그아웃한다. 비밀번호가 틀린 건 400이라 여기로 오지 않는다
+      if (handleExpired(failure)) return;
       // 틀린 비밀번호는 그대로 두어 고쳐 입력할 수 있게 한다
       setError(toMyPageMessage(failure, "withdrawFailed"));
     } finally {

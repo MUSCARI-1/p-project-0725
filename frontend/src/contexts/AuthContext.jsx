@@ -14,6 +14,7 @@ import { getMe } from "../api.js";
 // - user: { id, email, nickname } (비로그인이거나 확인 중이면 null)
 // - token: API 요청 때 getMe(token)처럼 넘기는 값 (비로그인이면 null)
 // - isAuthLoading: 앱을 열 때 저장된 토큰이 유효한지 확인하는 중 (이 동안은 로그인 여부를 아직 모름)
+// - isSessionExpired: 앱을 열 때 저장된 토큰이 만료·무효라서 지워졌는지 (로그인 화면에서 안내를 띄우는 데 씀)
 // - login(응답): signup()/login() API가 돌려준 { token, user }를 그대로 넘긴다
 // - logout(): 로그아웃 API가 없어서 토큰과 user만 지운다
 const AuthContext = createContext(null);
@@ -43,6 +44,7 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   // 저장된 토큰이 없으면 확인할 것이 없으므로 처음부터 false
   const [isAuthLoading, setIsAuthLoading] = useState(Boolean(token));
+  const [isSessionExpired, setIsSessionExpired] = useState(false);
   // login/logout이 일어나면 올린다. 앱을 열 때 보낸 확인 요청이 늦게 끝나도 그 결과가 덮어쓰지 않게 함
   const sessionRef = useRef(0);
 
@@ -63,6 +65,7 @@ export function AuthProvider({ children }) {
         if (error.status === 401) {
           writeToken(null);
           setToken(null);
+          setIsSessionExpired(true);
         }
       })
       .finally(() => {
@@ -82,6 +85,7 @@ export function AuthProvider({ children }) {
     setToken(nextToken);
     setUser(nextUser);
     setIsAuthLoading(false);
+    setIsSessionExpired(false);
   }, []);
 
   const logout = useCallback(() => {
@@ -98,10 +102,11 @@ export function AuthProvider({ children }) {
       token,
       isLoggedIn: Boolean(user),
       isAuthLoading,
+      isSessionExpired,
       login,
       logout,
     }),
-    [user, token, isAuthLoading, login, logout],
+    [user, token, isAuthLoading, isSessionExpired, login, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

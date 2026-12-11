@@ -443,6 +443,12 @@ export const AUTH = {
   },
 };
 
+// 화면을 옮길 때 한 번만 보여 주는 안내 (FlashNotice). 키는 navigate의 state.flash에 넘긴다
+export const FLASH = {
+  expired: "로그인 시간이 지났어요. 다시 로그인해 주세요.",
+  close: "안내 닫기",
+};
+
 // 마이페이지 (/mypage/saved, /mypage/alerts, /mypage/profile)
 export const MYPAGE = {
   title: "마이페이지",

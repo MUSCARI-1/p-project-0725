@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   getAlertSettings,
   getFavorites,
@@ -7,6 +7,7 @@ import {
   saveAlertSettings,
 } from "../../../../api.js";
 import useAsync from "../../../../hooks/useAsync.js";
+import useSessionExpired from "../../../../hooks/useSessionExpired.js";
 import { toMyPageMessage } from "../../../../utils/mypageErrors.js";
 
 // 한 번에 가져오는 관심 정책 수. 서버가 허용하는 최대값(백엔드 README: size 최대 100)
@@ -19,10 +20,21 @@ export const isUpcoming = (policy) =>
 // 마이페이지 세 화면이 함께 쓰는 데이터 (왼쪽 메뉴의 이름·개수도 여기서 나온다)
 // 화면을 오가도 다시 불러오지 않게 공통 틀(MyPageLayout)이 한 번만 가져온다
 export default function useMyPageData(token) {
+  const handleExpired = useSessionExpired();
   const meAsync = useAsync(() => getMe(token));
   const favoritesAsync = useAsync(() =>
     getFavorites(token, { page: 1, size: FAVORITES_SIZE }),
   );
+
+  // 토큰이 만료돼서 401이 오면 로그아웃하고 로그인 화면으로 보낸다
+  const isExpired = [meAsync.error, favoritesAsync.error].some(
+    (error) => error?.status === 401,
+  );
+  useEffect(() => {
+    if (isExpired) handleExpired({ status: 401 });
+    // 401을 처음 받았을 때 한 번만 처리한다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isExpired]);
 
   // 프로필을 저장하면 서버가 돌려준 새 값으로 바꾼다
   const [savedMe, setSavedMe] = useState(null);
@@ -61,10 +73,11 @@ export default function useMyPageData(token) {
           next.delete(policy.policy_id);
           return next;
         });
+        if (handleExpired(error)) return;
         setRemoveError(toMyPageMessage(error, "removeFailed"));
       }
     },
-    [token],
+    [token, handleExpired],
   );
 
   // 마감 알림 설정 (백엔드 API가 아직 없어 api.js가 목업을 돌려준다)
