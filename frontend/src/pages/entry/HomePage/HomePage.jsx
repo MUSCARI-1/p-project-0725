@@ -7,6 +7,7 @@ import CategoryGrid from "../../../components/home/CategoryGrid";
 import DeadlinePolicies from "../../../components/home/DeadlinePolicies";
 import AiQuestionExamples from "../../../components/home/AiQuestionExamples";
 import RecentPolicies from "../../../components/home/RecentPolicies";
+import { useAuth } from "../../../contexts/AuthContext.jsx";
 import useAsync from "../../../hooks/useAsync.js";
 import { getMeta, searchPolicies } from "../../../api.js";
 import { formatDday } from "../../../utils/format.js";
@@ -46,6 +47,7 @@ const toRecentItem = (policy) => ({
 
 export default function HomePage() {
   const navigate = useNavigate();
+  const { isLoggedIn, isAuthLoading } = useAuth();
   const meta = useAsync(getMeta);
   const deadline = useAsync(() =>
     searchPolicies({ sort: "deadline", size: LIST_SIZE }),
@@ -67,7 +69,14 @@ export default function HomePage() {
             policyCount={policyCount}
             onSubmit={(text) => goToFind(navigate, text)}
           />
-          <LoginPromoCard loginTo={ROUTES.login} signupTo={ROUTES.signup} />
+          {/* 로그인 상태에서는 로그인 권유 카드를 보이지 않는다 */}
+          {!isLoggedIn && (
+            <LoginPromoCard
+              loginTo={ROUTES.login}
+              signupTo={ROUTES.signup}
+              pending={isAuthLoading}
+            />
+          )}
         </div>
         <CategoryGrid
           status={meta.status}
