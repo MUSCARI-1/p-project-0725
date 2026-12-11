@@ -1,5 +1,5 @@
-import PageLayout from "../../components/layout/PageLayout";
-import PageContainer from "../../components/layout/PageContainer";
+import PageLayout from "../../../components/layout/PageLayout";
+import PageContainer from "../../../components/layout/PageContainer";
 
 export default function SignupPage() {
   return (
