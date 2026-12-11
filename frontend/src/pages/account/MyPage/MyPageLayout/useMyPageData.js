@@ -1,10 +1,20 @@
 import { useCallback, useState } from "react";
-import { getFavorites, getMe, removeFavorite } from "../../../../api.js";
+import {
+  getAlertSettings,
+  getFavorites,
+  getMe,
+  removeFavorite,
+  saveAlertSettings,
+} from "../../../../api.js";
 import useAsync from "../../../../hooks/useAsync.js";
 import { toMyPageMessage } from "../../../../utils/mypageErrors.js";
 
 // 한 번에 가져오는 관심 정책 수. 서버가 허용하는 최대값(백엔드 README: size 최대 100)
 const FAVORITES_SIZE = 100;
+
+// 마감이 아직 지나지 않은 정책 (days_left가 0 이상). 상시 모집(null)과 마감된 정책(음수)은 알림 대상이 아니다
+export const isUpcoming = (policy) =>
+  typeof policy.days_left === "number" && policy.days_left >= 0;
 
 // 마이페이지 세 화면이 함께 쓰는 데이터 (왼쪽 메뉴의 이름·개수도 여기서 나온다)
 // 화면을 오가도 다시 불러오지 않게 공통 틀(MyPageLayout)이 한 번만 가져온다
@@ -57,6 +67,35 @@ export default function useMyPageData(token) {
     [token],
   );
 
+  // 마감 알림 설정 (백엔드 API가 아직 없어 api.js가 목업을 돌려준다)
+  const alertsAsync = useAsync(() => getAlertSettings());
+  const [savedAlertSettings, setSavedAlertSettings] = useState(null);
+  const alertSettings = savedAlertSettings ??
+    alertsAsync.data ?? { policies: {} };
+
+  const saveAlerts = useCallback(async (next) => {
+    const stored = await saveAlertSettings(next);
+    setSavedAlertSettings(stored);
+    return stored;
+  }, []);
+
+  // 알림을 켠 정책 수. 마감이 지나지 않은 저장 정책만 센다
+  const alertCount =
+    alertsAsync.status === "success" && favoritesAsync.status === "success"
+      ? items.filter(
+          (policy) =>
+            isUpcoming(policy) &&
+            alertSettings.policies[policy.policy_id]?.enabled,
+        ).length
+      : null;
+
+  const alerts = {
+    status: alertsAsync.status,
+    settings: alertSettings,
+    count: alertCount,
+    save: saveAlerts,
+  };
+
   const favorites = {
     status: favoritesAsync.status,
     items,
@@ -66,5 +105,5 @@ export default function useMyPageData(token) {
     removeError,
   };
 
-  return { me, setMe: setSavedMe, favorites };
+  return { me, setMe: setSavedMe, favorites, alerts };
 }

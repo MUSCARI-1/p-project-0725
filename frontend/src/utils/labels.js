@@ -476,7 +476,11 @@ export const MYPAGE = {
     title: "마감 알림 신청",
     count: (count) => `${count}개`,
     settingsLink: "알림 받는 방법 설정 ›",
-    notice: "신청한 정책의 마감이 다가오면 웹 알림과 이메일로 알려 드려요.",
+    // 알림 발송이 아직 없어서, 알림이 온다고 오해하지 않게 안내한다
+    notice: "마감 알림은 준비 중인 기능이에요. 지금은 설정해도 알림이 오지 않아요.",
+    comingSoon: "준비 중인 기능이에요. 설정은 저장되지 않고 알림도 보내지 않아요.",
+    emptyTitle: "마감이 다가오는 저장 정책이 없어요",
+    emptyDescription: "저장한 정책 중 신청 마감일이 남아 있는 정책이 여기에 나와요.",
     deadline: "마감일",
     timing: (days) => `${days}일 전`,
     toggleLabel: (name) => `${name} 마감 알림 받기`,

@@ -24,7 +24,7 @@ export default function MyPageLayout() {
   const { token } = useAuth();
   const { pathname } = useLocation();
   const data = useMyPageData(token);
-  const { me, favorites } = data;
+  const { me, favorites, alerts } = data;
 
   const active = MENU.find((menu) => menu.to === pathname)?.key;
   const user = me.data;
@@ -32,7 +32,11 @@ export default function MyPageLayout() {
   const initial = Array.from(displayName)[0] ?? "";
   const savedCount = favorites.status === "success" ? favorites.total : null;
   // undefined: 개수가 없는 메뉴(›를 보여 줌), null: 아직 모르는 값(-)
-  const countOf = { saved: savedCount, alerts: null, profile: undefined };
+  const countOf = {
+    saved: savedCount,
+    alerts: alerts.count,
+    profile: undefined,
+  };
 
   return (
     <PageLayout activeMenu="mypage">
