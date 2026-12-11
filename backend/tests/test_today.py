@@ -117,6 +117,19 @@ def test_today_uses_fresh_keywords_for_ranking(client, user, consented, keywords
     assert body["basis"]["text"] == "최근 관심 '월세·주거비' 기준"
 
 
+def test_today_works_without_consent(client, user, auth, keywords_ai):
+    # 동의하지 않아도 오늘의 추천은 그대로 나온다. 재료가 프로필뿐이라 근거 문구만 달라진다.
+    # 동의를 안 하면 빈 화면이 되는 설계는 '동의 안 하면 서비스 안 줌'이 되어서,
+    # 동의를 받으려는 본래 취지와 어긋난다
+    client.patch("/api/me", json=PROFILE, headers=auth)
+    client.post("/api/recommend", json=user, headers=auth)
+    body = client.get("/api/me/today", headers=auth).get_json()
+    assert body["status"] == "ok"
+    assert len(body["picks"]) > 0
+    assert body["basis"]["type"] == "profile"
+    assert body["basis"]["text"] == "내 조건 기준"
+
+
 def test_today_ignores_old_keywords(app, client, auth):
     client.patch("/api/me", json=PROFILE, headers=auth)
     u = db.session.scalar(db.select(User))
