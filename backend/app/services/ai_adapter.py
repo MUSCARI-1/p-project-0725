@@ -136,6 +136,9 @@ def refresh_search_index(echo=print) -> int | None:
         return None
 
 
+CHAT_FALLBACK = "지금은 답변을 만들 수 없어요. 잠시 후 다시 질문해 주세요."
+
+
 def _recommend_for_chat(profile: dict) -> dict:
     # AI 상담이 대화로 모은 조건(정책 찾기 요청과 같은 모양)으로 정책 찾기와 같은 추천을 돌린다
     # AI 모듈이 백엔드 코드를 직접 부르지 않도록 이 함수를 넘겨준다
@@ -150,7 +153,14 @@ def _recommend_for_chat(profile: dict) -> dict:
 def answer_question(question: str, policy: dict | None, history: list[dict], region_code: str | None = None) -> dict:
     # region_code를 주면 AI가 그 지역·전국 정책을 먼저 찾는다. 없으면 전과 똑같이 동작한다
     # 정책을 안 고른 상담에서 나이·지역을 알면 AI가 _recommend_for_chat으로 정책 찾기와 같은 추천을 돌린다
-    result = ai.answer_question(question, policy, history, region_code, recommend=_recommend_for_chat) or {}
+    try:
+        result = ai.answer_question(question, policy, history, region_code, recommend=_recommend_for_chat)
+    except Exception:
+        # AI 쪽은 답변 생성 실패만 잡는다. 그 전의 정책 검색(임베딩)이 한도 초과 등으로 실패하면 여기까지 올라온다
+        log.exception("ai.answer_question 실패 → 안내 문장으로 응답")
+        return {"answer": CHAT_FALLBACK, "sources": [], "conditions": [], "quick_replies": []}
+    if not isinstance(result, dict):
+        result = {}
     # name(정책 이름), url(공고 링크)은 화면에서 근거를 하이퍼링크로 보여주기 위해 함께 넘긴다
     sources = [
         {
@@ -169,4 +179,10 @@ def answer_question(question: str, policy: dict | None, history: list[dict], reg
         if isinstance(c, dict)
     ][:10]
     quick_replies = [str(q)[:30] for q in result.get("quick_replies") or [] if isinstance(q, str) and q.strip()][:6]
-    return {"answer": str(result.get("answer", "")), "sources": sources, "conditions": conditions, "quick_replies": quick_replies}
+    # 빈 답이 오면 화면에 빈 말풍선이 뜨므로 안내 문장으로 바꾼다
+    return {
+        "answer": str(result.get("answer") or CHAT_FALLBACK),
+        "sources": sources,
+        "conditions": conditions,
+        "quick_replies": quick_replies,
+    }

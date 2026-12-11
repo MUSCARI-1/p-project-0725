@@ -20,6 +20,7 @@ app/
   cli.py             첫 실행 자동 준비, flask sync-policies, import-regions
   data/regions.json  시도·시군구 코드 목록 (2026-06-30 법정동 기준)
   errors.py          에러 응답 형식
+  limits.py          API별 요청 횟수 제한 (로그인 대입, AI 요금 남용 막기)
   api/               라우트 (meta, policies, recommend, chat)
   services/
     youthcenter.py   온통청년 API 클라이언트
@@ -45,8 +46,27 @@ tests/
 | `NOT_FOUND` | 404 | 없는 정책 id 등 |
 | `METHOD_NOT_ALLOWED` | 405 | 허용되지 않은 메서드 |
 | `EMAIL_TAKEN` | 409 | 이미 가입된 이메일로 가입 시도 |
+| `PAYLOAD_TOO_LARGE` | 413 | 요청 본문이 256KB를 넘음 |
+| `TOO_MANY_REQUESTS` | 429 | 요청 횟수 제한을 넘음. `Retry-After` 헤더에 몇 초 뒤에 다시 되는지 온다 |
 | `INTERNAL_ERROR` | 500 | 처리되지 않은 서버 오류 |
 | `HTTP_ERROR` | 그 외 | 위에 없는 HTTP 오류 |
+
+### 요청 횟수 제한
+
+IP별로 센다. 넘으면 429를 준다. 값은 `app/config.py`의 `LIMIT_*`에서 바꾼다.
+
+| API | 제한 |
+|---|---|
+| `POST /api/auth/login` | 1분 20번. 그리고 **같은 IP에서 같은 계정에 비밀번호를 틀린 횟수**가 1분 5번, 1시간 30번 (맞게 로그인한 건 세지 않는다) |
+| `POST /api/auth/signup` | 1분 5번, 1시간 30번 |
+| `DELETE /api/me` | 비밀번호를 틀린 횟수가 1분 5번, 1시간 20번 |
+| `POST /api/recommend`, `GET /api/me/today` | 1분 10번, 1시간 100번 (AI 요금) |
+| `POST /api/chat` | 1분 20번, 1시간 200번 (AI 요금) |
+
+- 로그인 실패를 계정만으로 세지 않고 IP와 묶어서 세는 건, 남이 일부러 틀려서 진짜 주인을 못 들어오게 잠글 수 없게 하려는 것이다.
+- 기본은 서버 메모리에 센다. 서버 프로세스를 여러 개 띄우면 각자 따로 세므로, 그때는 `.env`의 `RATELIMIT_STORAGE_URI`에 Redis 주소를 넣는다.
+- nginx 같은 프록시 뒤에서 돌리면 `.env`에 `PROXY_COUNT=1`을 넣는다. 안 넣으면 모든 요청이 프록시 IP 하나로 보여서 다 같이 막힌다.
+- 개발 중에 거슬리면 `.env`에 `RATELIMIT_ENABLED=0`을 넣어 끈다. 테스트에서는 꺼져 있다.
 
 | 메서드 | 경로 | 설명 |
 |---|---|---|
@@ -71,13 +91,13 @@ tests/
   "birth_date": "1999-05-12",          // birth_date 또는 age 중 하나는 필수
   "age": 27,                           // 생년월일 대신 나이만 보내도 된다 (0~120). 둘 다 오면 생년월일을 쓴다
   "region_code": "11380",              // GET /api/regions의 시군구 코드, 없으면 지역 필터를 하지 않음
-  "region_name": "서울특별시 은평구",
+  "region_name": "서울특별시 은평구",   // 보내도 쓰지 않는다. 서버가 region_code로 찾는다
   "marital_status": "single",          // single | married | null
   "job_status": "unemployed",          // employed | unemployed | self_employed | startup | etc | null
   "education": "university_enrolled",  // high_school | university_enrolled | university_graduated | etc | null
-  "annual_income": null,               // 연소득, 만 원
+  "annual_income": null,               // 연소득, 만 원 (0~1,000,000)
   "income_is_estimated": false,        // 월 소득을 12배 한 값이면 true (기본 false)
-  "household_size": null,
+  "household_size": null,              // 1~20
   "categories": ["주거", "일자리"],     // 일자리, 주거, 교육, 금융·복지·문화, 참여·기반 (빈 배열이면 전체)
   "message": "휴학 중이고 알바하는데 월세가 부담돼요",
   "page": 1,
@@ -185,7 +205,7 @@ tests/
 }
 ```
 
-응답은 `{ "answer": "...", "sources": [{ "policy_id": "...", "text": "참고한 원문", "name": "정책 이름", "url": "공고 링크" }], "conditions": [...], "quick_replies": [...] }` 형식이다. `url`이 없으면 빈 문자열이다. `policy_id`는 선택이고, `history`는 최대 20개까지 받는다.
+응답은 `{ "answer": "...", "sources": [{ "policy_id": "...", "text": "참고한 원문", "name": "정책 이름", "url": "공고 링크" }], "conditions": [...], "quick_replies": [...] }` 형식이다. `url`이 없으면 빈 문자열이다. `policy_id`는 선택이고, `history`는 최대 20개까지 받는다. `history`의 `content`는 1000자가 넘으면 앞 1000자만 AI에 넘긴다(에러는 아니다).
 
 정책을 안 고른 상담에서 AI가 정책 찾기와 같은 방식으로 정책을 찾았을 때만 아래 두 칸이 채워진다. 그 외에는 빈 배열이다.
 
@@ -308,7 +328,7 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 - 회원 정보, 프로필, 관심 정책, 저장된 오늘의 추천을 **모두 지운다.** 되돌릴 수 없다. 같은 이메일로 다시 가입할 수 있다.
 - 지운 뒤 그 회원의 토큰은 모두 401이 된다. 프론트는 성공 응답을 받으면 토큰을 지우고 첫 화면으로 보낸다.
 - 비밀번호가 틀리면 **401이 아니라 400 `INVALID_REQUEST`** 다. 프론트는 401을 받으면 로그아웃시키는데, 비밀번호를 잘못 친 것만으로 로그아웃되면 안 되기 때문이다. `message`를 그대로 보여 주면 된다.
-- 토큰에는 회원 번호와 함께 이메일로 만든 값(`acc`)이 들어 있다. 탈퇴한 회원 번호를 DB가 다음 가입자에게 다시 줄 수 있어서(SQLite는 마지막 번호를 재사용한다), 회원 번호만 보면 탈퇴한 사람의 옛 토큰이 새 가입자 계정으로 통하기 때문이다.
+- 토큰에는 회원 번호와 함께 계정 확인 값(`acc`)이 들어 있다. 회원 번호, 이메일, 비밀번호 해시로 만든 HMAC이다. 탈퇴한 회원 번호를 DB가 다음 가입자에게 다시 줄 수 있어서(SQLite는 마지막 번호를 재사용한다), 회원 번호만 보면 탈퇴한 사람의 옛 토큰이 새 계정으로 통하기 때문이다. 비밀번호 해시는 가입할 때마다 달라지므로 **같은 이메일로 다시 가입해도** 옛 토큰은 401이고, 비밀번호를 바꾸면 그 전 토큰도 모두 끊긴다.
 
 ### 관심 분야(`categories`)와 AI 키워드(`ai_keywords`)는 다르다
 

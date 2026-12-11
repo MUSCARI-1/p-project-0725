@@ -31,7 +31,15 @@ _HTTP_CODES = {
     401: "UNAUTHORIZED",
     404: "NOT_FOUND",
     405: "METHOD_NOT_ALLOWED",
+    413: "PAYLOAD_TOO_LARGE",
     415: "INVALID_REQUEST",
+    429: "TOO_MANY_REQUESTS",
+}
+
+# werkzeug 기본 문구 대신 쓴다. 429 기본 문구는 '5 per 1 minute' 같은 영어다
+_HTTP_MESSAGES = {
+    413: "요청 본문이 너무 큽니다.",
+    429: "요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
 }
 
 
@@ -43,7 +51,7 @@ def register_error_handlers(app):
     @app.errorhandler(HTTPException)
     def _http_error(e: HTTPException):
         code = _HTTP_CODES.get(e.code, "HTTP_ERROR")
-        return jsonify(error=code, message=e.description), e.code
+        return jsonify(error=code, message=_HTTP_MESSAGES.get(e.code, e.description)), e.code
 
     @app.errorhandler(Exception)
     def _unexpected(e: Exception):

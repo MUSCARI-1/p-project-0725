@@ -111,6 +111,10 @@ def test_me_profile_invalid(client, auth):
     assert client.patch("/api/me", headers=auth, json={"region_code": "99999"}).status_code == 400
     assert client.patch("/api/me", headers=auth, json={"job_status": "student"}).status_code == 400
     assert client.patch("/api/me", headers=auth, json={"categories": ["없는분야"]}).status_code == 400
+    # 아주 큰 수는 DB 정수 칸을 넘쳐서 500이 났었다
+    assert client.patch("/api/me", headers=auth, json={"annual_income": 10**30}).status_code == 400
+    assert client.patch("/api/me", headers=auth, json={"household_size": 2**63}).status_code == 400
+    assert client.patch("/api/me", headers=auth, json={"annual_income": 1_000_000, "household_size": 20}).status_code == 200
     # ai_keywords는 사용자가 고치는 값이 아니라서 보내도 무시한다
     client.patch("/api/me", headers=auth, json={"ai_keywords": ["월세"]})
     assert client.get("/api/me", headers=auth).get_json()["ai_keywords"] == []
@@ -188,6 +192,31 @@ def test_deleted_users_token_does_not_open_new_account(client, auth):
     assert client.get("/api/me", headers=auth).status_code == 401
     me = client.get("/api/me", headers={"Authorization": f"Bearer {new['token']}"})
     assert me.get_json()["email"] == "new@example.com"
+
+
+def test_old_token_does_not_open_account_recreated_with_same_email(client, auth):
+    # 탈퇴하고 같은 이메일로 다시 가입해서 같은 번호를 받아도, 탈퇴 전 토큰은 새 계정에서 통하면 안 된다
+    from app.extensions import db
+    from app.models import User
+
+    old_id = db.session.scalar(db.select(User.id))
+    client.delete("/api/me", json={"password": SIGNUP["password"]}, headers=auth)
+    new = signup(client).get_json()
+    assert new["user"]["id"] == old_id
+    assert client.get("/api/me", headers=auth).status_code == 401
+    assert client.get("/api/me", headers={"Authorization": f"Bearer {new['token']}"}).status_code == 200
+
+
+def test_token_is_cut_off_when_password_changes(client, auth):
+    # 비밀번호 변경 API가 생기면 바꾸기 전 토큰은 모두 끊겨야 한다 (털린 토큰을 비밀번호 변경으로 막을 수 있게)
+    from app.extensions import db
+    from app.models import User
+    from app.services.auth import hash_password
+
+    user = db.session.scalar(db.select(User))
+    user.password_hash = hash_password("new-secret-1234")
+    db.session.commit()
+    assert client.get("/api/me", headers=auth).status_code == 401
 
 
 def test_token_without_account_key_is_rejected(app, client, auth):

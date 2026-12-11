@@ -1,5 +1,6 @@
 from flask import jsonify
 
+from .. import limits
 from ..errors import not_found
 from ..extensions import db
 from ..models import Policy
@@ -10,6 +11,7 @@ from . import bp
 
 
 @bp.post("/chat")
+@limits.per_ip("LIMIT_CHAT")
 def chat():
     req = parse_chat_request(json_body())
     policy = None
