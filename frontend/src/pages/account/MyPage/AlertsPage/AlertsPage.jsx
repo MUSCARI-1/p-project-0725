@@ -2,8 +2,7 @@ import { useState } from "react";
 import Toggle from "../../../../components/ui/Toggle";
 import { formatDday } from "../../../../utils/format.js";
 import { MYPAGE } from "../../../../utils/labels.js";
-import MyPageLayout from "../MyPageLayout";
-import { SAMPLE_ALERTS, SAMPLE_SAVED, SAMPLE_USER } from "../sampleData.js";
+import { SAMPLE_ALERTS } from "../sampleData.js";
 import styles from "./AlertsPage.module.css";
 
 // /mypage/alerts - 마감 알림 신청 (화면 확인용 고정 샘플)
@@ -14,10 +13,9 @@ export default function AlertsPage() {
       SAMPLE_ALERTS.map((alert) => [alert.policy.policy_id, alert.enabled]),
     ),
   );
-  const counts = { saved: SAMPLE_SAVED.length, alerts: SAMPLE_ALERTS.length };
 
   return (
-    <MyPageLayout active="alerts" user={SAMPLE_USER} counts={counts}>
+    <>
       <div className={styles.header}>
         <div className={styles.titleGroup}>
           <h2 className={styles.title}>{MYPAGE.alerts.title}</h2>
@@ -68,6 +66,6 @@ export default function AlertsPage() {
           </li>
         ))}
       </ul>
-    </MyPageLayout>
+    </>
   );
 }

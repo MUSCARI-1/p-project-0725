@@ -1,8 +1,10 @@
-import { Link } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import PageLayout from "../../../../components/layout/PageLayout";
 import PageContainer from "../../../../components/layout/PageContainer";
+import { useAuth } from "../../../../contexts/AuthContext.jsx";
 import { MYPAGE } from "../../../../utils/labels.js";
 import { ROUTES } from "../../../../utils/routes.js";
+import useMyPageData from "./useMyPageData.js";
 import styles from "./MyPageLayout.module.css";
 
 const MENU = [
@@ -12,13 +14,25 @@ const MENU = [
 ];
 
 // 마이페이지 공통 틀: 웹은 왼쪽 메뉴, 모바일은 위쪽 탭
-// active: "saved" | "alerts" | "profile"
-// user: { nickname, email } / counts: { saved, alerts }
+// 세 화면(저장한 정책·마감 알림 신청·내 정보 수정)이 이 틀 안에 들어가고,
+// 이름·개수 같은 공통 데이터는 여기서 한 번만 가져와 화면에 넘긴다 (useMyPage 참고)
 // 로그아웃 버튼은 화면만 있다 (동작은 다음 단계에서 연결)
-export default function MyPageLayout({ active, user, counts, children }) {
-  const displayName = user.nickname || user.email.split("@")[0];
-  const initial = Array.from(displayName)[0];
-  const countOf = { saved: counts.saved, alerts: counts.alerts };
+const countText = (count) =>
+  count === null || count === undefined ? "-" : count;
+
+export default function MyPageLayout() {
+  const { token } = useAuth();
+  const { pathname } = useLocation();
+  const data = useMyPageData(token);
+  const { me, favorites } = data;
+
+  const active = MENU.find((menu) => menu.to === pathname)?.key;
+  const user = me.data;
+  const displayName = user ? user.nickname || user.email.split("@")[0] : "";
+  const initial = Array.from(displayName)[0] ?? "";
+  const savedCount = favorites.status === "success" ? favorites.total : null;
+  // undefined: 개수가 없는 메뉴(›를 보여 줌), null: 아직 모르는 값(-)
+  const countOf = { saved: savedCount, alerts: null, profile: undefined };
 
   return (
     <PageLayout activeMenu="mypage">
@@ -37,7 +51,7 @@ export default function MyPageLayout({ active, user, counts, children }) {
                     {displayName}
                     {MYPAGE.nameSuffix}
                   </p>
-                  <p className={styles.email}>{user.email}</p>
+                  <p className={styles.email}>{user?.email}</p>
                 </div>
                 {/* 모바일에는 헤더에 로그아웃이 없어서 프로필 카드에 둔다 */}
                 <button type="button" className={styles.logoutCompact}>
@@ -48,7 +62,9 @@ export default function MyPageLayout({ active, user, counts, children }) {
               <ul className={styles.summary}>
                 <li className={styles.summaryItem}>
                   <Link to={ROUTES.mypageSaved} className={styles.summaryLink}>
-                    <span className={styles.summaryCount}>{counts.saved}</span>
+                    <span className={styles.summaryCount}>
+                      {countText(countOf.saved)}
+                    </span>
                     <span className={styles.summaryLabel}>
                       {MYPAGE.summary.saved}
                     </span>
@@ -56,7 +72,9 @@ export default function MyPageLayout({ active, user, counts, children }) {
                 </li>
                 <li className={styles.summaryItem}>
                   <Link to={ROUTES.mypageAlerts} className={styles.summaryLink}>
-                    <span className={styles.summaryCount}>{counts.alerts}</span>
+                    <span className={styles.summaryCount}>
+                      {countText(countOf.alerts)}
+                    </span>
                     <span className={styles.summaryLabel}>
                       {MYPAGE.summary.alerts}
                     </span>
@@ -82,7 +100,7 @@ export default function MyPageLayout({ active, user, counts, children }) {
                           className={styles.menuCount}
                           aria-hidden={count === undefined}
                         >
-                          {count ?? "›"}
+                          {count === undefined ? "›" : countText(count)}
                         </span>
                       </Link>
                     </li>
@@ -97,7 +115,9 @@ export default function MyPageLayout({ active, user, counts, children }) {
             </nav>
           </div>
 
-          <div className={styles.content}>{children}</div>
+          <div className={styles.content}>
+            <Outlet context={data} />
+          </div>
         </div>
       </PageContainer>
     </PageLayout>

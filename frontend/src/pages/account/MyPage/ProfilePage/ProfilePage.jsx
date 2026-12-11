@@ -7,8 +7,7 @@ import ConditionChips from "../../../../components/policy/ConditionChips";
 import { MYPAGE } from "../../../../utils/labels.js";
 import { buildProfileChips } from "../../../../utils/profileChips.js";
 import { ROUTES } from "../../../../utils/routes.js";
-import MyPageLayout from "../MyPageLayout";
-import { SAMPLE_ALERTS, SAMPLE_SAVED, SAMPLE_USER } from "../sampleData.js";
+import { SAMPLE_USER } from "../sampleData.js";
 import styles from "./ProfilePage.module.css";
 
 const { profile: text, withdraw: withdrawText } = MYPAGE;
@@ -24,11 +23,10 @@ export default function ProfilePage() {
     toDisplayDate(SAMPLE_USER.profile.birth_date),
   );
   const [isWithdrawOpen, setIsWithdrawOpen] = useState(false);
-  const counts = { saved: SAMPLE_SAVED.length, alerts: SAMPLE_ALERTS.length };
   const chips = buildProfileChips(SAMPLE_USER.profile);
 
   return (
-    <MyPageLayout active="profile" user={SAMPLE_USER} counts={counts}>
+    <>
       <h2 className={styles.title}>{text.title}</h2>
 
       <form
@@ -136,6 +134,6 @@ export default function ProfilePage() {
           </Button>
         </div>
       </Modal>
-    </MyPageLayout>
+    </>
   );
 }

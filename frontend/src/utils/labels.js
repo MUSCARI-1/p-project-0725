@@ -446,6 +446,16 @@ export const AUTH = {
 // 마이페이지 (/mypage/saved, /mypage/alerts, /mypage/profile)
 export const MYPAGE = {
   title: "마이페이지",
+  state: {
+    loading: "불러오는 중이에요",
+    errorTitle: "정보를 불러오지 못했어요",
+    errorDescription: "잠시 후 다시 시도해 주세요.",
+    retry: "다시 시도",
+  },
+  errors: {
+    common: "처리하지 못했어요. 잠시 후 다시 시도해 주세요.",
+    removeFailed: "저장을 해제하지 못했어요. 잠시 후 다시 시도해 주세요.",
+  },
   nameSuffix: "님",
   menuLabel: "마이페이지 메뉴",
   summary: { saved: "저장한 정책", alerts: "마감 알림" },
@@ -458,6 +468,9 @@ export const MYPAGE = {
   saved: {
     title: "저장한 정책",
     count: (count) => `${count}개`,
+    emptyTitle: "저장한 정책이 없어요",
+    emptyDescription: "마음에 드는 정책을 저장해 두면 여기에서 마감일과 함께 모아 볼 수 있어요.",
+    emptyAction: "정책 찾으러 가기",
   },
   alerts: {
     title: "마감 알림 신청",
