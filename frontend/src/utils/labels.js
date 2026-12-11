@@ -146,6 +146,21 @@ export const SEARCH = {
 };
 
 // 서비스 소개(랜딩, /) 문구. Figma 「00 서비스 소개 (랜딩)」 그대로
+// 로그인 유도 팝업 (LoginPromptModal)
+export const LOGIN_PROMPT = {
+  save: {
+    title: "로그인하고 저장해 보세요",
+    description: "관심 정책을 저장하면 마감 전에 알려 드려요.",
+  },
+  alarm: {
+    title: "로그인하고 알림 받아 보세요",
+    description: "마감이 다가오면 미리 알려 드려요.",
+  },
+  login: "로그인",
+  signup: "회원가입",
+  later: "다음에 할게요",
+};
+
 export const LANDING = {
   // /api/meta를 못 받았을 때 보여 주는 정책 수 (100 단위로 반올림한 값)
   policyCountDefault: 4000,
