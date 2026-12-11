@@ -386,3 +386,56 @@ export const INCOME_HELPER = {
   year: "",
   unknown: "소득 조건은 '확인 필요'로 판정해요.",
 };
+
+// 로그인(/login), 회원가입(/signup)
+export const AUTH = {
+  login: {
+    title: "로그인",
+    description: "저장한 정책과 마감 알림을 이어서 확인하세요",
+    email: { label: "이메일", placeholder: "이메일을 입력해 주세요" },
+    password: { label: "비밀번호", placeholder: "비밀번호를 입력해 주세요" },
+    submit: "로그인",
+    switchPrompt: "계정이 없나요?",
+    switchLink: "회원가입",
+  },
+  signup: {
+    title: "회원가입",
+    description: "가입하면 저장 · 마감 알림 · 맞춤 추천을 이용할 수 있어요",
+    email: {
+      label: "이메일",
+      placeholder: "example@email.com",
+      helper: "로그인할 때 사용하는 이메일이에요",
+    },
+    password: {
+      label: "비밀번호",
+      placeholder: "비밀번호를 입력해 주세요",
+      helper: "8자 이상 입력해 주세요",
+    },
+    passwordConfirm: {
+      label: "비밀번호 확인",
+      placeholder: "비밀번호를 한 번 더 입력해 주세요",
+    },
+    nickname: {
+      label: "닉네임 (선택)",
+      placeholder: "화면에 표시할 이름을 입력해 주세요",
+      helper: "홈과 마이페이지에서 입력한 이름으로 표시돼요",
+    },
+    submit: "가입하기",
+    switchPrompt: "이미 계정이 있나요?",
+    switchLink: "로그인",
+  },
+  // 입력 검사 오류 (브라우저에서 바로 확인할 수 있는 것)
+  errors: {
+    emailRequired: "이메일을 입력해 주세요",
+    emailInvalid: "이메일 형식이 올바르지 않아요",
+    passwordRequired: "비밀번호를 입력해 주세요",
+    passwordTooShort: "비밀번호는 8자 이상이어야 해요",
+    passwordConfirmRequired: "비밀번호를 한 번 더 입력해 주세요",
+    passwordMismatch: "비밀번호가 서로 달라요",
+  },
+  // 서버 응답으로 보여 줄 오류. API를 연결하는 단계에서 사용 (지금은 화면에 나오지 않음)
+  serverErrors: {
+    loginFailed: "이메일 또는 비밀번호가 맞지 않아요. 다시 확인해 주세요.",
+    emailTaken: "이미 가입된 이메일이에요",
+  },
+};
