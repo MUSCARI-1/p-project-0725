@@ -15,10 +15,16 @@ const MENUS = [
   { key: "chat", label: "AI 상담", to: "/chat" },
 ];
 
-export default function Header({ isLoggedIn = false, activeMenu, onLogout }) {
+// isAuthLoading: 저장된 로그인 정보를 확인하는 중. 로그인/로그아웃 버튼이 바뀌며 깜빡이지 않게 자리만 잡아 둔다
+export default function Header({
+  isLoggedIn = false,
+  isAuthLoading = false,
+  activeMenu,
+  onLogout,
+}) {
   const navigate = useNavigate();
   const searchId = useId();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const [searchParams] = useSearchParams();
   const { add: addRecentSearch } = useRecentSearches();
   // 검색 결과 화면에서는 현재 검색어를 입력창에 보여 준다
@@ -73,12 +79,30 @@ export default function Header({ isLoggedIn = false, activeMenu, onLogout }) {
               </button>
             </form>
 
-            {isLoggedIn ? (
+            {isAuthLoading ? (
+              <Button
+                variant="secondary"
+                size="md"
+                className={styles.authPending}
+                aria-hidden="true"
+                tabIndex={-1}
+                disabled
+              >
+                로그아웃
+              </Button>
+            ) : isLoggedIn ? (
               <Button variant="secondary" size="md" onClick={onLogout}>
                 로그아웃
               </Button>
             ) : (
-              <Button as={Link} to="/login" variant="secondary" size="md">
+              // 로그인하면 지금 보던 화면으로 돌아오도록 현재 주소를 넘긴다
+              <Button
+                as={Link}
+                to="/login"
+                state={{ from: `${pathname}${search}` }}
+                variant="secondary"
+                size="md"
+              >
                 로그인
               </Button>
             )}
