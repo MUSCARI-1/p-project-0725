@@ -1,10 +1,13 @@
 import { useEffect } from "react";
-import { useLocation, useNavigationType } from "react-router-dom";
+import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import Header from "../Header";
 import Footer from "../Footer";
 import MobileTabBar from "../MobileTabBar";
+import { useAuth } from "../../../contexts/AuthContext.jsx";
+import { ROUTES } from "../../../utils/routes.js";
 import styles from "./PageLayout.module.css";
 
+// isLoggedIn, onLogout: 안 넘기면 AuthContext의 로그인 상태를 쓴다. 넘기면 그 값이 우선 (/dev/components 예시용)
 export default function PageLayout({
   activeMenu,
   isLoggedIn,
@@ -13,6 +16,14 @@ export default function PageLayout({
 }) {
   const { pathname } = useLocation();
   const navigationType = useNavigationType();
+  const navigate = useNavigate();
+  const auth = useAuth();
+
+  // 로그아웃하면 서비스 홈으로 이동
+  const handleLogout = () => {
+    auth.logout();
+    navigate(ROUTES.home);
+  };
 
   // 다른 화면으로 이동하면(링크, 버튼) 맨 위에서 시작한다.
   // 뒤로·앞으로 가기(POP)는 브라우저가 이전 위치를 되살리게 그대로 둔다.
@@ -27,8 +38,9 @@ export default function PageLayout({
     <div className={styles.layout}>
       <Header
         activeMenu={activeMenu}
-        isLoggedIn={isLoggedIn}
-        onLogout={onLogout}
+        isLoggedIn={isLoggedIn ?? auth.isLoggedIn}
+        isAuthLoading={isLoggedIn === undefined && auth.isAuthLoading}
+        onLogout={onLogout ?? handleLogout}
       />
       {children}
       <Footer />

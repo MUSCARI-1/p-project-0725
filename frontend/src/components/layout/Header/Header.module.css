@@ -54,6 +54,11 @@
   margin-left: auto;
 }
 
+/* 로그인 확인 중: 버튼은 보이지 않지만 자리는 차지해서 검색창이 움직이지 않게 함 */
+.authPending {
+  visibility: hidden;
+}
+
 .search {
   position: relative;
   display: flex;
