@@ -41,70 +41,90 @@ export default function MemberCard({
     { key: "logout", label: member.logout, onClick: onLogout },
   ];
 
+  const greeting = nickname ? (
+    <>
+      {member.greetingPrefix}
+      <strong className={styles.leadStrong}>{nickname}</strong>
+      {member.greetingSuffix}
+    </>
+  ) : (
+    member.greetingNoName
+  );
+
   return (
-    <aside className={styles.card} aria-label={member.cardLabel}>
-      <p className={styles.lead}>
-        <span className={styles.leadLine}>
-          {nickname ? (
-            <>
-              {member.greetingPrefix}
-              <strong className={styles.leadStrong}>{nickname}</strong>
-              {member.greetingSuffix}
-            </>
-          ) : (
-            member.greetingNoName
-          )}
-        </span>
-        <span className={styles.leadLine}>{member.leadSecond}</span>
-      </p>
-      <p className={styles.description}>
-        {member.descriptionLines.map((line) => (
-          <span key={line} className={styles.leadLine}>
-            {line}
-          </span>
-        ))}
-      </p>
+    <>
+      <aside className={styles.card} aria-label={member.cardLabel}>
+        <p className={styles.lead}>
+          <span className={styles.leadLine}>{greeting}</span>
+          <span className={styles.leadLine}>{member.leadSecond}</span>
+        </p>
+        <p className={styles.description}>
+          {member.descriptionLines.map((line) => (
+            <span key={line} className={styles.leadLine}>
+              {line}
+            </span>
+          ))}
+        </p>
 
-      <ul className={styles.tiles}>
-        {tiles.map(({ key, label, Icon, count, to }) => (
-          <li key={key}>
-            <Link to={to} className={styles.tile}>
-              <Icon className={styles.tileIcon} />
-              <span className={styles.tileLabel}>{label}</span>
-              {typeof count === "number" && (
-                <span className={styles.tileCount}>{member.count(count)}</span>
-              )}
-            </Link>
-          </li>
-        ))}
-      </ul>
-
-      <Button
-        as={Link}
-        to={ROUTES.mypageSaved}
-        size="lg"
-        className={styles.mypageButton}
-      >
-        {member.mypage}
-      </Button>
-
-      <nav aria-label={member.linksLabel}>
-        <ul className={styles.links}>
-          {accountLinks.map(({ key, label, to, onClick }) => (
-            <li key={key} className={styles.linkItem}>
-              {to ? (
-                <Link to={to} className={styles.link}>
-                  {label}
-                </Link>
-              ) : (
-                <button type="button" className={styles.link} onClick={onClick}>
-                  {label}
-                </button>
-              )}
+        <ul className={styles.tiles}>
+          {tiles.map(({ key, label, Icon, count, to }) => (
+            <li key={key}>
+              <Link to={to} className={styles.tile}>
+                <Icon className={styles.tileIcon} />
+                <span className={styles.tileLabel}>{label}</span>
+                {typeof count === "number" && (
+                  <span className={styles.tileCount}>
+                    {member.count(count)}
+                  </span>
+                )}
+              </Link>
             </li>
           ))}
         </ul>
-      </nav>
-    </aside>
+
+        <Button
+          as={Link}
+          to={ROUTES.mypageSaved}
+          size="lg"
+          className={styles.mypageButton}
+        >
+          {member.mypage}
+        </Button>
+
+        <nav aria-label={member.linksLabel}>
+          <ul className={styles.links}>
+            {accountLinks.map(({ key, label, to, onClick }) => (
+              <li key={key} className={styles.linkItem}>
+                {to ? (
+                  <Link to={to} className={styles.link}>
+                    {label}
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.link}
+                    onClick={onClick}
+                  >
+                    {label}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </aside>
+
+      {/* 모바일: 카드가 숨겨지고 헤더에도 로그아웃이 없어서, 정책 찾기 버튼 아래에 한 줄로 둔다 */}
+      <p className={styles.mobileNote}>
+        {greeting} ·{" "}
+        <button
+          type="button"
+          className={styles.mobileLogout}
+          onClick={onLogout}
+        >
+          {member.logout}
+        </button>
+      </p>
+    </>
   );
 }

@@ -104,3 +104,37 @@
   outline: 2px solid var(--color-text-brand);
   outline-offset: 2px;
 }
+
+/* 모바일 전용 한 줄: 웹에서는 숨김 */
+.mobileNote {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .mobileNote {
+    display: block;
+    margin: 0;
+    text-align: center;
+    font-size: var(--font-size-caption);
+    line-height: var(--line-height-caption);
+    color: var(--color-text-secondary);
+  }
+
+  .mobileLogout {
+    padding: 0;
+    border: none;
+    background: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text-default);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .mobileLogout:focus-visible {
+    outline: 2px solid var(--color-text-brand);
+    outline-offset: 2px;
+  }
+}
