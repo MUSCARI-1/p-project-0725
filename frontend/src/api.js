@@ -62,3 +62,23 @@ export const chat = ({ question, policy_id, region_code, history = [] }) =>
       history: history.slice(-20),
     }),
   });
+
+// 회원. 성공하면 { token, user: { id, email, nickname } }
+// nickname은 선택이라 비어 있으면 보내지 않는다 (서버는 빈 닉네임으로 저장)
+export const signup = ({ email, password, nickname }) =>
+  request("/api/auth/signup", {
+    method: "POST",
+    body: JSON.stringify({ email, password, nickname: nickname || undefined }),
+  });
+
+export const login = ({ email, password }) =>
+  request("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+
+export const getMe = (token) => request("/api/me", { token });
+
+// 바꿀 항목만 보낸다 (data는 GET /api/me의 profile과 같은 모양)
+export const updateMe = (token, data) =>
+  request("/api/me", { method: "PATCH", token, body: JSON.stringify(data) });

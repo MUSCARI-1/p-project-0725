@@ -36,6 +36,18 @@
   gap: var(--space-4);
 }
 
+/* 비어 있을 때는 자리를 차지하지 않게 앞쪽 간격만큼 당겨 올림 */
+.formError {
+  margin: 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-danger);
+}
+
+.formError:empty {
+  margin-top: calc(-1 * var(--space-4));
+}
+
 .submit {
   width: 100%;
   border-radius: var(--radius-md);

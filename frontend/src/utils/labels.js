@@ -433,9 +433,14 @@ export const AUTH = {
     passwordConfirmRequired: "비밀번호를 한 번 더 입력해 주세요",
     passwordMismatch: "비밀번호가 서로 달라요",
   },
-  // 서버 응답으로 보여 줄 오류. API를 연결하는 단계에서 사용 (지금은 화면에 나오지 않음)
+  // 서버 응답으로 보여 줄 오류
   serverErrors: {
     loginFailed: "이메일 또는 비밀번호가 맞지 않아요. 다시 확인해 주세요.",
     emailTaken: "이미 가입된 이메일이에요",
+    tooManyRequests: "잠시 후 다시 시도해 주세요",
+    // wait: "30초", "5분"처럼 formatWait가 만든 말
+    tooManyRequestsWait: (wait) => `잠시 후 다시 시도해 주세요 (약 ${wait} 뒤)`,
+    // 그 밖의 오류, 서버에 연결하지 못했을 때
+    common: "처리하지 못했어요. 잠시 후 다시 시도해 주세요.",
   },
 };

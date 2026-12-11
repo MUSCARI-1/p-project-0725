@@ -4,8 +4,10 @@ import PageLayout from "../../../components/layout/PageLayout";
 import PageContainer from "../../../components/layout/PageContainer";
 import TextField from "../../../components/ui/TextField";
 import Button from "../../../components/ui/Button";
+import { signup } from "../../../api.js";
 import { AUTH } from "../../../utils/labels.js";
 import { ROUTES } from "../../../utils/routes.js";
+import { toAuthError } from "../../../utils/authErrors.js";
 import {
   EMAIL_MAX_LENGTH,
   NICKNAME_MAX_LENGTH,
@@ -23,11 +25,14 @@ const EMPTY_VALUES = {
   nickname: "",
 };
 
-// 화면만 있는 단계: 입력값은 이 컴포넌트 안에서만 들고 있고, 서버 호출·이동·로그인 저장은 하지 않는다
+// 입력값은 이 컴포넌트 안에서만 들고 있다. 로그인 상태 저장과 성공 후 이동은 다음 단계(AuthContext)에서 붙인다
 export default function SignupPage() {
   const text = AUTH.signup;
   const [values, setValues] = useState(EMPTY_VALUES);
   const [errors, setErrors] = useState({});
+  // 화면 전체에 보여 줄 오류 (요청 횟수 초과, 서버 오류 등)
+  const [formError, setFormError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -36,8 +41,10 @@ export default function SignupPage() {
     setErrors((prev) => ({ ...prev, [name]: "" }));
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
+    if (isSubmitting) return;
+    const form = event.currentTarget;
     const nextErrors = {
       email: validateEmail(values.email),
       password: validateNewPassword(values.password),
@@ -47,14 +54,40 @@ export default function SignupPage() {
       ),
     };
     setErrors(nextErrors);
+    setFormError("");
     // 오류가 있으면 첫 번째 칸으로 포커스를 옮겨 바로 고칠 수 있게 함
     const firstInvalid = Object.keys(nextErrors).find(
       (name) => nextErrors[name],
     );
     if (firstInvalid) {
-      event.currentTarget.elements.namedItem(firstInvalid)?.focus();
+      form.elements.namedItem(firstInvalid)?.focus();
+      return;
     }
-    // TODO: POST /api/auth/signup 연결 (이미 가입된 이메일이면 AUTH.serverErrors.emailTaken을 이메일 칸 오류로 표시)
+
+    setIsSubmitting(true);
+    try {
+      const result = await signup({
+        email: values.email.trim(),
+        password: values.password,
+        // 선택 항목: 비어 있으면 api.js가 보내지 않는다
+        nickname: values.nickname.trim(),
+      });
+      // TODO(다음 단계): result = { token, user }를 AuthContext에 저장하고 성공 후 화면으로 이동
+      void result;
+    } catch (error) {
+      const { field, message } = toAuthError(error);
+      // 이메일·닉네임은 남기고 비밀번호만 비운 뒤 다시 입력하게 함
+      setValues((prev) => ({ ...prev, password: "", passwordConfirm: "" }));
+      if (field === "email") {
+        // 이미 가입된 이메일: 이메일 칸 아래에 알려 줌
+        setErrors((prev) => ({ ...prev, email: message }));
+        form.elements.namedItem("email")?.focus();
+      } else {
+        setFormError(message);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -113,7 +146,16 @@ export default function SignupPage() {
             value={values.nickname}
             onChange={handleChange}
           />
-          <Button type="submit" size="lg" className={styles.submit}>
+          {/* 비어 있을 때도 그려 둬야 화면 읽기 프로그램이 나중에 생긴 글자를 읽는다 */}
+          <p className={styles.formError} aria-live="polite">
+            {formError}
+          </p>
+          <Button
+            type="submit"
+            size="lg"
+            className={styles.submit}
+            isLoading={isSubmitting}
+          >
             {text.submit}
           </Button>
         </form>
