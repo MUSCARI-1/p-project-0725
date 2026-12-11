@@ -4,6 +4,7 @@ import sys  # 걸린 시간을 터미널에 출력하기 위한 모듈입니다
 import time  # 걸린 시간을 재기 위한 모듈입니다
 
 from . import settings, vector_store  # 설정값, 정렬(의미 검색) 기능을 가져옵니다
+from .privacy import mask  # 글 속 개인정보를 가리는 함수
 from .chat import answer_question as _answer  # 챗봇 함수를 가져옵니다
 from .judge import judge_policies as _judge  # 자격 판단 함수를 가져옵니다
 from .judge import needs_ai  # 정책에 AI 판단이 필요한지 확인하는 함수를 가져옵니다
@@ -19,7 +20,7 @@ def _log(msg: str) -> None:  # 백엔드 터미널에 [AI] 로 시작하는 한 
 
 
 def rank_policies(profile: dict, candidate_ids: list[str]) -> list[str]:  # [백엔드가 부르는 함수 1] 후보 정책을 상황에 맞는 순서로 정렬합니다
-    query = (profile.get("message") or "").strip()  # 사용자가 쓴 상황 문장을 꺼냅니다
+    query = mask((profile.get("message") or "").strip())  # 사용자가 쓴 상황 문장을 꺼냅니다 (전화번호·이메일 등은 가림)
     if not query:  # 상황 문장이 없으면
         return list(candidate_ids)  # 백엔드 순서(마감 임박 순) 그대로 돌려줍니다
     t = time.time()  # 시작 시각
@@ -73,8 +74,8 @@ def keywords_from_chat(messages: list[str]) -> list[str]:  # [백엔드가 부�
     return words  # 예: ["월세", "전세대출"]
 
 
-def answer_question(question: str, policy: dict | None, history: list[dict], region_code: str | None = None) -> dict:  # [백엔드가 부르는 함수 3] 챗봇 질문에 답합니다 (region_code는 선택)
+def answer_question(question: str, policy: dict | None, history: list[dict], region_code: str | None = None, recommend=None) -> dict:  # [백엔드가 부르는 함수 3] 챗봇 질문에 답합니다 (region_code·recommend는 선택, recommend: 정책 찾기 추천을 돌리는 함수)
     t = time.time()  # 시작 시각
-    result = _answer(question, policy, history, region_code)  # chat.py의 함수로 답합니다
+    result = _answer(question, policy, history, region_code, recommend)  # chat.py의 함수로 답합니다
     _log(f"챗봇 답변: {time.time() - t:.1f}초")  # 몇 초 걸렸는지 출력합니다
     return result  # 답변을 돌려줍니다

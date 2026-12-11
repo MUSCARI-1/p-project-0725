@@ -45,7 +45,7 @@ def _valid_region(code) -> str | None:  # 5자리 숫자 지역 코드만 쓰고
     return code if isinstance(code, str) and code.isdigit() and len(code) == 5 else None  # 예: '11380'
 
 
-def _find(question: str, query: str, k: int = 3, limit: int = 4, region_code: str | None = None) -> list[str]:  # 질문만으로 찾은 정책과 이전 말을 붙여 찾은 정책을 합치는 함수입니다
+def _find(question: str, query: str, k: int = 3, limit: int = 4, region_code: str | None = None, only_local: bool = False) -> list[str]:  # 질문만으로 찾은 정책과 이전 말을 붙여 찾은 정책을 합치는 함수입니다
     if region_code:  # 사용자 지역이 있으면
         k = REGION_K  # 후보를 넉넉히 찾습니다 (지역이 없으면 예전과 똑같이 3개씩)
     own = search(question, k=k)  # 질문만으로 찾습니다 (주제를 바꾼 질문용: '그건 됐고, 학원비 지원 있어?')
@@ -55,13 +55,27 @@ def _find(question: str, query: str, k: int = 3, limit: int = 4, region_code: st
     if region_code:  # 사용자 지역이 있으면
         try:  # DB를 못 읽어도 답은 하게 감쌉니다
             local = regions.local_ids(found, region_code)  # 내 지역·상위 지역·전국 정책 번호
-            found = [p for p in found if p in local] + [p for p in found if p not in local]  # 내 지역 정책을 앞에, 다른 지역 정책을 뒤에 둡니다 (각각 원래 순서 유지)
+            found = [p for p in found if p in local] + ([] if only_local and local else [p for p in found if p not in local])  # 내 지역 정책을 앞에, 다른 지역 정책을 뒤에 둡니다 (각각 원래 순서 유지, only_local이면 내 지역 정책이 있을 때 다른 지역은 뺌: 대화형 추천용)
         except Exception as e:  # 실패하면
             log.warning("지역 정렬 실패, 지역 없이 진행: %s: %s", type(e).__name__, e)  # 이유를 남기고 그대로 씁니다
     return found[:limit]  # 최대 4개까지 돌려줍니다
 
 
-def answer_question(question: str, policy: dict | None, history: list[dict], region_code: str | None = None) -> dict:  # 챗봇 질문에 답하는 함수입니다 (region_code: 사용자 시·군·구 코드, 정책을 안 골랐을 때만 씀)
+def answer_question(question: str, policy: dict | None, history: list[dict], region_code: str | None = None, recommend=None) -> dict:  # 챗봇 질문에 답하는 함수입니다 (어디서 실패해도 안내 문장을 돌려줌)
+    from .privacy import mask, mask_history  # Gemini로 보내기 전에 전화번호·이메일 등을 가립니다
+    try:
+        return _answer_question(mask(question), policy, mask_history(history), region_code, recommend)
+    except Exception as e:  # 검색(임베딩)·DB·Gemini 어디서 실패해도 서버 오류 대신 안내 문장을 돌려줍니다 (예: 크레딧 소진으로 임베딩이 실패하면 예전에는 500 오류가 났음)
+        log.warning("챗봇 전체 실패: %s: %s", type(e).__name__, e)
+        return {"answer": FALLBACK, "sources": []}
+
+
+def _answer_question(question: str, policy: dict | None, history: list[dict], region_code: str | None = None, recommend=None) -> dict:  # 실제로 답을 만드는 함수입니다 (region_code: 사용자 시·군·구 코드, 정책을 안 골랐을 때만 씀 / recommend: 백엔드가 넘겨주는 정책 찾기 추천 함수)
+    if not policy:  # 정책을 고르지 않은 일반 상담이면
+        from .agent import answer_agent, plan  # (서로 가져오기 꼬임을 막으려고 여기서 가져옵니다)
+        decided = plan(question, history)  # AI가 질문 종류를 판단합니다 (실패하면 단어 규칙)
+        if decided["mode"] == "agent":  # '나한테 맞는 정책 찾기', 되물은 것에 대한 답, 방금 소개한 정책에 대한 질문이면
+            return answer_agent(question, history, None, decided, recommend)  # 대화형 추천으로 답합니다 (ai/agent.py). 정책 찾기에서 넘어온 지역은 쓰지 않고 대화에서 말한 지역만 씁니다 (사용자가 말하지 않은 정보로 찾지 않기 위해)
     recent = [h.get("content", "") for h in (history or []) if h.get("role") == "user"][-2:]  # 사용자가 최근에 한 말 2개입니다
     query = " ".join([*recent, question])  # '그거 소득 기준은요?'처럼 이어서 묻는 질문도 어떤 정책 얘기인지 알 수 있게 이전 말을 붙여서 찾습니다
     policies = [policy] if policy else load_by_ids(_find(question, query, region_code=_valid_region(region_code)))  # 고른 정책이 있으면 그것만, 없으면 질문과 비슷한 정책을 최대 4개 찾습니다
@@ -75,6 +89,10 @@ def answer_question(question: str, policy: dict | None, history: list[dict], reg
     except Exception as e:  # Gemini가 끝내 실패하면 (시간 초과, 무료 한도 초과 등)
         log.warning("chat 실패: %s: %s", type(e).__name__, e)  # 왜 실패했는지 화면에 남깁니다
         return {"answer": FALLBACK, "sources": []}  # 안내 문장만 돌려줍니다
+    return {"answer": result.answer, "sources": _sources(result, policies)}  # 백엔드가 기대하는 모양으로 돌려줍니다
+
+
+def _sources(result: Answer, policies: list[dict]) -> list[dict]:  # Gemini가 고른 근거 중 실제로 보여 준 정책만 화면용 모양으로 만듭니다 (대화형 추천도 같이 씀)
     by_id = {p["policy_id"]: p for p in policies}  # 실제로 보여 준 정책들을 {번호: 정책} 형태로 정리합니다
     sources = []  # 화면에 보여 줄 근거 목록입니다
     for s in result.sources:  # Gemini가 고른 근거마다
@@ -87,4 +105,4 @@ def answer_question(question: str, policy: dict | None, history: list[dict], reg
             "name": p.get("name") or "",  # 정책 이름 (화면에 '○○ 공고 보기'로 쓰기 위함)
             "url": p.get("ref_url") or p.get("apply_url") or "",  # 공고 링크 (하이퍼링크용, 없으면 빈 문자열)
         })
-    return {"answer": result.answer, "sources": sources}  # 백엔드가 기대하는 모양으로 돌려줍니다
+    return sources

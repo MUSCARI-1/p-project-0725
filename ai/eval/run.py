@@ -68,7 +68,8 @@ def run_understand() -> list[dict]:  # 조건 뽑기(understood) 시험을 돌�
             checks[field] = want in (value or []) if field == "categories" else (value in want if isinstance(want, tuple) else value == want)  # 분야는 목록에 들어 있으면 정답, 정답이 여러 개(괄호)면 그중 하나면 정답, 나머지는 값이 같아야 정답
         rows.append({"id": cid, "message": message, "why": why, "expected": expected, "got": got,  # 번호, 문장, 설명, 정답, AI 결과
                      "checks": checks, "ok": all(checks.values())})  # 칸별 결과, 전부 맞았는지
-        print(f"  {cid} {'✅' if all(checks.values()) else '❌'} {message} → {got.get('summary', '')} / 키워드 {got.get('keywords', [])}")  # 진행 상황 출력
+        wrong = ", ".join(f"{k}={got.get(k)} (정답 {expected[k]})" for k, v in checks.items() if not v)  # 틀린 칸과 AI 값
+        print(f"  {cid} {'✅' if all(checks.values()) else '❌'} {message} → {got.get('summary', '')} / 키워드 {got.get('keywords', [])}" + (f" / 틀림: {wrong}" if wrong else ""))  # 진행 상황 출력
     return rows  # 전체 결과를 돌려줍니다
 
 
@@ -276,12 +277,19 @@ def positive(value: str) -> int:  # --runs에 1 이상의 숫자만 받게 하�
 
 if __name__ == "__main__":  # 'python -m ai.eval.run'으로 실행했을 때만 아래가 돌아갑니다
     parser = argparse.ArgumentParser(description="페르소나 테스트")  # 실행 옵션을 읽을 준비를 합니다
+    parser.add_argument("--understand-only", action="store_true", help="조건 뽑기 시험만 돌립니다 (Gemini 호출이 적음)")  # 조건 뽑기만
     parser.add_argument("--runs", type=positive, default=1, help="반복 횟수 (기본 1)")  # 반복 횟수 옵션
     parser.add_argument("--full-check", action="store_true", help="조건을 모르는 사용자로 글 조건 정책 전체를 판단해 위험한 오답(신청 가능)을 셉니다")  # 전수 점검
     parser.add_argument("--limit", type=positive, default=None, help="--full-check에서 점검할 정책 수 (기본 전체)")  # 점검 개수
     parser.add_argument("--fixed-age", action="store_true", help="--full-check 사용자 나이를 27세로 고정 (27세가 안 맞는 정책은 빼고 점검)")  # 예전 방식
     parser.add_argument("--recheck", metavar="결과파일", help="--full-check 예전 결과 파일에서 '신청 가능'이었던 정책만 다시 판단")  # 다시 점검
     args = parser.parse_args()  # 옵션을 읽습니다
+    if args.understand_only:  # 조건 뽑기만
+        clear_caches()
+        und = run_understand()
+        fields = [v for r in und for v in r["checks"].values()]
+        print(f"\n조건 뽑기 {sum(fields) / len(fields):.0%} (칸별) | 문제 {sum(r['ok'] for r in und)}/{len(und)} 맞음 | 틀린 문제: {', '.join(r['id'] for r in und if not r['ok']) or '없음'}")
+        raise SystemExit
     if args.full_check:  # 전수 점검이면
         full_check(args.limit, args.fixed_age, _ids_in(args.recheck) if args.recheck else None)  # 점검만 하고
         raise SystemExit  # 끝냅니다 (보통 시험은 돌리지 않음)
