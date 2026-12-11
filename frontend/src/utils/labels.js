@@ -455,6 +455,7 @@ export const MYPAGE = {
   errors: {
     common: "처리하지 못했어요. 잠시 후 다시 시도해 주세요.",
     removeFailed: "저장을 해제하지 못했어요. 잠시 후 다시 시도해 주세요.",
+    saveFailed: "저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
   },
   nameSuffix: "님",
   menuLabel: "마이페이지 메뉴",
@@ -490,7 +491,7 @@ export const MYPAGE = {
     title: "내 정보 수정",
     account: "계정 정보",
     email: { label: "이메일", helper: "이메일은 바꿀 수 없어요" },
-    nickname: { label: "닉네임", helper: "닉네임은 바꿀 수 없어요" },
+    nickname: { label: "닉네임", helper: "닉네임은 바꿀 수 없어요", placeholder: "설정하지 않았어요" },
     conditions: {
       title: "저장된 내 조건",
       editLink: "조건 수정 ›",
@@ -503,6 +504,13 @@ export const MYPAGE = {
       placeholder: "YYYY. MM. DD",
       helper: "만 나이로 바꿔서 추천과 판정에 사용해요. 아래 조건의 나이에도 반영돼요.",
       save: "저장",
+      saved: "저장했어요. 추천과 판정에 바로 사용돼요.",
+      unchanged: "바뀐 내용이 없어요",
+      errors: {
+        required: "생년월일을 입력해 주세요",
+        invalid: "생년월일을 1999. 05. 12처럼 입력해 주세요",
+        future: "오늘 이후 날짜는 입력할 수 없어요",
+      },
     },
     chips: {
       age: (age) => `${age}세`,
