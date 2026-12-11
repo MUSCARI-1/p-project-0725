@@ -51,6 +51,8 @@ pip install -r backend/requirements.txt
 pip install -r ai/requirements.txt      # Gemini 키를 쓸 때만
 ```
 
+`No module named 'flask_limiter'`가 나오면 이걸 안 한 것이다 (요청 횟수 제한 패키지가 늘었다).
+
 **2. `.env`에 `JWT_SECRET`**
 
 없으면 회원 API만 막히고 추천·상세·챗봇은 그대로 동작한다. 32자 이상이어야 한다.

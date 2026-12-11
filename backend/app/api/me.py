@@ -3,6 +3,7 @@ from datetime import datetime
 from flask import current_app, jsonify, request
 from sqlalchemy import func, select
 
+from .. import limits
 from ..errors import invalid, not_found
 from ..extensions import db
 from ..models import Policy, UserFavorite
@@ -20,6 +21,7 @@ def get_me():
 
 
 @bp.delete("/me")
+@limits.password_failures()
 def delete_me():
     user = auth_service.current_user()
     password = parse_delete_account_request(json_body())
@@ -32,6 +34,7 @@ def delete_me():
 
 
 @bp.get("/me/today")
+@limits.per_ip("LIMIT_AI")
 def get_today():
     user = auth_service.current_user()
     return jsonify(today_service.build_today(user, today_kst(), current_app.config["AI_BATCH_SIZE"]))
