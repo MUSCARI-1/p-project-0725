@@ -163,7 +163,24 @@ def parse_chat_request(body: dict) -> dict:
         "history": [{"role": h["role"], "content": h["content"][:HISTORY_CONTENT_MAX]} for h in history],
         # 정책을 안 고르고 물었을 때, AI가 사용자 지역·전국 정책을 먼저 찾게 하는 데 쓴다
         "region_code": _region_code(body.get("region_code")),
+        # 이어서 하는 대화면 앞 응답에서 받은 번호를 그대로 돌려보낸다. 없으면 새 대화로 저장한다
+        "session_id": _session_id(body.get("session_id")),
     }
+
+
+def _session_id(value) -> int | None:
+    if value is None:
+        return None
+    # 자바스크립트에서 숫자를 문자열로 보내는 일이 잦아서 둘 다 받는다
+    if isinstance(value, bool) or not isinstance(value, (int, str)):
+        raise invalid("session_id 는 숫자여야 합니다.")
+    try:
+        number = int(value)
+    except ValueError:
+        raise invalid("session_id 는 숫자여야 합니다.") from None
+    if number <= 0:
+        raise invalid("session_id 는 1 이상이어야 합니다.")
+    return number
 
 
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")

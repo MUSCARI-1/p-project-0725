@@ -136,3 +136,32 @@ class UserFavorite(db.Model):
         String(30), ForeignKey("policies.policy_id", ondelete="CASCADE"), primary_key=True
     )
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+
+
+# 챗봇 대화 한 건이다. 화면 왼쪽 목록에서 고르면 그 대화를 이어서 볼 수 있게 저장한다.
+# 동의(users.chat_consent)한 회원만 저장하고, 게스트 대화는 저장하지 않는다.
+class ChatSession(db.Model):
+    __tablename__ = "chat_sessions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    # 목록에 보여 줄 이름이다. 첫 질문 앞부분을 잘라서 쓴다
+    title: Mapped[str] = mapped_column(String(100), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+    # 목록을 최근 대화 순으로 정렬하는 기준이다. 말이 오갈 때마다 갱신한다
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, index=True)
+
+
+# 대화 안의 말 한 마디다. role 은 user 또는 assistant 로, POST /api/chat 의 history 와 같은 모양이다.
+# 그래야 저장한 대화를 변환 없이 history 로 되돌려 보낼 수 있다
+class ChatMessage(db.Model):
+    __tablename__ = "chat_messages"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    session_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("chat_sessions.id", ondelete="CASCADE"), index=True
+    )
+    role: Mapped[str] = mapped_column(String(10))
+    # 긴 답변이 들어오므로 Text 를 쓴다. 저장 전에 길이를 자른다
+    content: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)

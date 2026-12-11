@@ -201,9 +201,12 @@ IP별로 센다. 넘으면 429를 준다. 값은 `app/config.py`의 `LIMIT_*`에
   "question": "알바 소득도 포함돼요?",
   "policy_id": "20261123005400214892",
   "region_code": "11380",
+  "session_id": 12,
   "history": [{ "role": "user", "content": "..." }, { "role": "assistant", "content": "..." }]
 }
 ```
+
+`session_id`는 선택이다. 이어서 하는 대화면 앞 응답에서 받은 번호를 그대로 돌려보내고, 없으면 새 대화로 저장한다. 응답에도 `session_id`가 같이 나가는데, 저장하지 않은 경우(게스트·미동의)에는 `null`이다. 자세한 것은 아래 「챗봇 대화 기록」 절을 보라.
 
 응답은 `{ "answer": "...", "sources": [{ "policy_id": "...", "text": "참고한 원문", "name": "정책 이름", "url": "공고 링크" }], "conditions": [...], "quick_replies": [...] }` 형식이다. `url`이 없으면 빈 문자열이다. `policy_id`는 선택이고, `history`는 최대 20개까지 받는다. `history`의 `content`는 1000자가 넘으면 앞 1000자만 AI에 넘긴다(에러는 아니다).
 
@@ -370,7 +373,9 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 |---|---|---|
 | 챗봇 대화 (`POST /api/chat`) | O | |
 | 그 대화 안에서 바로 추천 (`conditions`·`quick_replies`) | O | |
+| **대화 내용을 저장** (화면 왼쪽 기록 목록) | | O |
 | 추천 요청의 상황 문장에서 뽑은 단어를 `ai_keywords`에 저장 | | O |
+| **대화에서 뽑은 단어**를 `ai_keywords`에 저장 | | O |
 | 저장해 둔 단어로 다음에 맞춤 추천 (`GET /api/me/today`) | | O |
 
 사용자가 방금 입력한 말을 그 요청 안에서 처리하는 것은 추천 입력 폼과 다르지 않다. 게스트도 똑같이
@@ -382,10 +387,59 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
   "언제 동의받았는지"를 따질 근거라서 고쳐 쓸 수 있으면 안 된다.
 - **같은 답을 다시 보내면 시각이 밀리지 않는다.** 프로필을 저장할 때마다 동의 값을 함께 보내도
   "마지막으로 답한 시각"이 유지된다.
-- **철회하면 모아 둔 단어도 지운다.** `ai_keywords`와 `ai_keywords_updated_at`을 비운다. 남겨 두면
-  철회한 뒤에도 추천에 쓰이게 된다. 「오늘의 추천」 캐시는 `input_hash`에 키워드가 들어가서 저절로
+- **철회하면 모아 둔 것을 지운다.** `ai_keywords`와 `ai_keywords_updated_at`을 비우고, 저장해 둔
+  대화도 모두 지운다. 남겨 두면 철회한 뒤에도 추천에 쓰이고, 동의 없이 남은 기록이 된다. 「오늘의 추천」 캐시는 `input_hash`에 키워드가 들어가서 저절로
   다시 계산된다.
 - 동의는 프로필 값이 아니라서 `profile_updated_at`을 건드리지 않는다.
+
+### 챗봇 대화 기록 (`GET·DELETE /api/me/chats`)
+
+화면 왼쪽 목록에서 지난 대화를 골라 이어 보기 위한 것이다. **동의(`chat_consent`)한 회원의 대화만 쌓인다.** 게스트와 미동의 회원은 저장하지 않고, 그 상태로도 챗봇은 그대로 동작한다.
+
+저장은 덤이라서, 저장에 실패해도 챗봇 답변은 그대로 나간다.
+
+#### `GET /api/me/chats` — 목록
+
+```json
+{
+  "total": 2,
+  "results": [
+    { "session_id": 12, "title": "월세가 너무 부담돼요", "message_count": 6,
+      "created_at": "2026-12-11T18:40:00", "updated_at": "2026-12-11T18:52:00" }
+  ]
+}
+```
+
+`updated_at` 내림차순(최근 대화 먼저)이다. `title`은 첫 질문 앞 100자를 잘라서 쓴다. 한 회원이 가질 수 있는 대화는 **30개**까지고, 넘으면 오래된 것부터 지운다.
+
+#### `GET /api/me/chats/<session_id>` — 한 대화 열기
+
+```json
+{
+  "session_id": 12,
+  "title": "월세가 너무 부담돼요",
+  "messages": [{ "role": "user", "content": "...", "created_at": "..." }]
+}
+```
+
+`messages`는 **오래된 것부터**이고 최근 20개까지다. `role`·`content`만 뽑으면 `POST /api/chat`의 `history`와 같은 모양이라, 변환 없이 그대로 다시 보낼 수 있다.
+
+#### `DELETE /api/me/chats/<session_id>` — 한 대화 지우기
+
+`{ "deleted": true }`를 준다.
+
+- **남의 대화 번호를 넣으면 404다.** 403이 아닌 이유는, 403을 주면 "그 번호의 대화가 있긴 하다"는 사실이 새기 때문이다. 남의 번호를 `POST /api/chat`에 넣어도 그 대화에 끼어들 수 없다.
+- **동의를 철회하면 쌓였던 대화도 함께 지운다.** 동의 없이 남은 기록이 있으면 철회한 의미가 없다.
+- 탈퇴하면 대화와 그 안의 말까지 지운다.
+
+### 대화에서 뽑는 관심 단어
+
+`ai_keywords`를 모으는 자리가 하나 늘었다. 원래는 추천 요청의 상황 문장(`understand_message`)뿐이었는데, 챗봇 대화에서도 뽑는다(`ai.keywords_from_chat`). 둘 다 같은 칸에 저장되고 「오늘의 추천」 정렬에 쓰인다.
+
+**사용자 말이 3개 쌓일 때마다 한 번만 뽑는다.** 대화가 언제 끝나는지 알 수 없어서 정한 기준이다. 말할 때마다 뽑으면 그만큼 AI 호출이 늘어 챗봇 응답이 느려지고 요금도 더 나간다.
+
+- 동의하지 않았으면 뽑지 않는다.
+- 못 뽑았으면(빈 결과·AI 실패) 예전 단어를 지우지 않는다.
 
 ### GET /api/me/favorites
 

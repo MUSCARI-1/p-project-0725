@@ -8,6 +8,7 @@ from ..errors import invalid, not_found
 from ..extensions import db
 from ..models import Policy, UserFavorite
 from ..services import auth as auth_service
+from ..services import chats as chats_service
 from ..services import serializers
 from ..services import today as today_service
 from ..services.validators import parse_chat_consent, parse_delete_account_request, parse_profile_update
@@ -69,6 +70,8 @@ def _apply_chat_consent(user, consent: bool | None) -> None:
         # 오늘의 추천 캐시는 input_hash에 keywords가 들어가서 저절로 다시 계산된다
         user.ai_keywords = []
         user.ai_keywords_updated_at = None
+        # 저장해 둔 대화도 지운다. 동의 없이 남은 대화 기록이 있으면 철회한 의미가 없다
+        chats_service.delete_all(user)
     user.chat_consent = consent
     user.chat_consent_at = datetime.now()
 
@@ -127,3 +130,24 @@ def remove_favorite(policy_id: str):
         db.session.delete(row)
         db.session.commit()
     return jsonify(policy_id=policy_id, favorited=False)
+
+
+# ---------- 챗봇 대화 기록 ----------
+# 동의(chat_consent)한 회원의 대화만 쌓인다. 동의하지 않았으면 목록이 늘 비어 있고,
+# 그 상태로도 챗봇은 그대로 동작한다. 동의를 철회하면 쌓였던 대화도 함께 지워진다.
+
+
+@bp.get("/me/chats")
+def list_chats():
+    return jsonify(chats_service.list_sessions(auth_service.current_user()))
+
+
+@bp.get("/me/chats/<int:session_id>")
+def read_chat(session_id):
+    return jsonify(chats_service.read_session(auth_service.current_user(), session_id))
+
+
+@bp.delete("/me/chats/<int:session_id>")
+def delete_chat(session_id):
+    chats_service.delete_session(auth_service.current_user(), session_id)
+    return jsonify(deleted=True)
