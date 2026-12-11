@@ -3,6 +3,7 @@ import PageLayout from "../../../components/layout/PageLayout";
 import PageContainer from "../../../components/layout/PageContainer";
 import HeroCard from "../../../components/home/HeroCard";
 import LoginPromoCard from "../../../components/home/LoginPromoCard";
+import MemberCard from "../../../components/home/MemberCard";
 import CategoryGrid from "../../../components/home/CategoryGrid";
 import DeadlinePolicies from "../../../components/home/DeadlinePolicies";
 import AiQuestionExamples from "../../../components/home/AiQuestionExamples";
@@ -47,7 +48,7 @@ const toRecentItem = (policy) => ({
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const { isLoggedIn, isAuthLoading } = useAuth();
+  const { user, isLoggedIn, isAuthLoading, logout } = useAuth();
   const meta = useAsync(getMeta);
   const deadline = useAsync(() =>
     searchPolicies({ sort: "deadline", size: LIST_SIZE }),
@@ -55,6 +56,12 @@ export default function HomePage() {
   const recent = useAsync(() =>
     searchPolicies({ sort: "registered", days: RECENT_DAYS, size: LIST_SIZE }),
   );
+
+  // 로그아웃하면 서비스 홈으로 간다 (이미 홈이라 로그인 안내 카드로 바뀐다)
+  const handleLogout = () => {
+    logout();
+    navigate(ROUTES.home);
+  };
 
   const policyCount =
     meta.status === "success"
@@ -69,8 +76,14 @@ export default function HomePage() {
             policyCount={policyCount}
             onSubmit={(text) => goToFind(navigate, text)}
           />
-          {/* 로그인 상태에서는 로그인 권유 카드를 보이지 않는다 */}
-          {!isLoggedIn && (
+          {/* 로그인 상태는 계정 카드, 아니면 로그인 안내 카드. 확인 중에는 안내 카드의 자리만 잡는다 */}
+          {isLoggedIn ? (
+            <MemberCard
+              nickname={user?.nickname}
+              onLogout={handleLogout}
+              // savedCount, deadlineCount: 마이페이지 작업에서 저장 목록 API 값을 넘긴다
+            />
+          ) : (
             <LoginPromoCard
               loginTo={ROUTES.login}
               signupTo={ROUTES.signup}

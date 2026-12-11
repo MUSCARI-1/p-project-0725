@@ -1,0 +1,92 @@
+/* 틀과 글자 모양은 LoginPromoCard와 같다 */
+.card {
+  composes: card from "../LoginPromoCard/LoginPromoCard.module.css";
+  /* 인사말 한 줄(238px)이 줄바꿈 없이 들어가도록 좌우 여백만 줄인다 */
+  padding-inline: var(--space-5);
+}
+
+.lead {
+  composes: lead from "../LoginPromoCard/LoginPromoCard.module.css";
+}
+
+.leadLine {
+  composes: leadLine from "../LoginPromoCard/LoginPromoCard.module.css";
+}
+
+.leadStrong {
+  composes: leadStrong from "../LoginPromoCard/LoginPromoCard.module.css";
+}
+
+.description {
+  composes: description from "../LoginPromoCard/LoginPromoCard.module.css";
+}
+
+.tiles {
+  composes: tiles from "../LoginPromoCard/LoginPromoCard.module.css";
+}
+
+.tile {
+  composes: tile from "../LoginPromoCard/LoginPromoCard.module.css";
+  position: relative;
+}
+
+.tileIcon {
+  composes: tileIcon from "../LoginPromoCard/LoginPromoCard.module.css";
+}
+
+.tileLabel {
+  composes: tileLabel from "../LoginPromoCard/LoginPromoCard.module.css";
+}
+
+/* 타일 오른쪽 위 "N건" */
+.tileCount {
+  position: absolute;
+  top: var(--space-5);
+  right: var(--space-4);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-brand);
+}
+
+/* 아래 링크 줄: 알림 설정 | 내 정보 수정 | 로그아웃 */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linkItem + .linkItem::before {
+  content: "";
+  display: inline-block;
+  width: 1px;
+  height: var(--space-3);
+  margin-inline: var(--space-3);
+  background: var(--color-border-default);
+  vertical-align: middle;
+}
+
+.link {
+  padding: var(--space-1);
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--color-text-brand);
+  outline-offset: 2px;
+}
