@@ -6,6 +6,7 @@ import NotFoundPage from "./pages/entry/NotFoundPage.jsx";
 import LoginPage from "./pages/account/LoginPage";
 import SignupPage from "./pages/account/SignupPage";
 import MyPageSavedPage from "./pages/account/MyPage/SavedPage";
+import MyPageAlertsPage from "./pages/account/MyPage/AlertsPage";
 import ApiTestPage from "./pages/dev/ApiTestPage.jsx";
 import ComponentsPage from "./pages/dev/ComponentsPage.jsx";
 import PolicyComponentsPage from "./pages/dev/PolicyComponentsPage.jsx";
@@ -31,6 +32,7 @@ export default function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
             <Route path="/mypage/saved" element={<MyPageSavedPage />} />
+            <Route path="/mypage/alerts" element={<MyPageAlertsPage />} />
             <Route path="/dev/api-test" element={<ApiTestPage />} />
             <Route path="/dev/components" element={<ComponentsPage />} />
             <Route
