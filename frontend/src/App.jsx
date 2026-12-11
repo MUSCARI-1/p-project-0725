@@ -5,6 +5,7 @@ import SearchPage from "./pages/entry/SearchPage";
 import NotFoundPage from "./pages/entry/NotFoundPage.jsx";
 import LoginPage from "./pages/account/LoginPage";
 import SignupPage from "./pages/account/SignupPage";
+import RequireAuth from "./components/layout/RequireAuth";
 import MyPageLayout from "./pages/account/MyPage/MyPageLayout";
 import MyPageSavedPage from "./pages/account/MyPage/SavedPage";
 import MyPageAlertsPage from "./pages/account/MyPage/AlertsPage";
@@ -33,10 +34,12 @@ export default function App() {
             <Route path="/search" element={<SearchPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
-            <Route element={<MyPageLayout />}>
-              <Route path="/mypage/saved" element={<MyPageSavedPage />} />
-              <Route path="/mypage/alerts" element={<MyPageAlertsPage />} />
-              <Route path="/mypage/profile" element={<MyPageProfilePage />} />
+            <Route element={<RequireAuth />}>
+              <Route element={<MyPageLayout />}>
+                <Route path="/mypage/saved" element={<MyPageSavedPage />} />
+                <Route path="/mypage/alerts" element={<MyPageAlertsPage />} />
+                <Route path="/mypage/profile" element={<MyPageProfilePage />} />
+              </Route>
             </Route>
             <Route path="/dev/api-test" element={<ApiTestPage />} />
             <Route path="/dev/components" element={<ComponentsPage />} />
