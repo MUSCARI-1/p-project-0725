@@ -1,0 +1,15 @@
+/* 피그마: 헤더 아래 약 104px에서 시작, 아래도 같은 여백 뒤 푸터. 내용이 짧으면 푸터는 화면 맨 아래 */
+.page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-block: calc(var(--space-12) * 2 + var(--space-2));
+}
+
+@media (max-width: 767px) {
+  .page {
+    padding-block: var(--space-12);
+  }
+}
