@@ -335,6 +335,12 @@ export const STATE_PANEL = {
   },
 };
 
+// 404 화면 버튼
+export const NOT_FOUND = {
+  home: "홈으로",
+  back: "이전 화면",
+};
+
 // 판정 결과 (eligibility)
 export const ELIGIBILITY = {
   eligible: "가능",
