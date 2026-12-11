@@ -79,6 +79,7 @@ export default function SavedPage() {
               <PolicyCard
                 policy={policy}
                 variant="saved"
+                detailHref={ROUTES.policy(policy.policy_id)}
                 isSaved
                 onToggleSave={unsave}
                 headingLevel={3}

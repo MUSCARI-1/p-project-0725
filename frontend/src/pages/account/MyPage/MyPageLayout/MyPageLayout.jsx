@@ -1,4 +1,4 @@
-import { Link, Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import PageLayout from "../../../../components/layout/PageLayout";
 import PageContainer from "../../../../components/layout/PageContainer";
 import { useAuth } from "../../../../contexts/AuthContext.jsx";
@@ -16,15 +16,21 @@ const MENU = [
 // 마이페이지 공통 틀: 웹은 왼쪽 메뉴, 모바일은 위쪽 탭
 // 세 화면(저장한 정책·마감 알림 신청·내 정보 수정)이 이 틀 안에 들어가고,
 // 이름·개수 같은 공통 데이터는 여기서 한 번만 가져와 화면에 넘긴다 (useMyPage 참고)
-// 로그아웃 버튼은 화면만 있다 (동작은 다음 단계에서 연결)
 const countText = (count) =>
   count === null || count === undefined ? "-" : count;
 
 export default function MyPageLayout() {
-  const { token } = useAuth();
+  const { token, logout } = useAuth();
+  const navigate = useNavigate();
   const { pathname } = useLocation();
   const data = useMyPageData(token);
   const { me, favorites, alerts } = data;
+
+  // 헤더의 로그아웃 버튼과 같다: 로그아웃하고 서비스 홈으로
+  const handleLogout = () => {
+    logout();
+    navigate(ROUTES.home);
+  };
 
   const active = MENU.find((menu) => menu.to === pathname)?.key;
   const user = me.data;
@@ -58,7 +64,11 @@ export default function MyPageLayout() {
                   <p className={styles.email}>{user?.email}</p>
                 </div>
                 {/* 모바일에는 헤더에 로그아웃이 없어서 프로필 카드에 둔다 */}
-                <button type="button" className={styles.logoutCompact}>
+                <button
+                  type="button"
+                  className={styles.logoutCompact}
+                  onClick={handleLogout}
+                >
                   {MYPAGE.menu.logout}
                 </button>
               </div>
@@ -112,7 +122,11 @@ export default function MyPageLayout() {
                 })}
               </ul>
               <div className={styles.logoutRow}>
-                <button type="button" className={styles.logoutButton}>
+                <button
+                  type="button"
+                  className={styles.logoutButton}
+                  onClick={handleLogout}
+                >
                   {MYPAGE.menu.logout}
                 </button>
               </div>
