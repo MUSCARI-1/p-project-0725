@@ -6,6 +6,9 @@ export const ROUTES = {
   chat: "/chat",
   login: "/login",
   signup: "/signup",
+  mypageSaved: "/mypage/saved",
+  mypageAlerts: "/mypage/alerts",
+  mypageProfile: "/mypage/profile",
   policy: (policyId) => `/policies/${encodeURIComponent(policyId)}`,
   search: "/search",
   searchByCategory: (category) =>

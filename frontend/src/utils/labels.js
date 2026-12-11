@@ -442,3 +442,64 @@ export const AUTH = {
     common: "처리하지 못했어요. 잠시 후 다시 시도해 주세요.",
   },
 };
+
+// 마이페이지 (/mypage/saved, /mypage/alerts, /mypage/profile)
+export const MYPAGE = {
+  title: "마이페이지",
+  nameSuffix: "님",
+  menuLabel: "마이페이지 메뉴",
+  summary: { saved: "저장한 정책", alerts: "마감 알림" },
+  menu: {
+    saved: "저장한 정책",
+    alerts: "마감 알림 신청",
+    profile: "내 정보 수정",
+    logout: "로그아웃",
+  },
+  saved: {
+    title: "저장한 정책",
+    count: (count) => `${count}개`,
+  },
+  alerts: {
+    title: "마감 알림 신청",
+    count: (count) => `${count}개`,
+    settingsLink: "알림 받는 방법 설정 ›",
+    notice: "신청한 정책의 마감이 다가오면 웹 알림과 이메일로 알려 드려요.",
+    deadline: "마감일",
+    timing: (days) => `${days}일 전`,
+    toggleLabel: (name) => `${name} 마감 알림 받기`,
+    timingGroup: (name) => `${name} 알림 시점`,
+  },
+  profile: {
+    title: "내 정보 수정",
+    account: "계정 정보",
+    email: { label: "이메일", helper: "이메일은 바꿀 수 없어요" },
+    nickname: { label: "닉네임", helper: "닉네임은 바꿀 수 없어요" },
+    conditions: {
+      title: "저장된 내 조건",
+      editLink: "조건 수정 ›",
+      description: "오늘의 추천 정책과 판정에 사용돼요",
+      empty: "아직 저장된 조건이 없어요",
+      listLabel: "저장된 내 조건",
+    },
+    birth: {
+      label: "생년월일",
+      placeholder: "YYYY. MM. DD",
+      helper: "만 나이로 바꿔서 추천과 판정에 사용해요. 아래 조건의 나이에도 반영돼요.",
+      save: "저장",
+    },
+    chips: {
+      age: (age) => `${age}세`,
+      income: (amount) => `연소득 ${amount}만 원`,
+      incomeEstimated: (amount) => `추정 연소득 ${amount}만 원`,
+    },
+    withdraw: "회원 탈퇴",
+  },
+  withdraw: {
+    title: "정말 탈퇴할까요?",
+    description:
+      "저장한 정책과 내 조건이 모두 지워지고\n되돌릴 수 없어요.\n계속하려면 비밀번호를 입력해 주세요.",
+    password: { label: "비밀번호", placeholder: "비밀번호를 입력해 주세요" },
+    cancel: "취소",
+    confirm: "탈퇴하기",
+  },
+};
