@@ -8,5 +8,7 @@
 }
 
 .narrow {
-  max-width: var(--size-container-narrow);
+  /* .container와 같은 방식: 내용 폭 --size-container-narrow(440px) + 좌우 여백 2개.
+     border-box라 여백이 max-width 안에 들어가므로 더해 줘야 내용이 440px이 된다 */
+  max-width: calc(var(--size-container-narrow) + 2 * var(--size-page-padding));
 }

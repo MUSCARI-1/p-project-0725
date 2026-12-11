@@ -1,6 +1,6 @@
 /*
   PageContainer(narrow) 자체가 카드가 된다.
-  폭 --size-container-narrow(440px) 안에서 양옆 여백(--size-page-padding, 40px)이 카드 안쪽 여백 역할을 함
+  내용 폭은 --size-container-narrow(440px)이고, 양옆 여백(--size-page-padding)이 카드 안쪽 여백 역할을 함
 */
 .card {
   margin-top: calc(var(--space-12) + var(--space-1));
