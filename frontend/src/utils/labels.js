@@ -53,7 +53,10 @@ export const HOME = {
     saved: "저장한 정책",
     deadline: "마감 임박",
     count: (n) => `${n.toLocaleString("ko-KR")}건`,
+    mypage: "마이페이지",
     linksLabel: "계정 메뉴",
+    alerts: "알림 설정",
+    profile: "내 정보 수정",
     logout: "로그아웃",
   },
   categories: {

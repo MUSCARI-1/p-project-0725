@@ -8,14 +8,11 @@ import {
 } from "../../../../api.js";
 import useAsync from "../../../../hooks/useAsync.js";
 import useSessionExpired from "../../../../hooks/useSessionExpired.js";
+import { isUpcoming } from "../../../../utils/deadline.js";
 import { toMyPageMessage } from "../../../../utils/mypageErrors.js";
 
 // 한 번에 가져오는 관심 정책 수. 서버가 허용하는 최대값(백엔드 README: size 최대 100)
 const FAVORITES_SIZE = 100;
-
-// 마감이 아직 지나지 않은 정책 (days_left가 0 이상). 상시 모집(null)과 마감된 정책(음수)은 알림 대상이 아니다
-export const isUpcoming = (policy) =>
-  typeof policy.days_left === "number" && policy.days_left >= 0;
 
 // 마이페이지 세 화면이 함께 쓰는 데이터 (왼쪽 메뉴의 이름·개수도 여기서 나온다)
 // 화면을 오가도 다시 불러오지 않게 공통 틀(MyPageLayout)이 한 번만 가져온다

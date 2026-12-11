@@ -3,12 +3,11 @@ import { Link } from "react-router-dom";
 import Button from "../../../../components/ui/Button";
 import StatePanel from "../../../../components/ui/StatePanel";
 import Toggle from "../../../../components/ui/Toggle";
-import { getDeadlineDate } from "../../../../utils/deadline.js";
+import { getDeadlineDate, isUpcoming } from "../../../../utils/deadline.js";
 import { formatDday } from "../../../../utils/format.js";
 import { MYPAGE } from "../../../../utils/labels.js";
 import { toMyPageMessage } from "../../../../utils/mypageErrors.js";
 import { ROUTES } from "../../../../utils/routes.js";
-import { isUpcoming } from "../MyPageLayout/useMyPageData.js";
 import useMyPage from "../MyPageLayout/useMyPage.js";
 import styles from "./AlertsPage.module.css";
 
