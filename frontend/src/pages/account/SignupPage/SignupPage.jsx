@@ -1,13 +1,15 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate, useLocation } from "react-router-dom";
 import PageLayout from "../../../components/layout/PageLayout";
 import PageContainer from "../../../components/layout/PageContainer";
 import TextField from "../../../components/ui/TextField";
 import Button from "../../../components/ui/Button";
 import { signup } from "../../../api.js";
+import { useAuth } from "../../../contexts/AuthContext.jsx";
 import { AUTH } from "../../../utils/labels.js";
 import { ROUTES } from "../../../utils/routes.js";
 import { toAuthError } from "../../../utils/authErrors.js";
+import { getRedirectTarget } from "../../../utils/authRedirect.js";
 import {
   EMAIL_MAX_LENGTH,
   NICKNAME_MAX_LENGTH,
@@ -25,9 +27,13 @@ const EMPTY_VALUES = {
   nickname: "",
 };
 
-// 입력값은 이 컴포넌트 안에서만 들고 있다. 로그인 상태 저장과 성공 후 이동은 다음 단계(AuthContext)에서 붙인다
+// 입력값은 이 컴포넌트 안에서만 들고 있다.
+// 성공하면 AuthContext에 로그인 상태를 저장하고, 로그인 버튼을 누르기 전 화면(없으면 서비스 홈)으로 돌아간다
 export default function SignupPage() {
   const text = AUTH.signup;
+  const { login: saveLogin, isLoggedIn, isAuthLoading } = useAuth();
+  const location = useLocation();
+  const redirectTo = getRedirectTarget(location.state);
   const [values, setValues] = useState(EMPTY_VALUES);
   const [errors, setErrors] = useState({});
   // 화면 전체에 보여 줄 오류 (요청 횟수 초과, 서버 오류 등)
@@ -72,8 +78,8 @@ export default function SignupPage() {
         // 선택 항목: 비어 있으면 api.js가 보내지 않는다
         nickname: values.nickname.trim(),
       });
-      // TODO(다음 단계): result = { token, user }를 AuthContext에 저장하고 성공 후 화면으로 이동
-      void result;
+      // 로그인 상태가 되면 아래 isLoggedIn 처리가 redirectTo로 이동시킨다
+      saveLogin(result);
     } catch (error) {
       const { field, message } = toAuthError(error);
       // 이메일·닉네임은 남기고 비밀번호만 비운 뒤 다시 입력하게 함
@@ -89,6 +95,18 @@ export default function SignupPage() {
       setIsSubmitting(false);
     }
   };
+
+  // 이미 로그인한 상태(또는 방금 로그인·가입에 성공)면 이 화면 대신 원래 가려던 곳으로 보냄.
+  // 뒤로 가기에서 이 화면이 다시 나오지 않게 replace로 이동한다
+  if (isLoggedIn) return <Navigate to={redirectTo} replace />;
+  // 저장된 로그인 정보를 확인하는 동안에는 폼이 잠깐 보였다 사라지지 않게 비워 둔다
+  if (isAuthLoading) {
+    return (
+      <PageLayout>
+        <PageContainer />
+      </PageLayout>
+    );
+  }
 
   return (
     <PageLayout>
@@ -162,7 +180,11 @@ export default function SignupPage() {
 
         <p className={styles.switch}>
           {text.switchPrompt}
-          <Link to={ROUTES.login} className={styles.switchLink}>
+          <Link
+            to={ROUTES.login}
+            state={location.state}
+            className={styles.switchLink}
+          >
             {text.switchLink}
           </Link>
         </p>
