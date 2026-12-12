@@ -53,32 +53,6 @@
   border-radius: var(--radius-md);
 }
 
-.switch {
-  display: flex;
-  align-items: center;
-  /* 피그마 6px = 간격 토큰 4px의 1.5배 */
-  gap: calc(var(--space-1) * 1.5);
-  margin: var(--space-5) 0 0;
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-caption);
-  color: var(--color-text-secondary);
-}
-
-.switchLink {
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-brand);
-  text-decoration: none;
-}
-
-.switchLink:hover {
-  text-decoration: underline;
-}
-
-.switchLink:focus-visible {
-  outline: 2px solid var(--color-text-brand);
-  outline-offset: 2px;
-}
-
 @media (max-width: 767px) {
   /* 모바일 디자인이 없어서 카드 테두리만 없애고 폼을 화면 폭에 맞춤 */
   .card {

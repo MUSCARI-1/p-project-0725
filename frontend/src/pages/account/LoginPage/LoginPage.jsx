@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Link, Navigate, useLocation } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
 import PageLayout from "../../../components/layout/PageLayout";
 import PageContainer from "../../../components/layout/PageContainer";
 import TextField from "../../../components/ui/TextField";
 import Button from "../../../components/ui/Button";
+import AuthSwitchLink from "../../../components/ui/AuthSwitchLink";
 import { login } from "../../../api.js";
 import { useAuth } from "../../../contexts/AuthContext.jsx";
 import { AUTH } from "../../../utils/labels.js";
@@ -133,16 +134,12 @@ export default function LoginPage() {
           </Button>
         </form>
 
-        <p className={styles.switch}>
-          {text.switchPrompt}
-          <Link
-            to={ROUTES.signup}
-            state={location.state}
-            className={styles.switchLink}
-          >
-            {text.switchLink}
-          </Link>
-        </p>
+        <AuthSwitchLink
+          prompt={text.switchPrompt}
+          linkLabel={text.switchLink}
+          to={ROUTES.signup}
+          state={location.state}
+        />
       </PageContainer>
     </PageLayout>
   );
