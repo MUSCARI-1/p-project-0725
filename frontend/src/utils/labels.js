@@ -29,7 +29,7 @@ export const HOME = {
     leadStrong: "자격 판정",
     leadRest: "까지 이용할 수 있어요",
     descriptionLines: [
-      "저장 · 마감 알림 · 맞춤 추천은",
+      "저장 · 마감 확인 · 맞춤 추천은",
       "로그인 후 이용할 수 있어요",
     ],
     saved: "저장한 정책",
@@ -47,8 +47,8 @@ export const HOME = {
     greetingNoName: "안녕하세요!",
     leadSecond: "오늘도 내게 맞는 정책을 확인해 보세요",
     descriptionLines: [
-      "저장한 정책과 마감 알림을",
-      "한곳에서 관리할 수 있어요",
+      "저장한 정책과 마감 임박 정책을",
+      "한곳에서 확인할 수 있어요",
     ],
     saved: "저장한 정책",
     deadline: "마감 임박",
@@ -167,7 +167,7 @@ export const SEARCH = {
 export const LOGIN_PROMPT = {
   save: {
     title: "로그인하고 저장해 보세요",
-    description: "관심 정책을 저장하면 마감 전에 알려 드려요.",
+    description: "관심 정책을 저장하면 마이페이지에서 마감까지 남은 일수를 볼 수 있어요.",
   },
   alarm: {
     title: "로그인하고 알림 받아 보세요",
@@ -219,7 +219,7 @@ export const LANDING = {
     ],
     evidence: "근거 · “[공고문의 소득 기준 문장]”",
     floatEvidence: "원문 근거 확인",
-    floatAlarm: "마감 7일 전 알림",
+    floatAlarm: "마감 D-7 확인",
   },
   // 판정 결과 배지
   eligibility: {
@@ -299,8 +299,8 @@ export const LANDING = {
       {
         key: "apply",
         title: "신청까지 안내",
-        description: "서류 체크리스트와 마감 알림으로 신청을 놓치지 않게 도와요.",
-        screen: "정책 상세 · 알림",
+        description: "제출 서류는 체크리스트로, 마감까지 남은 기간은 D-day로 보여 드려요.",
+        screen: "정책 상세 · 마감",
       },
     ],
   },
@@ -310,8 +310,8 @@ export const LANDING = {
     reasonLead: "[공고문 앞부분 문장].",
     reasonQuote: "[공고문의 연령 조건 문장]",
     question: "알바 소득도 포함돼요?",
-    alarmToggle: "마감 알림",
-    alarmDays: ["7일 전", "3일 전", "1일 전"],
+    alarmToggle: "마감 임박",
+    alarmDays: ["D-30", "D-7", "D-1"],
     items: [
       {
         key: "reason",
@@ -333,9 +333,9 @@ export const LANDING = {
       },
       {
         key: "alarm",
-        title: "마감 전에 알려 드려요",
+        title: "마감까지 남은 일수를 보여 드려요",
         description:
-          "저장한 정책의 신청 마감이 다가오면 7일 · 3일 · 1일 전에 알려 드려요.",
+          "저장한 정책의 신청 마감까지 며칠 남았는지 마이페이지에서 한눈에 볼 수 있어요.",
       },
     ],
   },
@@ -350,7 +350,7 @@ export const LANDING = {
     titleLines: ["지금 내 상황으로", "받을 수 있는 정책을 확인해 보세요"],
     description: "로그인 없이도 자격 판정까지 이용할 수 있어요",
     button: "내 상황 입력하고 시작하기",
-    illustrationAlt: "노트북으로 정책을 찾아보는 청년과 정책 카드, 알림 아이콘",
+    illustrationAlt: "노트북으로 정책을 찾아보는 청년과 정책 카드, 시계 아이콘",
   },
 };
 
@@ -427,7 +427,7 @@ export const INCOME_HELPER = {
 export const AUTH = {
   login: {
     title: "로그인",
-    description: "저장한 정책과 마감 알림을 이어서 확인하세요",
+    description: "저장한 정책과 마감 임박 정책을 이어서 확인하세요",
     email: { label: "이메일", placeholder: "이메일을 입력해 주세요" },
     password: { label: "비밀번호", placeholder: "비밀번호를 입력해 주세요" },
     submit: "로그인",
@@ -436,7 +436,7 @@ export const AUTH = {
   },
   signup: {
     title: "회원가입",
-    description: "가입하면 저장 · 마감 알림 · 맞춤 추천을 이용할 수 있어요",
+    description: "가입하면 저장 · 마감 확인 · 맞춤 추천을 이용할 수 있어요",
     email: {
       label: "이메일",
       placeholder: "example@email.com",
