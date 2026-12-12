@@ -1,4 +1,4 @@
-import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import PageLayout from "../../../../components/layout/PageLayout";
 import PageContainer from "../../../../components/layout/PageContainer";
 import { useAuth } from "../../../../contexts/AuthContext.jsx";
@@ -20,17 +20,10 @@ const countText = (count) =>
   count === null || count === undefined ? "-" : count;
 
 export default function MyPageLayout() {
-  const { token, logout } = useAuth();
-  const navigate = useNavigate();
+  const { token } = useAuth();
   const { pathname } = useLocation();
   const data = useMyPageData(token);
   const { me, favorites } = data;
-
-  // 헤더의 로그아웃 버튼과 같다: 로그아웃하고 서비스 홈으로
-  const handleLogout = () => {
-    logout();
-    navigate(ROUTES.home);
-  };
 
   const active = MENU.find((menu) => menu.to === pathname)?.key;
   const user = me.data;
@@ -63,14 +56,6 @@ export default function MyPageLayout() {
                   </p>
                   <p className={styles.email}>{user?.email}</p>
                 </div>
-                {/* 모바일에는 헤더에 로그아웃이 없어서 프로필 카드에 둔다 */}
-                <button
-                  type="button"
-                  className={styles.logoutCompact}
-                  onClick={handleLogout}
-                >
-                  {MYPAGE.menu.logout}
-                </button>
               </div>
 
               <ul className={styles.summary}>
@@ -121,15 +106,6 @@ export default function MyPageLayout() {
                   );
                 })}
               </ul>
-              <div className={styles.logoutRow}>
-                <button
-                  type="button"
-                  className={styles.logoutButton}
-                  onClick={handleLogout}
-                >
-                  {MYPAGE.menu.logout}
-                </button>
-              </div>
             </nav>
           </div>
 

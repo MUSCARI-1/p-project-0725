@@ -135,8 +135,7 @@
   list-style: none;
 }
 
-.menuLink,
-.logoutButton {
+.menuLink {
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -156,8 +155,7 @@
   cursor: pointer;
 }
 
-.menuLink:hover,
-.logoutButton:hover {
+.menuLink:hover {
   background: var(--color-bg-subtle);
 }
 
@@ -177,20 +175,6 @@
 .isActive .menuCount {
   font-weight: var(--font-weight-bold);
   color: var(--color-text-brand);
-}
-
-.logoutRow {
-  margin-top: calc(var(--space-1) / 2);
-  padding-top: calc(var(--space-1) / 2);
-  border-top: 1px solid var(--color-border-subtle);
-}
-
-.logoutButton {
-  color: var(--color-text-placeholder);
-}
-
-.logoutCompact {
-  display: none;
 }
 
 @media (max-width: 767px) {
@@ -226,20 +210,6 @@
     flex: 1;
   }
 
-  .logoutCompact {
-    display: block;
-    flex-shrink: 0;
-    padding: var(--space-2);
-    border: none;
-    background: none;
-    font-family: inherit;
-    font-size: var(--font-size-caption);
-    line-height: var(--line-height-caption);
-    color: var(--color-text-placeholder);
-    text-decoration: underline;
-    cursor: pointer;
-  }
-
   .summary {
     margin-top: var(--space-3);
   }
@@ -270,10 +240,6 @@
   }
 
   .menuCount {
-    display: none;
-  }
-
-  .logoutRow {
     display: none;
   }
 }

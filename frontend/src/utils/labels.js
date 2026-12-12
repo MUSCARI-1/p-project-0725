@@ -511,7 +511,6 @@ export const MYPAGE = {
     saved: "저장한 정책",
     alerts: "마감 임박",
     profile: "내 정보 수정",
-    logout: "로그아웃",
   },
   saved: {
     title: "저장한 정책",
