@@ -45,22 +45,48 @@ export const getRegions = () => request("/api/regions");
 export const recommend = (profile) =>
   request("/api/recommend", { method: "POST", body: JSON.stringify(profile) });
 
-export const getPolicy = (policyId) => request(`/api/policies/${encodeURIComponent(policyId)}`);
+export const getPolicy = (policyId) =>
+  request(`/api/policies/${encodeURIComponent(policyId)}`);
 
 export const searchPolicies = (params = {}) =>
   request(`/api/policies?${new URLSearchParams(params)}`);
 
 // region_code: 사용자가 조건 입력에서 고른 시군구 코드. 있으면 그 지역 정책을 먼저 찾아 답한다.
 // history: 최근 대화 (최대 20개)
-export const chat = ({ question, policy_id, region_code, history = [] }) =>
+// session_id: 이어서 하는 저장된 대화 번호. 응답의 session_id를 다음 질문에 그대로 돌려보낸다
+// token: 로그인했으면 넘긴다. 대화 저장에 동의한 회원이면 서버가 대화를 저장한다 (아니면 session_id가 null)
+export const chat = ({
+  question,
+  policy_id,
+  region_code,
+  history = [],
+  session_id,
+  token,
+}) =>
   request("/api/chat", {
     method: "POST",
+    token,
     body: JSON.stringify({
       question,
       policy_id: policy_id || undefined,
       region_code: region_code || undefined,
       history: history.slice(-20),
+      session_id: session_id || undefined,
     }),
+  });
+
+// 저장된 챗봇 대화 (대화 저장에 동의한 회원만 쌓인다)
+// 목록: { total, results: [{ session_id, title, message_count, created_at, updated_at }] } 최근 대화 먼저
+export const getChats = (token) => request("/api/me/chats", { token });
+
+// 한 대화: { session_id, title, messages: [{ role, content, created_at }] } 오래된 말부터
+export const getChatSession = (token, sessionId) =>
+  request(`/api/me/chats/${encodeURIComponent(sessionId)}`, { token });
+
+export const deleteChatSession = (token, sessionId) =>
+  request(`/api/me/chats/${encodeURIComponent(sessionId)}`, {
+    method: "DELETE",
+    token,
   });
 
 // 회원. 성공하면 { token, user: { id, email, nickname } }
