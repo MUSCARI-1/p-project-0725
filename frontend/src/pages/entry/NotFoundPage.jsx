@@ -1,12 +1,3 @@
-import PageLayout from "../../components/layout/PageLayout";
-import PageContainer from "../../components/layout/PageContainer";
-
-export default function NotFoundPage() {
-  return (
-    <PageLayout>
-      <PageContainer>
-        <h1>페이지를 찾을 수 없습니다</h1>
-      </PageContainer>
-    </PageLayout>
-  );
-}
+// 임시 연결 파일: App.jsx가 "./pages/entry/NotFoundPage.jsx"를 직접 import해서 남겨 둠.
+// App.jsx의 경로를 "./pages/entry/NotFoundPage"로 고친 뒤 이 파일은 삭제한다.
+export { default } from "./NotFoundPage/index.js";

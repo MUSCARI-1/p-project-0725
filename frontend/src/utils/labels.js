@@ -352,6 +352,28 @@ export const STATE_PANEL = {
   },
 };
 
+// 오류 화면(ErrorPage)
+export const ERROR_PAGE = {
+  title: "정책 정보를 불러오지 못했어요",
+  description:
+    "일시적인 오류일 수 있어요. 입력한 조건은 그대로 남아 있으니 잠시 후 다시 시도해 주세요.",
+  retry: "다시 시도",
+  home: "홈으로",
+  helpTitle: "이런 경우 확인해 보세요",
+  helpItems: [
+    "인터넷 연결이 불안정하지 않은지 확인해 주세요",
+    "온통청년 API 점검 시간에는 정책 정보를 불러올 수 없어요",
+    "문제가 계속되면 아래 오류 코드와 함께 문의해 주세요",
+  ],
+  codeLabel: "오류 코드",
+};
+
+// 404 화면 버튼
+export const NOT_FOUND = {
+  home: "홈으로",
+  back: "이전 화면",
+};
+
 // 판정 결과 (eligibility)
 export const ELIGIBILITY = {
   eligible: "가능",

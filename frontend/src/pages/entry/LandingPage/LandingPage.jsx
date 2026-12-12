@@ -18,7 +18,7 @@ import styles from "./LandingPage.module.css";
 export default function LandingPage() {
   const stepsTitleRef = useRef(null);
   const meta = useAsync(getMeta);
-  const policyCount = meta.status === "success" ? meta.data.policy_count : null;
+  const policyCount = meta.status === "success" ? meta.data?.policy_count : null;
 
   const policyCountText = LANDING.approxCount(
     formatCount(roundPolicyCount(policyCount) ?? LANDING.policyCountDefault),

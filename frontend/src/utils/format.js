@@ -21,3 +21,9 @@ export function roundPolicyCount(count) {
 export function formatCount(count) {
   return count.toLocaleString("ko-KR");
 }
+
+// 건수를 쉼표 문구로 바꾼다. 숫자가 아니면(값이 없음, 문자열 등) undefined를 돌려줘서 숫자 없이 보이게 한다.
+export function toCountText(count) {
+  if (typeof count !== "number" || !Number.isFinite(count)) return undefined;
+  return formatCount(count);
+}
