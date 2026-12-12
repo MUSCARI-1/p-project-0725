@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  getAlertSettings,
   getFavorites,
   getMe,
   removeFavorite,
-  saveAlertSettings,
 } from "../../../../api.js";
 import useAsync from "../../../../hooks/useAsync.js";
 import useSessionExpired from "../../../../hooks/useSessionExpired.js";
@@ -77,35 +75,6 @@ export default function useMyPageData(token) {
     [token, handleExpired],
   );
 
-  // 마감 알림 설정 (백엔드 API가 아직 없어 api.js가 목업을 돌려준다)
-  const alertsAsync = useAsync(() => getAlertSettings());
-  const [savedAlertSettings, setSavedAlertSettings] = useState(null);
-  const alertSettings = savedAlertSettings ??
-    alertsAsync.data ?? { policies: {} };
-
-  const saveAlerts = useCallback(async (next) => {
-    const stored = await saveAlertSettings(next);
-    setSavedAlertSettings(stored);
-    return stored;
-  }, []);
-
-  // 알림을 켠 정책 수. 마감이 지나지 않은 저장 정책만 센다
-  const alertCount =
-    alertsAsync.status === "success" && favoritesAsync.status === "success"
-      ? items.filter(
-          (policy) =>
-            isDeadlineSoon(policy) &&
-            alertSettings.policies[policy.policy_id]?.enabled,
-        ).length
-      : null;
-
-  const alerts = {
-    status: alertsAsync.status,
-    settings: alertSettings,
-    count: alertCount,
-    save: saveAlerts,
-  };
-
   const favorites = {
     status: favoritesAsync.status,
     items,
@@ -120,5 +89,5 @@ export default function useMyPageData(token) {
     removeError,
   };
 
-  return { me, setMe: setSavedMe, favorites, alerts };
+  return { me, setMe: setSavedMe, favorites };
 }

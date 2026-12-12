@@ -1,4 +1,3 @@
-import { fetchAlertSettings, storeAlertSettings } from "./mocks/alertSettings.js";
 
 // 비워두면 개발 중에는 vite proxy를 쓴다. 배포 때 백엔드 주소를 넣는다.
 const BASE = import.meta.env.VITE_API_BASE ?? "";
@@ -106,9 +105,3 @@ export const removeFavorite = (token, policyId) =>
 // 회원 탈퇴. 비밀번호가 틀리면 401이 아니라 400(INVALID_REQUEST)이다
 export const deleteMe = (token, password) =>
   request("/api/me", { method: "DELETE", token, body: JSON.stringify({ password }) });
-
-// 마감 알림 설정. 백엔드 API가 아직 없어서 mocks/alertSettings.js의 목업을 돌려준다
-// (실제 알림은 발송되지 않는다). API가 생기면 이 두 함수만 request()로 바꾼다.
-export const getAlertSettings = () => fetchAlertSettings();
-
-export const saveAlertSettings = (data) => storeAlertSettings(data);
