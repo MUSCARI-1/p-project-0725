@@ -504,10 +504,10 @@ export const MYPAGE = {
   },
   nameSuffix: "님",
   menuLabel: "마이페이지 메뉴",
-  summary: { saved: "저장한 정책", alerts: "마감 알림" },
+  summary: { saved: "저장한 정책", alerts: "마감 임박" },
   menu: {
     saved: "저장한 정책",
-    alerts: "마감 알림 신청",
+    alerts: "마감 임박",
     profile: "내 정보 수정",
     logout: "로그아웃",
   },
@@ -517,6 +517,14 @@ export const MYPAGE = {
     emptyTitle: "저장한 정책이 없어요",
     emptyDescription: "마음에 드는 정책을 저장해 두면 여기에서 마감일과 함께 모아 볼 수 있어요.",
     emptyAction: "정책 찾으러 가기",
+  },
+  deadline: {
+    title: "마감 임박",
+    count: (count) => `${count}개`,
+    notice: "신청 마감이 가까운 순서로 보여 드려요. 알림은 보내지 않아요.",
+    emptyTitle: "마감이 남은 저장 정책이 없어요",
+    emptyDescription: "저장한 정책 중 신청 마감일이 남아 있는 정책이 여기에 나와요.",
+    deadlineDate: "마감일",
   },
   alerts: {
     title: "마감 알림 신청",

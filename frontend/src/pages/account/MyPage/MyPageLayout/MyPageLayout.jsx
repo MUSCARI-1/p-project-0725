@@ -24,7 +24,7 @@ export default function MyPageLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const data = useMyPageData(token);
-  const { me, favorites, alerts } = data;
+  const { me, favorites } = data;
 
   // 헤더의 로그아웃 버튼과 같다: 로그아웃하고 서비스 홈으로
   const handleLogout = () => {
@@ -40,7 +40,7 @@ export default function MyPageLayout() {
   // undefined: 개수가 없는 메뉴(›를 보여 줌), null: 아직 모르는 값(-)
   const countOf = {
     saved: savedCount,
-    alerts: alerts.count,
+    alerts: favorites.deadlineCount,
     profile: undefined,
   };
 

@@ -110,6 +110,11 @@ export default function useMyPageData(token) {
     status: favoritesAsync.status,
     items,
     total,
+    // 마감이 남은 저장 정책 수 (홈 카드 "마감 임박"과 같은 기준)
+    deadlineCount:
+      favoritesAsync.status === "success"
+        ? items.filter(isUpcoming).length
+        : null,
     reload: reloadFavoritesAll,
     unsave,
     removeError,
