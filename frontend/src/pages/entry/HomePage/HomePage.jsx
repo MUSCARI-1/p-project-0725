@@ -138,9 +138,6 @@ export default function HomePage() {
             title={HOME.newForMe.title}
             status={today.status}
             policies={(newForMe?.results ?? []).map(toRecentItem)}
-            aside={
-              newForMe && HOME.newForMe.summary(newForMe.days, newForMe.total)
-            }
             emptyText={newForMe && HOME.newForMe.empty(newForMe.days)}
             getPolicyTo={(policy) => ROUTES.policy(policy.id)}
           />

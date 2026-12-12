@@ -8,7 +8,7 @@ import styles from "./RecentPolicies.module.css";
 // policies: { id, name, category, period }[]
 // getPolicyTo(policy): 정책 이동 주소, moreTo: "전체 보기" 이동 주소 (없으면 링크를 두지 않는다)
 // 로그인 후 "나에게 맞는 새 정책"도 같은 목록이라 아래 값만 바꿔 쓴다
-//   title: 섹션 제목 / aside: 제목 오른쪽 문구 / emptyText: 0건일 때 상자 대신 보여 줄 한 줄
+//   title: 섹션 제목 / emptyText: 0건일 때 상자 대신 보여 줄 한 줄
 export default function RecentPolicies({
   status,
   policies,
@@ -16,7 +16,6 @@ export default function RecentPolicies({
   getPolicyTo = () => "#",
   moreTo,
   title = HOME.recent.title,
-  aside,
   emptyText,
 }) {
   const { more, newBadge, empty } = HOME.recent;
@@ -28,7 +27,6 @@ export default function RecentPolicies({
       <div className={styles.webOnly}>
         <SectionHeader
           title={title}
-          aside={aside}
           moreHref={moreTo}
           moreLabel={more}
           hasDivider
@@ -37,7 +35,6 @@ export default function RecentPolicies({
       <div className={styles.mobileOnly}>
         <SectionHeader
           title={title}
-          aside={aside}
           moreHref={moreTo}
           moreLabel={more}
         />
