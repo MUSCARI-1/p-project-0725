@@ -163,7 +163,24 @@ def parse_chat_request(body: dict) -> dict:
         "history": [{"role": h["role"], "content": h["content"][:HISTORY_CONTENT_MAX]} for h in history],
         # 정책을 안 고르고 물었을 때, AI가 사용자 지역·전국 정책을 먼저 찾게 하는 데 쓴다
         "region_code": _region_code(body.get("region_code")),
+        # 이어서 하는 대화면 앞 응답에서 받은 번호를 그대로 돌려보낸다. 없으면 새 대화로 저장한다
+        "session_id": _session_id(body.get("session_id")),
     }
+
+
+def _session_id(value) -> int | None:
+    if value is None:
+        return None
+    # 자바스크립트에서 숫자를 문자열로 보내는 일이 잦아서 둘 다 받는다
+    if isinstance(value, bool) or not isinstance(value, (int, str)):
+        raise invalid("session_id 는 숫자여야 합니다.")
+    try:
+        number = int(value)
+    except ValueError:
+        raise invalid("session_id 는 숫자여야 합니다.") from None
+    if number <= 0:
+        raise invalid("session_id 는 1 이상이어야 합니다.")
+    return number
 
 
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -177,6 +194,20 @@ PROFILE_FIELDS = (
     "birth_date", "region_code", "marital_status", "job_status", "education",
     "annual_income", "income_is_estimated", "household_size", "categories",
 )
+
+
+def parse_chat_consent(body: dict) -> bool | None:
+    """대화 내용 저장·활용 동의 값을 읽는다. 보내지 않았으면 None(바꾸지 않음)이다.
+
+    동의한 시각은 서버가 직접 찍는다. 클라이언트가 chat_consent_at을 보내도 무시한다.
+    동의 기록은 나중에 '언제 동의받았는지'를 따질 근거라서 고쳐 쓸 수 있으면 안 된다.
+    """
+    if "chat_consent" not in body:
+        return None
+    value = body["chat_consent"]
+    if not isinstance(value, bool):
+        raise invalid("chat_consent 는 true 또는 false 여야 합니다.")
+    return value
 
 
 def _email(body: dict) -> str:

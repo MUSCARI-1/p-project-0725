@@ -18,6 +18,13 @@ def auth(client):
 
 
 @pytest.fixture()
+def consented(client, auth):
+    """대화 내용 저장·활용에 동의한 회원. 동의해야 관심 단어를 남긴다."""
+    client.patch("/api/me", json={"chat_consent": True}, headers=auth)
+    return auth
+
+
+@pytest.fixture()
 def keywords_ai(monkeypatch):
     """AI가 상황 문장에서 관심 단어를 뽑았다고 치는 가짜 함수 (Gemini 키가 없으면 원래 빈 결과다)."""
     monkeypatch.setattr(ai, "understand_message", lambda m: {"keywords": ["월세", "주거비"]})
@@ -29,9 +36,9 @@ def me(client, auth):
 
 # ---------- 1. 추천할 때 관심 단어 저장 ----------
 
-def test_recommend_saves_keywords_for_member(client, user, auth, keywords_ai):
-    assert client.post("/api/recommend", json=user, headers=auth).status_code == 200
-    body = me(client, auth)
+def test_recommend_saves_keywords_for_member(client, user, consented, keywords_ai):
+    assert client.post("/api/recommend", json=user, headers=consented).status_code == 200
+    body = me(client, consented)
     assert body["ai_keywords"] == ["월세", "주거비"]
     assert body["ai_keywords_updated_at"] is not None
 
@@ -45,11 +52,33 @@ def test_recommend_guest_and_bad_token_still_work(client, user, auth, keywords_a
     assert guest.get_json() == member.get_json()
 
 
-def test_empty_keywords_keep_previous(client, user, auth, keywords_ai, monkeypatch):
-    client.post("/api/recommend", json=user, headers=auth)
+def test_empty_keywords_keep_previous(client, user, consented, keywords_ai, monkeypatch):
+    client.post("/api/recommend", json=user, headers=consented)
     monkeypatch.setattr(ai, "understand_message", lambda m: {})  # AI가 아무것도 못 뽑음
-    client.post("/api/recommend", json=user, headers=auth)
-    assert me(client, auth)["ai_keywords"] == ["월세", "주거비"]
+    client.post("/api/recommend", json=user, headers=consented)
+    assert me(client, consented)["ai_keywords"] == ["월세", "주거비"]
+
+
+def test_keywords_need_consent(client, user, auth, keywords_ai):
+    # 동의하지 않은 회원에게는 관심 단어를 남기지 않는다. 추천 자체는 그대로 된다
+    assert client.post("/api/recommend", json=user, headers=auth).status_code == 200
+    body = me(client, auth)
+    assert body["ai_keywords"] == []
+    assert body["ai_keywords_updated_at"] is None
+
+
+def test_withdrawing_consent_clears_keywords(client, user, consented, keywords_ai):
+    client.post("/api/recommend", json=user, headers=consented)
+    assert me(client, consented)["ai_keywords"] == ["월세", "주거비"]
+
+    client.patch("/api/me", json={"chat_consent": False}, headers=consented)
+    body = me(client, consented)
+    # 철회하면 모아 둔 단어도 지운다. 남겨 두면 철회한 뒤에도 추천에 쓰인다
+    assert body["ai_keywords"] == []
+    assert body["ai_keywords_updated_at"] is None
+    # 철회한 뒤에는 다시 모으지도 않는다
+    client.post("/api/recommend", json=user, headers=consented)
+    assert me(client, consented)["ai_keywords"] == []
 
 
 # ---------- 2. GET /api/me/today ----------
@@ -77,15 +106,28 @@ def test_today_by_profile(client, auth):
     assert [p["policy_id"] for p in body["new_for_me"]["results"]] == ["P1"]
 
 
-def test_today_uses_fresh_keywords_for_ranking(client, user, auth, keywords_ai, monkeypatch):
-    client.patch("/api/me", json=PROFILE, headers=auth)
-    client.post("/api/recommend", json=user, headers=auth)  # 관심 단어 저장
+def test_today_uses_fresh_keywords_for_ranking(client, user, consented, keywords_ai, monkeypatch):
+    client.patch("/api/me", json=PROFILE, headers=consented)
+    client.post("/api/recommend", json=user, headers=consented)  # 관심 단어 저장
     seen = []
     monkeypatch.setattr(ai, "rank_policies", lambda profile, ids: seen.append(profile["message"]) or list(ids))
-    body = client.get("/api/me/today", headers=auth).get_json()
+    body = client.get("/api/me/today", headers=consented).get_json()
     assert seen == ["월세 주거비"]  # 관심 단어를 상황 문장 자리에 넣어 정렬한다
     assert body["basis"]["type"] == "keywords"
     assert body["basis"]["text"] == "최근 관심 '월세·주거비' 기준"
+
+
+def test_today_works_without_consent(client, user, auth, keywords_ai):
+    # 동의하지 않아도 오늘의 추천은 그대로 나온다. 재료가 프로필뿐이라 근거 문구만 달라진다.
+    # 동의를 안 하면 빈 화면이 되는 설계는 '동의 안 하면 서비스 안 줌'이 되어서,
+    # 동의를 받으려는 본래 취지와 어긋난다
+    client.patch("/api/me", json=PROFILE, headers=auth)
+    client.post("/api/recommend", json=user, headers=auth)
+    body = client.get("/api/me/today", headers=auth).get_json()
+    assert body["status"] == "ok"
+    assert len(body["picks"]) > 0
+    assert body["basis"]["type"] == "profile"
+    assert body["basis"]["text"] == "내 조건 기준"
 
 
 def test_today_ignores_old_keywords(app, client, auth):

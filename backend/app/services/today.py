@@ -29,7 +29,11 @@ def remember_keywords(user: User, keywords: list[str] | None) -> None:
     """추천 요청에서 AI가 뽑은 관심 단어를 회원 정보에 저장한다.
 
     단어를 못 뽑았으면(빈 결과·AI 실패) 예전 단어를 지우지 않는다.
+    동의하지 않은 회원에게는 저장하지 않는다. 그 자리에서 쓰고 버리는 것까지는 동의 없이 하되,
+    남겨 두고 다음 추천에 쓰는 것부터 동의를 받는다는 기준이다.
     """
+    if not user.chat_consent:
+        return
     words = [w for w in (keywords or []) if isinstance(w, str) and w.strip()]
     if not words:
         return
