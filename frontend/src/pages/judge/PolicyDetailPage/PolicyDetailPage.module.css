@@ -315,14 +315,23 @@
   border-radius: var(--radius-md);
 }
 
-.subActions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
+/* 저장한 정책: 초록 테두리와 글자로 저장된 상태를 보여 준다 */
+.saved {
+  border-color: var(--color-border-brand);
+  background: var(--color-bg-brand-subtle);
+  color: var(--color-text-brand);
 }
 
-.subActions > * {
-  padding-inline: var(--space-2);
+/* 저장 실패 안내. 화면 읽기 프로그램이 읽도록 항상 두고, 비어 있으면 자리를 차지하지 않는다 */
+.saveNotice {
+  margin: calc(var(--space-2) * -1) 0 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-danger);
+}
+
+.saveNotice:empty {
+  display: none;
 }
 
 .buttonIcon {
@@ -409,56 +418,6 @@
   .skeleton {
     animation: none;
   }
-}
-
-/* 로그인 안내 모달 */
-.modalBody {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-4);
-  text-align: center;
-}
-
-.modalIcon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-full);
-  background: var(--color-bg-brand-subtle);
-  color: var(--color-text-brand);
-}
-
-.modalIcon svg {
-  width: 20px;
-  height: 20px;
-}
-
-.modalText {
-  margin: 0;
-  font-size: var(--font-size-body);
-  line-height: var(--line-height-body);
-  color: var(--color-text-secondary);
-}
-
-.modalActions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  width: 100%;
-}
-
-.modalLater {
-  margin-top: var(--space-1);
-  padding: var(--space-1);
-  border: none;
-  background: none;
-  font-family: inherit;
-  font-size: var(--font-size-caption);
-  color: var(--color-text-secondary);
-  cursor: pointer;
 }
 
 @media (max-width: 767px) {
