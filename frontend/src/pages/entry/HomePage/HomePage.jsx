@@ -12,7 +12,7 @@ import { useAuth } from "../../../contexts/AuthContext.jsx";
 import useAsync from "../../../hooks/useAsync.js";
 import useFavoriteSummary from "../../../hooks/useFavoriteSummary.js";
 import { getMeta, searchPolicies } from "../../../api.js";
-import { formatDday } from "../../../utils/format.js";
+import { formatDday, toCountText } from "../../../utils/format.js";
 import { HOME } from "../../../utils/labels.js";
 import { ROUTES } from "../../../utils/routes.js";
 import { goToFind } from "../../../utils/situationHandoff.js";
@@ -66,10 +66,9 @@ export default function HomePage() {
     navigate(ROUTES.home);
   };
 
+  // 값이 없거나 숫자가 아니면 숫자 없이 보인다
   const policyCount =
-    meta.status === "success"
-      ? meta.data.policy_count.toLocaleString("ko-KR")
-      : undefined;
+    meta.status === "success" ? toCountText(meta.data?.policy_count) : undefined;
 
   return (
     <PageLayout activeMenu="home">

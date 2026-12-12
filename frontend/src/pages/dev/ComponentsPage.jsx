@@ -16,6 +16,11 @@ import Footer from "../../components/layout/Footer";
 import MobileTabBar from "../../components/layout/MobileTabBar";
 import styles from "./ComponentsPage.module.css";
 
+// 개발용: 그릴 때 일부러 오류를 내서 오류 화면(ErrorBoundary)을 확인한다
+function Crash() {
+  throw new Error("개발용 오류 발생 버튼");
+}
+
 const VARIANTS = ["primary", "secondary", "text"];
 const SIZES = ["md", "lg"];
 
@@ -44,6 +49,7 @@ export default function ComponentsPage() {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isWithdrawModalOpen, setIsWithdrawModalOpen] = useState(false);
   const [promptReason, setPromptReason] = useState(null); // save | alarm | null
+  const [shouldCrash, setShouldCrash] = useState(false);
 
   return (
     <>
@@ -343,6 +349,16 @@ export default function ComponentsPage() {
             hasDivider
           />
         </div>
+      </section>
+
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>오류 화면 (ErrorBoundary)</h2>
+        <div className={styles.row}>
+          <Button variant="secondary" onClick={() => setShouldCrash(true)}>
+            오류 발생
+          </Button>
+        </div>
+        {shouldCrash && <Crash />}
       </section>
 
       <section className={styles.section}>
