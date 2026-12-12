@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { updateMe } from "../../../../api.js";
 import Button from "../../../../components/ui/Button";
@@ -20,6 +20,9 @@ import WithdrawModal from "./WithdrawModal";
 import styles from "./ProfilePage.module.css";
 
 const { profile: text } = MYPAGE;
+
+// "저장했어요" 안내가 보이는 시간
+const SAVED_MESSAGE_MS = 3000;
 
 // /mypage/profile - 내 정보 수정
 // 지금 서버에 저장할 수 있는 건 생년월일뿐이다 (PATCH /api/me는 닉네임을 받지 않는다).
@@ -87,13 +90,26 @@ function ProfileForm({ me, onSaved }) {
   const [isSaving, setIsSaving] = useState(false);
   const chips = buildProfileChips(me.profile);
 
+  // 저장한 값과 같으면 저장 버튼을 쓸 수 없다. 잘못 입력한 값은 "바뀐 것"으로 보고,
+  // 눌렀을 때 입력 오류를 알려 준다
+  const parsedBirth = parseBirthInput(birth);
+  const isUnchanged =
+    !parsedBirth.error && parsedBirth.value === me.profile.birth_date;
+
+  // "저장했어요"는 몇 초 뒤 사라진다
+  useEffect(() => {
+    if (!message) return undefined;
+    const timer = setTimeout(() => setMessage(""), SAVED_MESSAGE_MS);
+    return () => clearTimeout(timer);
+  }, [message]);
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (isSaving) return;
     setSubmitError("");
     setMessage("");
 
-    const parsed = parseBirthInput(birth);
+    const parsed = parsedBirth;
     if (parsed.error) {
       setBirthError(text.birth.errors[parsed.error]);
       return;
@@ -104,10 +120,7 @@ function ProfileForm({ me, onSaved }) {
     const changes = {};
     if (parsed.value !== me.profile.birth_date)
       changes.birth_date = parsed.value;
-    if (Object.keys(changes).length === 0) {
-      setMessage(text.birth.unchanged);
-      return;
-    }
+    if (Object.keys(changes).length === 0) return;
 
     setIsSaving(true);
     try {
@@ -187,6 +200,7 @@ function ProfileForm({ me, onSaved }) {
               size="lg"
               className={styles.save}
               isLoading={isSaving}
+              disabled={isUnchanged}
             >
               {text.birth.save}
             </Button>

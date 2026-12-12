@@ -546,8 +546,7 @@ export const MYPAGE = {
       placeholder: "YYYY. MM. DD",
       helper: "만 나이로 바꿔서 추천과 판정에 사용해요. 아래 조건의 나이에도 반영돼요.",
       save: "저장",
-      saved: "저장했어요. 추천과 판정에 바로 사용돼요.",
-      unchanged: "바뀐 내용이 없어요",
+      saved: "저장했어요",
       errors: {
         required: "생년월일을 입력해 주세요",
         invalid: "생년월일을 1999. 05. 12처럼 입력해 주세요",
