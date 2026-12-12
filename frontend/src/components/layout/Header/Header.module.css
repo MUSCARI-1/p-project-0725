@@ -110,6 +110,11 @@
   outline-offset: 2px;
 }
 
+/* 모바일 전용 로그인/로그아웃 버튼은 웹에서 숨김 */
+.mobileAuth {
+  display: none;
+}
+
 /* 메뉴 */
 .menu {
   display: flex;
@@ -158,15 +163,23 @@
   border: 0;
 }
 
-/* 모바일: 로고만 */
+/* 모바일: 로고 + 오른쪽 끝 로그인/로그아웃 버튼 */
 @media (max-width: 767px) {
   .topRow {
     height: 100%;
     padding-top: 0;
+    gap: var(--space-3);
   }
 
   .actions,
   .menu {
     display: none;
+  }
+
+  .mobileAuth {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    margin-left: auto;
   }
 }

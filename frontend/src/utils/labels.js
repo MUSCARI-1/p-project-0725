@@ -3,6 +3,9 @@
 export const FOOTER_NOTICE =
   "1934 · 데이터 출처: 온통청년 청년정책 API(한국고용정보원) · AI 판정은 참고용이며 최종 자격은 운영 기관 공고에서 확인하세요";
 
+// 헤더의 로그인·로그아웃 버튼 (웹·모바일 공통)
+export const HEADER = { login: "로그인", logout: "로그아웃" };
+
 // 서비스 홈(/home) 문구
 export const HOME = {
   // 영역별 불러오기 상태
