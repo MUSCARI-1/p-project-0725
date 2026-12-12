@@ -4,21 +4,24 @@ import {
   ArrowLeft,
   ArrowRight,
   Bookmark,
+  BookmarkCheck,
   ChevronRight,
   ExternalLink,
-  Timer,
 } from "lucide-react";
 import PageLayout from "../../../components/layout/PageLayout";
 import PageContainer from "../../../components/layout/PageContainer";
 import Button from "../../../components/ui/Button";
 import Checkbox from "../../../components/ui/Checkbox";
-import Modal from "../../../components/ui/Modal";
+import LoginPromptModal from "../../../components/ui/LoginPromptModal";
 import StatePanel from "../../../components/ui/StatePanel";
 import EligibilityBadge from "../../../components/policy/EligibilityBadge";
 import ReasonItem from "../../../components/policy/ReasonItem";
 import SourceQuote from "../../../components/policy/SourceQuote";
 import { getPolicy } from "../../../api";
+import { useAuth } from "../../../contexts/AuthContext.jsx";
 import { useJudge } from "../../../contexts/JudgeContext";
+import useFavoriteIds from "../../../hooks/useFavoriteIds.js";
+import useSessionExpired from "../../../hooks/useSessionExpired.js";
 import { getDday } from "../../../utils/dday";
 import { formatIncome } from "../../../utils/income";
 import { REASON_RESULT } from "../../../utils/labels";
@@ -86,7 +89,38 @@ export default function PolicyDetailPage() {
   const [detail, setDetail] = useState(null);
   const [status, setStatus] = useState("loading"); // loading | done | error | notFound
   const [checked, setChecked] = useState(() => loadChecked(policyId));
-  const [loginReason, setLoginReason] = useState(null); // save | alarm | null
+  // 관심 정책 저장: 로그인했으면 바로 저장·해제, 아니면 로그인 안내 팝업
+  const { isAuthLoading } = useAuth();
+  const { isLoggedIn, isSaved, toggle } = useFavoriteIds();
+  const handleExpired = useSessionExpired();
+  const [isLoginPromptOpen, setIsLoginPromptOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveNotice, setSaveNotice] = useState("");
+  const saved = isSaved(policyId);
+
+  const handleSave = async () => {
+    if (!isLoggedIn) {
+      setIsLoginPromptOpen(true);
+      return;
+    }
+    if (isSaving) return;
+    setSaveNotice("");
+    setIsSaving(true);
+    try {
+      await toggle(policyId);
+    } catch (error) {
+      // 로그인이 풀렸으면 로그인 화면으로 보낸다 (로그인하면 이 화면으로 돌아온다)
+      if (!handleExpired(error)) {
+        setSaveNotice(
+          saved
+            ? "저장을 해제하지 못했어요. 다시 시도해 주세요."
+            : "저장하지 못했어요. 다시 시도해 주세요.",
+        );
+      }
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   useEffect(() => {
     let isActive = true;
@@ -438,22 +472,28 @@ export default function PolicyDetailPage() {
                   신청 링크가 없어요
                 </Button>
               )}
-              <div className={styles.subActions}>
-                <Button
-                  variant="secondary"
-                  onClick={() => setLoginReason("save")}
-                >
+              <Button
+                variant="secondary"
+                className={saved ? styles.saved : undefined}
+                onClick={handleSave}
+                // 로그인 확인 중에는 눌러도 로그인 팝업이 잘못 뜨지 않게 잠깐 막는다
+                disabled={isAuthLoading}
+                aria-pressed={isLoggedIn ? saved : undefined}
+                aria-busy={isSaving || undefined}
+              >
+                {saved ? (
+                  <BookmarkCheck
+                    aria-hidden="true"
+                    className={styles.buttonIcon}
+                  />
+                ) : (
                   <Bookmark aria-hidden="true" className={styles.buttonIcon} />
-                  관심 정책 저장
-                </Button>
-                <Button
-                  variant="secondary"
-                  onClick={() => setLoginReason("alarm")}
-                >
-                  <Timer aria-hidden="true" className={styles.buttonIcon} />
-                  마감 알림 받기
-                </Button>
-              </div>
+                )}
+                {saved ? "저장한 정책" : "관심 정책 저장"}
+              </Button>
+              <p className={styles.saveNotice} role="status" aria-live="polite">
+                {saveNotice}
+              </p>
               <Link
                 to={`/chat/${encodeURIComponent(policyId)}`}
                 className={styles.askAi}
@@ -469,42 +509,12 @@ export default function PolicyDetailPage() {
           </aside>
         </div>
 
-        {/* TODO: 로그인 기능(B 담당)이 붙으면 로그인 상태에서는 바로 저장 · 알림 신청 */}
-        <Modal
-          isOpen={Boolean(loginReason)}
-          onClose={() => setLoginReason(null)}
-          title={
-            loginReason === "alarm"
-              ? "로그인하고 알림 받아 보세요"
-              : "로그인하고 저장해 보세요"
-          }
-        >
-          <div className={styles.modalBody}>
-            <span className={styles.modalIcon} aria-hidden="true">
-              {loginReason === "alarm" ? <Timer /> : <Bookmark />}
-            </span>
-            <p className={styles.modalText}>
-              {loginReason === "alarm"
-                ? "마감이 다가오면 미리 알려 드려요."
-                : "관심 정책을 저장하면 마감 전에 알려 드려요."}
-            </p>
-            <div className={styles.modalActions}>
-              <Button as={Link} to="/login" size="lg">
-                로그인
-              </Button>
-              <Button as={Link} to="/signup" variant="secondary" size="lg">
-                회원가입
-              </Button>
-              <button
-                type="button"
-                className={styles.modalLater}
-                onClick={() => setLoginReason(null)}
-              >
-                다음에 할게요
-              </button>
-            </div>
-          </div>
-        </Modal>
+        {/* 닫으면 모달이 저장 버튼으로 포커스를 돌려 준다 */}
+        <LoginPromptModal
+          isOpen={isLoginPromptOpen}
+          onClose={() => setIsLoginPromptOpen(false)}
+          reason="save"
+        />
       </PageContainer>
     </PageLayout>
   );
