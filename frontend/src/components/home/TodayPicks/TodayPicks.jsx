@@ -97,6 +97,7 @@ export default function TodayPicks({ status, data, onRetry }) {
               policy={policy}
               variant="result"
               maxReasons={1}
+              detailHref={ROUTES.policy(policy.policy_id)}
               className={styles.card}
             />
           </li>
