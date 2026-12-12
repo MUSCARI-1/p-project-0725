@@ -57,23 +57,31 @@ export default function TodayPicks({ status, data, onRetry }) {
       );
     }
 
-    if (isProfileNeeded || picks.length === 0) {
-      const state = isProfileNeeded ? today.profileNeeded : today.empty;
-      const [primaryTo, secondaryTo] = isProfileNeeded
-        ? [ROUTES.mypageProfile, ROUTES.find]
-        : [ROUTES.find, ROUTES.chat];
+    // 생년월일이 없으면 큰 패널 대신 한 줄로만 안내한다
+    if (isProfileNeeded) {
+      return (
+        <p className={styles.notice}>
+          {today.profileNeeded.description}
+          <Link to={ROUTES.mypageProfile} className={styles.noticeLink}>
+            {today.profileNeeded.link}
+          </Link>
+        </p>
+      );
+    }
+
+    if (picks.length === 0) {
       return (
         <StatePanel
           kind="empty"
-          title={state.title}
-          description={state.description}
+          title={today.empty.title}
+          description={today.empty.description}
           actions={
             <>
-              <Button as={Link} to={primaryTo} size="md">
-                {state.primary}
+              <Button as={Link} to={ROUTES.find} size="md">
+                {today.empty.primary}
               </Button>
-              <Button as={Link} to={secondaryTo} variant="secondary" size="md">
-                {state.secondary}
+              <Button as={Link} to={ROUTES.chat} variant="secondary" size="md">
+                {today.empty.secondary}
               </Button>
             </>
           }

@@ -100,10 +100,8 @@ export const HOME = {
     title: "오늘의 추천 정책",
     loading: "내 조건에 맞는 정책을 고르고 있어요",
     profileNeeded: {
-      title: "생년월일을 입력하면 오늘의 추천을 받을 수 있어요",
-      description: "추천은 내 정보에 저장된 조건으로 골라요. 생년월일만 있으면 바로 시작해요.",
-      primary: "내 정보 입력하기",
-      secondary: "조건 입력으로 찾기",
+      description: "생년월일을 입력하면 내 조건에 맞는 정책을 골라 드려요.",
+      link: "내 정보 입력하기 ›",
     },
     empty: {
       title: "오늘은 내 조건에 맞는 추천이 없어요",
