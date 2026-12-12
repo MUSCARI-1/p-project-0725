@@ -1,0 +1,139 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* PolicyCard(result)와 SkeletonCard는 가로형(정보 | 근거 | 버튼)이라,
+   공통 컴포넌트를 고치지 않고 여기서만 세로 카드로 바꾼다 */
+.list .card,
+.list .skeleton {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: var(--space-4);
+  height: 100%;
+}
+
+/* 근거 위 구분선 */
+.card > ul {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+/* 카드 전체가 상세 링크라서 "상세 보기" 버튼 칸은 숨긴다 */
+.card > div:nth-of-type(2),
+.list .skeleton > span:last-child {
+  display: none;
+}
+
+/* 스켈레톤 근거는 한 줄만 */
+.skeleton > div:nth-of-type(2) > span:nth-child(n + 2) {
+  display: none;
+}
+
+/* 생년월일 필요: 한 줄 안내 + 링크. 좁으면 링크가 다음 줄로 내려간다 */
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+  word-break: keep-all;
+}
+
+.noticeLink {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-brand);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.noticeLink:hover {
+  text-decoration: underline;
+}
+
+.noticeLink:focus-visible {
+  outline: 2px solid var(--color-text-brand);
+  outline-offset: 2px;
+}
+
+/* 제목 옆 "고르고 있어요" */
+.loading {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.spinner {
+  flex-shrink: 0;
+  width: var(--space-5);
+  height: var(--space-5);
+  box-sizing: border-box;
+  border: 2px solid var(--color-border-subtle);
+  border-top-color: var(--color-border-brand);
+  border-radius: var(--radius-full);
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .root {
+    gap: var(--space-3);
+  }
+
+  /* 모바일: 1열, 카드 없이 줄 목록 */
+  .list {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .list .card,
+  .list .skeleton {
+    gap: var(--space-2);
+    height: auto;
+  }
+
+  .card > ul {
+    padding-top: 0;
+    border-top: none;
+  }
+
+  /* 보이는 크기는 그대로, 눌리는 영역만 투명하게 넓힘 */
+  .noticeLink {
+    position: relative;
+  }
+
+  .noticeLink::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: calc(-1 * var(--space-2));
+    left: calc(-1 * var(--space-2));
+    height: var(--size-control);
+    transform: translateY(-50%);
+  }
+}
