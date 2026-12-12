@@ -35,8 +35,6 @@ export default function MemberCard({
   ];
 
   const accountLinks = [
-    // TODO: 알림 설정 화면(/settings/alerts)이 생기면 그 주소로 바꾼다. 지금은 마이페이지의 마감 알림 화면
-    { key: "alerts", label: member.alerts, to: ROUTES.mypageAlerts },
     { key: "profile", label: member.profile, to: ROUTES.mypageProfile },
     { key: "logout", label: member.logout, onClick: onLogout },
   ];
