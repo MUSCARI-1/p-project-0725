@@ -83,19 +83,35 @@
   color: var(--color-text-default);
 }
 
+/* 입력칸 | 저장 버튼을 한 줄에 두고, 도움말·오류 문구는 그 아래 전체 폭에 둔다.
+   TextField의 껍데기를 display: contents로 풀어서 입력칸과 문구를 이 격자에 직접 놓는다 */
 .birthRow {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
+  display: grid;
+  /* 웹: 생년월일 길이에 맞춘 280px(= 40 × 7) */
+  grid-template-columns: calc(var(--space-10) * 7) auto;
+  justify-content: start;
+  align-items: start;
+  column-gap: var(--space-2);
 }
 
-.birthField {
-  flex: 1;
+.birthRow > .birthField {
+  display: contents;
+}
+
+.birthRow > .birthField > div {
+  grid-column: 1;
+  grid-row: 1;
   min-width: 0;
 }
 
+.birthRow > .birthField > p {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
 .save {
-  flex-shrink: 0;
+  grid-column: 2;
+  grid-row: 1;
   padding-inline: var(--space-5);
 }
 
@@ -137,13 +153,9 @@
     padding: var(--space-5);
   }
 
+  /* 모바일: 입력칸은 남은 폭을 채우고 저장 버튼은 오른쪽 옆 */
   .birthRow {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .save {
-    width: 100%;
+    grid-template-columns: 1fr auto;
   }
 }
 
