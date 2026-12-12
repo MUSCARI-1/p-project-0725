@@ -1,4 +1,6 @@
 
+import { fetchTodayMock } from "./mocks/today.js";
+
 // 비워두면 개발 중에는 vite proxy를 쓴다. 배포 때 백엔드 주소를 넣는다.
 const BASE = import.meta.env.VITE_API_BASE ?? "";
 
@@ -131,3 +133,7 @@ export const removeFavorite = (token, policyId) =>
 // 회원 탈퇴. 비밀번호가 틀리면 401이 아니라 400(INVALID_REQUEST)이다
 export const deleteMe = (token, password) =>
   request("/api/me", { method: "DELETE", token, body: JSON.stringify({ password }) });
+
+// 오늘의 추천 정책 + 나에게 맞는 새 정책. 아직 화면 단계라 목업을 돌려준다.
+// API를 연결할 때: request("/api/me/today", { token })로 바꾸고 mocks/today.js를 지운다
+export const getToday = () => fetchTodayMock();

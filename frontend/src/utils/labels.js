@@ -88,6 +88,27 @@ export const HOME = {
       description: "지금은 곧 마감되는 정책이 없어요.",
     },
   },
+  // 로그인 후 "오늘의 추천 정책" (피그마 01-1, 상태는 01-2)
+  today: {
+    title: "오늘의 추천 정책",
+    loading: "내 조건에 맞는 정책을 고르고 있어요",
+    profileNeeded: {
+      title: "생년월일을 입력하면 오늘의 추천을 받을 수 있어요",
+      description: "추천은 내 정보에 저장된 조건으로 골라요. 생년월일만 있으면 바로 시작해요.",
+      primary: "내 정보 입력하기",
+      secondary: "조건 입력으로 찾기",
+    },
+    empty: {
+      title: "오늘은 내 조건에 맞는 추천이 없어요",
+      description: "조건을 바꿔 다시 찾거나, AI 상담에서 내 상황을 물어보세요.",
+      primary: "조건 수정",
+      secondary: "AI에게 물어보기",
+    },
+    error: {
+      title: "오늘의 추천을 불러오지 못했어요",
+      description: "잠시 후 다시 시도해 주세요. 홈의 다른 정보는 그대로 볼 수 있어요.",
+    },
+  },
   ai: {
     title: "AI에게 이런 것도 물어볼 수 있어요",
     more: "AI 상담 시작",

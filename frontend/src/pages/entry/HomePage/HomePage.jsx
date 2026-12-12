@@ -6,12 +6,13 @@ import LoginPromoCard from "../../../components/home/LoginPromoCard";
 import MemberCard from "../../../components/home/MemberCard";
 import CategoryGrid from "../../../components/home/CategoryGrid";
 import DeadlinePolicies from "../../../components/home/DeadlinePolicies";
+import TodayPicks from "../../../components/home/TodayPicks";
 import AiQuestionExamples from "../../../components/home/AiQuestionExamples";
 import RecentPolicies from "../../../components/home/RecentPolicies";
 import { useAuth } from "../../../contexts/AuthContext.jsx";
 import useAsync from "../../../hooks/useAsync.js";
 import useFavoriteSummary from "../../../hooks/useFavoriteSummary.js";
-import { getMeta, searchPolicies } from "../../../api.js";
+import { getMeta, getToday, searchPolicies } from "../../../api.js";
 import { formatDday, toCountText } from "../../../utils/format.js";
 import { HOME } from "../../../utils/labels.js";
 import { ROUTES } from "../../../utils/routes.js";
@@ -60,6 +61,14 @@ export default function HomePage() {
     searchPolicies({ sort: "registered", days: RECENT_DAYS, size: LIST_SIZE }),
   );
 
+  // 로그인한 홈(저장된 로그인 정보를 확인하는 중 포함)은 마감 임박 정책 자리에 오늘의 추천을 둔다.
+  // 확인 중에도 로그인 홈 모양이라 비로그인 섹션이 잠깐 보였다 바뀌지 않는다
+  const isMemberHome = isLoggedIn || isAuthLoading;
+  // 비로그인이면 부르지 않는다
+  const today = useAsync(() =>
+    isMemberHome ? getToday(token) : new Promise(() => {}),
+  );
+
   // 로그아웃하면 서비스 홈으로 간다 (이미 홈이라 로그인 안내 카드로 바뀐다)
   const handleLogout = () => {
     logout();
@@ -100,13 +109,21 @@ export default function HomePage() {
           onRetry={meta.reload}
           getTo={ROUTES.searchByCategory}
         />
-        <DeadlinePolicies
-          status={deadline.status}
-          policies={(deadline.data?.results ?? []).map(toDeadlineItem)}
-          onRetry={deadline.reload}
-          getPolicyTo={(policy) => ROUTES.policy(policy.id)}
-          moreTo={ROUTES.searchByDeadline}
-        />
+        {isMemberHome ? (
+          <TodayPicks
+            status={today.status}
+            data={today.data}
+            onRetry={today.reload}
+          />
+        ) : (
+          <DeadlinePolicies
+            status={deadline.status}
+            policies={(deadline.data?.results ?? []).map(toDeadlineItem)}
+            onRetry={deadline.reload}
+            getPolicyTo={(policy) => ROUTES.policy(policy.id)}
+            moreTo={ROUTES.searchByDeadline}
+          />
+        )}
         <AiQuestionExamples chatTo={ROUTES.chat} />
         <RecentPolicies
           status={recent.status}
