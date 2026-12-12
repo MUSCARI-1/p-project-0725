@@ -6,15 +6,20 @@ import styles from "./RecentPolicies.module.css";
 
 // status: "loading" | "error" | "success"
 // policies: { id, name, category, period }[]
-// getPolicyTo(policy): 정책 이동 주소, moreTo: "전체 보기" 이동 주소
+// getPolicyTo(policy): 정책 이동 주소, moreTo: "전체 보기" 이동 주소 (없으면 링크를 두지 않는다)
+// 로그인 후 "나에게 맞는 새 정책"도 같은 목록이라 아래 값만 바꿔 쓴다
+//   title: 섹션 제목 / aside: 제목 오른쪽 문구 / emptyText: 0건일 때 상자 대신 보여 줄 한 줄
 export default function RecentPolicies({
   status,
   policies,
   onRetry,
   getPolicyTo = () => "#",
-  moreTo = "#",
+  moreTo,
+  title = HOME.recent.title,
+  aside,
+  emptyText,
 }) {
-  const { title, more, newBadge, empty } = HOME.recent;
+  const { more, newBadge, empty } = HOME.recent;
   const isEmpty = status === "success" && policies.length === 0;
 
   return (
@@ -23,16 +28,24 @@ export default function RecentPolicies({
       <div className={styles.webOnly}>
         <SectionHeader
           title={title}
+          aside={aside}
           moreHref={moreTo}
           moreLabel={more}
           hasDivider
         />
       </div>
       <div className={styles.mobileOnly}>
-        <SectionHeader title={title} moreHref={moreTo} moreLabel={more} />
+        <SectionHeader
+          title={title}
+          aside={aside}
+          moreHref={moreTo}
+          moreLabel={more}
+        />
       </div>
 
-      {status !== "success" || isEmpty ? (
+      {isEmpty && emptyText ? (
+        <p className={styles.emptyText}>{emptyText}</p>
+      ) : status !== "success" || isEmpty ? (
         <SectionState
           status={isEmpty ? "empty" : status}
           onRetry={onRetry}

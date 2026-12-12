@@ -88,6 +88,13 @@ export const HOME = {
       description: "지금은 곧 마감되는 정책이 없어요.",
     },
   },
+  // 로그인 후 "최근 등록된 정책" 자리의 "나에게 맞는 새 정책" (목록 모양은 같다)
+  newForMe: {
+    title: "나에게 맞는 새 정책",
+    summary: (days, total) =>
+      `최근 ${days}일 · 내 조건 기준 ${total.toLocaleString("ko-KR")}건`,
+    empty: (days) => `최근 ${days}일 동안 내 조건에 맞는 새 정책이 없어요`,
+  },
   // 로그인 후 "오늘의 추천 정책" (피그마 01-1, 상태는 01-2)
   today: {
     title: "오늘의 추천 정책",

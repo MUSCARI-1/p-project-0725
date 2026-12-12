@@ -69,6 +69,15 @@ export default function HomePage() {
     isMemberHome ? getToday(token) : new Promise(() => {}),
   );
 
+  // 로그인한 홈은 "최근 등록된 정책" 자리에 "나에게 맞는 새 정책"을 둔다.
+  // 내 조건을 알 수 없거나(생년월일 없음) 불러오지 못하면 모두에게 같은 최근 등록 목록을 그대로 보여 준다
+  const showNewForMe =
+    isMemberHome &&
+    (today.status === "loading" ||
+      (today.status === "success" && today.data.status === "ok"));
+  const newForMe =
+    today.status === "success" ? today.data?.new_for_me : undefined;
+
   // 로그아웃하면 서비스 홈으로 간다 (이미 홈이라 로그인 안내 카드로 바뀐다)
   const handleLogout = () => {
     logout();
@@ -125,13 +134,26 @@ export default function HomePage() {
           />
         )}
         <AiQuestionExamples chatTo={ROUTES.chat} />
-        <RecentPolicies
-          status={recent.status}
-          policies={(recent.data?.results ?? []).map(toRecentItem)}
-          onRetry={recent.reload}
-          getPolicyTo={(policy) => ROUTES.policy(policy.id)}
-          moreTo={ROUTES.searchByRegistered}
-        />
+        {showNewForMe ? (
+          <RecentPolicies
+            title={HOME.newForMe.title}
+            status={today.status}
+            policies={(newForMe?.results ?? []).map(toRecentItem)}
+            aside={
+              newForMe && HOME.newForMe.summary(newForMe.days, newForMe.total)
+            }
+            emptyText={newForMe && HOME.newForMe.empty(newForMe.days)}
+            getPolicyTo={(policy) => ROUTES.policy(policy.id)}
+          />
+        ) : (
+          <RecentPolicies
+            status={recent.status}
+            policies={(recent.data?.results ?? []).map(toRecentItem)}
+            onRetry={recent.reload}
+            getPolicyTo={(policy) => ROUTES.policy(policy.id)}
+            moreTo={ROUTES.searchByRegistered}
+          />
+        )}
       </PageContainer>
     </PageLayout>
   );
