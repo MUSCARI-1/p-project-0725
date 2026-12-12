@@ -19,7 +19,11 @@ export default function TodayPicks({ status, data, onRetry }) {
     status === "success" && data.status === "profile_needed";
   const picks =
     status === "success" ? data.picks.slice(0, PICK_COUNT) : [];
-  const basisText = status === "success" ? data.basis?.text : undefined;
+  // 추천 기준은 최근 관심 단어로 골랐을 때만 보여 준다. "내 조건 기준"(type: profile)은 숨긴다
+  const basisText =
+    status === "success" && data.basis?.type === "keywords"
+      ? data.basis.text
+      : undefined;
 
   const aside =
     status === "loading" ? (
