@@ -67,30 +67,6 @@
   width: 100%;
 }
 
-.signup {
-  margin: var(--space-4) 0 0;
-  padding-left: var(--space-2);
-  font-size: var(--font-size-caption);
-  line-height: var(--line-height-caption);
-  color: var(--color-text-secondary);
-}
-
-.signupLink {
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-brand);
-  text-decoration: none;
-}
-
-.signupLink:hover {
-  text-decoration: underline;
-}
-
-.signupLink:focus-visible,
-.mobileLink:focus-visible {
-  outline: 2px solid var(--color-text-brand);
-  outline-offset: 2px;
-}
-
 /* 모바일 전용 한 줄 안내는 웹에서 숨김 */
 .mobileNote {
   display: none;
@@ -108,12 +84,7 @@
     font-size: var(--font-size-caption);
     line-height: var(--line-height-caption);
     color: var(--color-text-secondary);
-  }
-
-  .mobileLink {
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text-default);
-    text-decoration: underline;
+    word-break: keep-all;
   }
 }
 

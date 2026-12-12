@@ -1,0 +1,186 @@
+.title {
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-black);
+  color: var(--color-text-default);
+}
+
+.card {
+  padding: var(--space-8);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-default);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 이메일·닉네임 칸 사이 간격 (피그마 20px) */
+.section > * + * {
+  margin-top: var(--space-5);
+}
+
+/* 섹션 제목 (피그마 17px) */
+.sectionTitle {
+  margin: 0;
+  font-size: calc(var(--font-size-subtitle) + var(--space-1) / 2);
+  line-height: calc(var(--line-height-subtitle) + var(--space-1));
+  font-weight: var(--font-weight-black);
+  color: var(--color-text-default);
+}
+
+.section > .sectionTitle {
+  margin-bottom: calc(var(--space-4) - var(--space-5));
+}
+
+.divider {
+  height: 0;
+  margin: var(--space-5) 0 var(--space-6);
+  border: none;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.conditionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.editLink {
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-brand);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.editLink:hover {
+  text-decoration: underline;
+}
+
+.description {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-placeholder);
+}
+
+.section > .birth {
+  margin-top: var(--space-3);
+}
+
+.birthLabel {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-default);
+}
+
+/* 입력칸 | 저장 버튼을 한 줄에 두고, 도움말·오류 문구는 그 아래 전체 폭에 둔다.
+   TextField의 껍데기를 display: contents로 풀어서 입력칸과 문구를 이 격자에 직접 놓는다 */
+.birthRow {
+  display: grid;
+  /* 웹: 생년월일 길이에 맞춘 280px(= 40 × 7) */
+  grid-template-columns: calc(var(--space-10) * 7) auto;
+  justify-content: start;
+  align-items: start;
+  column-gap: var(--space-2);
+}
+
+.birthRow > .birthField {
+  display: contents;
+}
+
+.birthRow > .birthField > div {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.birthRow > .birthField > p {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
+.save {
+  grid-column: 2;
+  grid-row: 1;
+  padding-inline: var(--space-5);
+}
+
+.section > .chips,
+.section > .empty {
+  margin-top: var(--space-4);
+}
+
+.empty {
+  margin-bottom: 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-placeholder);
+}
+
+.withdrawRow {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-4);
+}
+
+.withdraw {
+  padding: var(--space-1) 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-placeholder);
+  cursor: pointer;
+}
+
+.withdraw:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 767px) {
+  .card {
+    padding: var(--space-5);
+  }
+
+  /* 모바일: 입력칸은 남은 폭을 채우고 저장 버튼은 오른쪽 옆 */
+  .birthRow {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+.loading {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-muted);
+}
+
+.saveMessage {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-brand);
+}
+
+.saveMessage:empty {
+  display: none;
+}
+
+.saveError {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-danger);
+}

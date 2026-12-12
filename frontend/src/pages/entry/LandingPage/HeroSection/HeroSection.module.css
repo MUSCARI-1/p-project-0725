@@ -103,10 +103,11 @@
 }
 
 .note {
-  margin: var(--space-4) 0 0;
+  margin: var(--space-3) 0 0;
   font-size: var(--font-size-caption);
   line-height: var(--line-height-caption);
-  color: var(--color-text-placeholder);
+  color: var(--color-text-secondary);
+  word-break: keep-all;
 }
 
 /* ── 오른쪽 예시 카드 (Figma 540px = 45%) ── */
@@ -257,6 +258,11 @@
   .buttons {
     flex-direction: column;
     align-self: stretch;
+  }
+
+  /* 홈 모바일 안내 문구와 같게: 버튼 아래 가운데 */
+  .note {
+    text-align: center;
   }
 }
 

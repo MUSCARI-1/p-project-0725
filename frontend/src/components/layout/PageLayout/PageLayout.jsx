@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import Header from "../Header";
 import Footer from "../Footer";
+import FlashNotice from "../FlashNotice";
 import MobileTabBar from "../MobileTabBar";
 import { useAuth } from "../../../contexts/AuthContext.jsx";
 import { ROUTES } from "../../../utils/routes.js";
@@ -42,6 +43,7 @@ export default function PageLayout({
         isAuthLoading={isLoggedIn === undefined && auth.isAuthLoading}
         onLogout={onLogout ?? handleLogout}
       />
+      <FlashNotice />
       {children}
       <Footer />
       <MobileTabBar active={activeMenu} />

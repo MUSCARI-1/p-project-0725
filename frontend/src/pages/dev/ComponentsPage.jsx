@@ -6,6 +6,8 @@ import Checkbox from "../../components/ui/Checkbox";
 import Toggle from "../../components/ui/Toggle";
 import ChipSelect from "../../components/ui/ChipSelect";
 import Modal from "../../components/ui/Modal";
+import LoginPromptModal from "../../components/ui/LoginPromptModal";
+import AuthSwitchLink from "../../components/ui/AuthSwitchLink";
 import SectionHeader from "../../components/ui/SectionHeader";
 import StatePanel from "../../components/ui/StatePanel";
 import PageContainer from "../../components/layout/PageContainer";
@@ -46,6 +48,7 @@ export default function ComponentsPage() {
   const [categories, setCategories] = useState([]);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isWithdrawModalOpen, setIsWithdrawModalOpen] = useState(false);
+  const [promptReason, setPromptReason] = useState(null); // save | alarm | null
   const [shouldCrash, setShouldCrash] = useState(false);
 
   return (
@@ -228,7 +231,19 @@ export default function ComponentsPage() {
           <Button variant="secondary" onClick={() => setIsWithdrawModalOpen(true)}>
             회원 탈퇴 확인 열기
           </Button>
+          <Button variant="secondary" onClick={() => setPromptReason("save")}>
+            로그인 유도 팝업 (save)
+          </Button>
+          <Button variant="secondary" onClick={() => setPromptReason("alarm")}>
+            로그인 유도 팝업 (alarm)
+          </Button>
         </div>
+
+        <LoginPromptModal
+          isOpen={Boolean(promptReason)}
+          onClose={() => setPromptReason(null)}
+          reason={promptReason ?? "save"}
+        />
 
         <Modal
           isOpen={isLoginModalOpen}
@@ -387,6 +402,30 @@ export default function ComponentsPage() {
                 </Button>
               </>
             }
+          />
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>AuthSwitchLink</h2>
+        <h3 className={styles.subTitle}>
+          주 버튼 아래 보조 링크 줄 (가운데 정렬, 간격 --space-4)
+        </h3>
+        <div className={`${styles.demoBox} ${styles.authDemo}`}>
+          <Button size="lg">로그인</Button>
+          <AuthSwitchLink
+            prompt="계정이 없나요?"
+            linkLabel="회원가입"
+            to="/signup"
+          />
+        </div>
+        <div className={`${styles.demoBox} ${styles.authDemo}`}>
+          <Button size="lg">가입하기</Button>
+          <AuthSwitchLink
+            prompt="이미 계정이 있나요?"
+            linkLabel="로그인"
+            to="/login"
+            state={{ from: "/search?q=청년" }}
           />
         </div>
       </section>

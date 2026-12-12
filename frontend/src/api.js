@@ -1,3 +1,4 @@
+
 // 비워두면 개발 중에는 vite proxy를 쓴다. 배포 때 백엔드 주소를 넣는다.
 const BASE = import.meta.env.VITE_API_BASE ?? "";
 
@@ -82,3 +83,25 @@ export const getMe = (token) => request("/api/me", { token });
 // 바꿀 항목만 보낸다 (data는 GET /api/me의 profile과 같은 모양)
 export const updateMe = (token, data) =>
   request("/api/me", { method: "PATCH", token, body: JSON.stringify(data) });
+
+// 관심 정책 (모두 토큰 필요). 응답은 { total, page, size, results[] }
+// results[]는 GET /api/policies 목록과 같은 모양에 days_left, favorited_at이 더해진다.
+// 마감이 지난 정책도 목록에 남는다 (apply_status: closed, days_left 음수)
+export const getFavorites = (token, { page, size } = {}) => {
+  const params = new URLSearchParams();
+  if (page) params.set("page", page);
+  if (size) params.set("size", size);
+  const query = params.toString();
+  return request(`/api/me/favorites${query ? `?${query}` : ""}`, { token });
+};
+
+// 본문 없음. 이미 저장된 걸 또 저장하거나 없는 걸 또 해제해도 오류가 아니다
+export const addFavorite = (token, policyId) =>
+  request(`/api/me/favorites/${encodeURIComponent(policyId)}`, { method: "PUT", token });
+
+export const removeFavorite = (token, policyId) =>
+  request(`/api/me/favorites/${encodeURIComponent(policyId)}`, { method: "DELETE", token });
+
+// 회원 탈퇴. 비밀번호가 틀리면 401이 아니라 400(INVALID_REQUEST)이다
+export const deleteMe = (token, password) =>
+  request("/api/me", { method: "DELETE", token, body: JSON.stringify({ password }) });

@@ -28,6 +28,20 @@
 .tile {
   composes: tile from "../LoginPromoCard/LoginPromoCard.module.css";
   position: relative;
+  text-decoration: none;
+}
+
+.tile:hover {
+  background: var(--color-bg-neutral-subtle);
+}
+
+.tile:focus-visible {
+  outline: 2px solid var(--color-text-brand);
+  outline-offset: 2px;
+}
+
+.mypageButton {
+  width: 100%;
 }
 
 .tileIcon {
@@ -55,7 +69,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  margin: 0;
+  margin: calc(var(--space-4) + var(--space-1) / 2) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -89,4 +103,22 @@
 .link:focus-visible {
   outline: 2px solid var(--color-text-brand);
   outline-offset: 2px;
+}
+
+/* 모바일 전용 한 줄: 웹에서는 숨김 */
+.mobileNote {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .mobileNote {
+    display: block;
+    margin: 0;
+    text-align: center;
+    font-size: var(--font-size-caption);
+    line-height: var(--line-height-caption);
+    color: var(--color-text-secondary);
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
 }

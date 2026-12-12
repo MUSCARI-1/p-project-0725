@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { Search } from "lucide-react";
 import Button from "../../ui/Button";
 import useRecentSearches from "../../../hooks/useRecentSearches.js";
+import { HEADER } from "../../../utils/labels.js";
 import { ROUTES } from "../../../utils/routes.js";
 import PageContainer from "../PageContainer";
 import styles from "./Header.module.css";
@@ -44,6 +45,35 @@ export default function Header({
     navigate(ROUTES.searchByQuery(trimmed));
   };
 
+  // 로그인/로그아웃/확인 중 버튼. 웹(.actions)과 모바일(.mobileAuth) 자리에 같은 모양으로 둔다
+  const authButton = isAuthLoading ? (
+    <Button
+      variant="secondary"
+      size="md"
+      className={styles.authPending}
+      aria-hidden="true"
+      tabIndex={-1}
+      disabled
+    >
+      {HEADER.logout}
+    </Button>
+  ) : isLoggedIn ? (
+    <Button variant="secondary" size="md" onClick={onLogout}>
+      {HEADER.logout}
+    </Button>
+  ) : (
+    // 로그인하면 지금 보던 화면으로 돌아오도록 현재 주소를 넘긴다
+    <Button
+      as={Link}
+      to="/login"
+      state={{ from: `${pathname}${search}` }}
+      variant="secondary"
+      size="md"
+    >
+      {HEADER.login}
+    </Button>
+  );
+
   return (
     <header className={styles.header}>
       <PageContainer as="div" className={styles.inner}>
@@ -79,34 +109,11 @@ export default function Header({
               </button>
             </form>
 
-            {isAuthLoading ? (
-              <Button
-                variant="secondary"
-                size="md"
-                className={styles.authPending}
-                aria-hidden="true"
-                tabIndex={-1}
-                disabled
-              >
-                로그아웃
-              </Button>
-            ) : isLoggedIn ? (
-              <Button variant="secondary" size="md" onClick={onLogout}>
-                로그아웃
-              </Button>
-            ) : (
-              // 로그인하면 지금 보던 화면으로 돌아오도록 현재 주소를 넘긴다
-              <Button
-                as={Link}
-                to="/login"
-                state={{ from: `${pathname}${search}` }}
-                variant="secondary"
-                size="md"
-              >
-                로그인
-              </Button>
-            )}
+            {authButton}
           </div>
+
+          {/* 모바일(767px 이하)에서만 보이는 로그인/로그아웃 버튼. 웹에서는 .actions가 대신한다 */}
+          <div className={styles.mobileAuth}>{authButton}</div>
         </div>
 
         <nav aria-label="주 메뉴" className={styles.menu}>

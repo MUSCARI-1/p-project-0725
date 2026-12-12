@@ -1,0 +1,50 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  text-align: center;
+}
+
+.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--space-5) * 2);
+  height: calc(var(--space-5) * 2);
+  border-radius: var(--radius-full);
+  background: var(--color-bg-brand-subtle);
+  color: var(--color-text-brand);
+}
+
+.icon svg {
+  width: var(--space-5);
+  height: var(--space-5);
+}
+
+.text {
+  margin: 0;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.later {
+  /* 위 버튼과의 간격이 --space-4가 되도록: 이미 있는 gap(--space-2)을 뺀 값 */
+  margin-top: calc(var(--space-4) - var(--space-2));
+  padding: var(--space-1);
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}

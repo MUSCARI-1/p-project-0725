@@ -10,6 +10,7 @@ import AiQuestionExamples from "../../../components/home/AiQuestionExamples";
 import RecentPolicies from "../../../components/home/RecentPolicies";
 import { useAuth } from "../../../contexts/AuthContext.jsx";
 import useAsync from "../../../hooks/useAsync.js";
+import useFavoriteSummary from "../../../hooks/useFavoriteSummary.js";
 import { getMeta, searchPolicies } from "../../../api.js";
 import { formatDday, toCountText } from "../../../utils/format.js";
 import { HOME } from "../../../utils/labels.js";
@@ -48,7 +49,9 @@ const toRecentItem = (policy) => ({
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const { user, isLoggedIn, isAuthLoading, logout } = useAuth();
+  const { user, token, isLoggedIn, isAuthLoading, logout } = useAuth();
+  // 로그인 상태의 카드 타일 건수 (불러오는 중이거나 실패하면 null → 건수만 숨김)
+  const favoriteSummary = useFavoriteSummary(isLoggedIn ? token : null);
   const meta = useAsync(getMeta);
   const deadline = useAsync(() =>
     searchPolicies({ sort: "deadline", size: LIST_SIZE }),
@@ -79,8 +82,9 @@ export default function HomePage() {
           {isLoggedIn ? (
             <MemberCard
               nickname={user?.nickname}
+              savedCount={favoriteSummary?.saved}
+              deadlineCount={favoriteSummary?.deadline}
               onLogout={handleLogout}
-              // savedCount, deadlineCount: 마이페이지 작업에서 저장 목록 API 값을 넘긴다
             />
           ) : (
             <LoginPromoCard

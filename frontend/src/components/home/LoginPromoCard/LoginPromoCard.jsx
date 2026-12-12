@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import Button from "../../ui/Button";
+import AuthSwitchLink from "../../ui/AuthSwitchLink";
 import { HOME } from "../../../utils/labels.js";
 import { BookmarkIcon, ClockIcon } from "./icons.jsx";
 import styles from "./LoginPromoCard.module.css";
@@ -48,23 +49,19 @@ export default function LoginPromoCard({
         <Button as={Link} to={loginTo} size="lg" className={styles.loginButton}>
           {login.loginButton}
         </Button>
-        <p className={styles.signup}>
-          {login.noAccount}{" "}
-          <Link to={signupTo} className={styles.signupLink}>
-            {login.signup}
-          </Link>
-        </p>
+        <AuthSwitchLink
+          prompt={login.noAccount}
+          linkLabel={login.signup}
+          to={signupTo}
+        />
       </aside>
 
-      {/* 모바일: 정책 찾기 버튼 아래 한 줄 안내 */}
+      {/* 모바일: 정책 찾기 버튼 아래 안내 문구 (로그인 버튼은 헤더에 있다) */}
       <p
         className={`${styles.mobileNote} ${pending ? styles.pending : ""}`}
         aria-hidden={pending || undefined}
       >
-        {login.mobileNote}{" "}
-        <Link to={loginTo} className={styles.mobileLink}>
-          {login.loginButton}
-        </Link>
+        {login.mobileNote}
       </p>
     </>
   );

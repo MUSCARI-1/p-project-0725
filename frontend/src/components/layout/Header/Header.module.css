@@ -110,6 +110,11 @@
   outline-offset: 2px;
 }
 
+/* 모바일 전용 로그인/로그아웃 버튼은 웹에서 숨김 */
+.mobileAuth {
+  display: none;
+}
+
 /* 메뉴 */
 .menu {
   display: flex;
@@ -158,15 +163,40 @@
   border: 0;
 }
 
-/* 모바일: 로고만 */
+/* 모바일: 로고 + 오른쪽 끝 로그인/로그아웃 버튼 */
 @media (max-width: 767px) {
   .topRow {
     height: 100%;
     padding-top: 0;
+    gap: var(--space-3);
   }
 
   .actions,
   .menu {
     display: none;
+  }
+
+  .mobileAuth {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  /* 보이는 크기는 작게(32px), 누르는 범위는 아래 ::before로 44px 이상 유지한다.
+     공통 Button(md = --size-control)보다 우선하도록 선택자를 겹쳐 쓴다 */
+  .mobileAuth.mobileAuth > * {
+    position: relative;
+    height: var(--space-8);
+    padding: 0 var(--space-3);
+    font-size: var(--font-size-caption);
+    line-height: var(--line-height-caption);
+  }
+
+  /* 버튼 바깥 투명 영역: 테두리 바깥으로 위아래 6px씩 늘려 44px(= 32 + 6 + 6)의 터치 범위를 만든다 */
+  .mobileAuth.mobileAuth > *::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--space-1) * 1.5 - 1px) 0;
   }
 }
