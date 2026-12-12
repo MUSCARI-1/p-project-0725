@@ -12,7 +12,8 @@ import RecentPolicies from "../../../components/home/RecentPolicies";
 import { useAuth } from "../../../contexts/AuthContext.jsx";
 import useAsync from "../../../hooks/useAsync.js";
 import useFavoriteSummary from "../../../hooks/useFavoriteSummary.js";
-import { getMeta, getToday, searchPolicies } from "../../../api.js";
+import useToday from "../../../hooks/useToday.js";
+import { getMeta, searchPolicies } from "../../../api.js";
 import { formatDday, toCountText } from "../../../utils/format.js";
 import { HOME } from "../../../utils/labels.js";
 import { ROUTES } from "../../../utils/routes.js";
@@ -64,10 +65,8 @@ export default function HomePage() {
   // 로그인한 홈(저장된 로그인 정보를 확인하는 중 포함)은 마감 임박 정책 자리에 오늘의 추천을 둔다.
   // 확인 중에도 로그인 홈 모양이라 비로그인 섹션이 잠깐 보였다 바뀌지 않는다
   const isMemberHome = isLoggedIn || isAuthLoading;
-  // 비로그인이면 부르지 않는다
-  const today = useAsync(() =>
-    isMemberHome ? getToday(token) : new Promise(() => {}),
-  );
+  // 비로그인이면 부르지 않는다. 로그인·로그아웃·계정 변경은 token으로 따라간다
+  const today = useToday(isMemberHome ? token : null);
 
   // 로그인한 홈은 "최근 등록된 정책" 자리에 "나에게 맞는 새 정책"을 둔다.
   // 내 조건을 알 수 없거나(생년월일 없음) 불러오지 못하면 모두에게 같은 최근 등록 목록을 그대로 보여 준다
