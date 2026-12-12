@@ -15,6 +15,7 @@ import {
   GENERAL_SUGGESTIONS,
   GENERAL_THREAD,
   POLICY_SUGGESTIONS,
+  archiveThread,
   clearThreadSessions,
   deleteThread,
   detectIncome,
@@ -24,6 +25,7 @@ import {
   localThreads,
   rememberSessionPolicy,
   replaceThread,
+  restoreArchived,
   saveThread,
   sessionPolicy,
   setThreadSession,
@@ -128,11 +130,11 @@ export default function ChatPage() {
     }
   }, [messages, isSending]);
 
+  // 하던 대화는 "지난 대화"에 남기고 새로 시작한다. 다음 질문부터는 새 대화로 저장된다
   const startOver = () => {
+    archiveThread(threadKey);
     setMessages([]);
     setInput("");
-    // 다음 질문부터는 새 대화로 저장된다
-    setThreadSession(threadKey, null);
     setActiveSessionId(null);
   };
 
@@ -218,6 +220,20 @@ export default function ChatPage() {
   // 지난 대화 열기
   const openHistory = async (item) => {
     setNotice("");
+    if (item.archiveId) {
+      // "대화 새로 시작" 전에 하던 대화: 그 정책의 지금 대화로 되돌린다
+      const key = restoreArchived(item.archiveId);
+      if (!key) return;
+      if (key === threadKey) {
+        setMessages(loadThread(key));
+        setActiveSessionId(threadSessionId(key));
+      } else if (key === GENERAL_THREAD) {
+        navigate("/chat");
+      } else {
+        navigate(`/chat/${encodeURIComponent(key)}`);
+      }
+      return;
+    }
     if (item.key) {
       // 이 탭에 남은 대화
       if (item.key === threadKey) return;
@@ -250,6 +266,12 @@ export default function ChatPage() {
   const deleteHistory = async (item) => {
     setConfirm(null);
     setNotice("");
+    if (item.archiveId) {
+      deleteThread(item.key, item.archiveId);
+      // 목록을 다시 그리기 위해
+      setMessages((prev) => [...prev]);
+      return;
+    }
     if (item.key) {
       deleteThread(item.key);
       if (item.key === threadKey) {
@@ -308,13 +330,14 @@ export default function ChatPage() {
         };
       })
     : localThreads().map((thread) => ({
-        id: `l${thread.key}`,
+        id: thread.archiveId ? `a${thread.archiveId}` : `l${thread.key}`,
         key: thread.key,
+        archiveId: thread.archiveId,
         title: thread.title,
-        meta: thread.isGeneral
-          ? historyMeta(thread.count)
-          : `정책 상담 · ${historyMeta(thread.count)}`,
-        isActive: thread.key === threadKey,
+        meta: thread.policyName
+          ? `${thread.policyName} · ${historyMeta(thread.count)}`
+          : historyMeta(thread.count),
+        isActive: !thread.archiveId && thread.key === threadKey,
       }));
 
   const handleSubmit = (event) => {
