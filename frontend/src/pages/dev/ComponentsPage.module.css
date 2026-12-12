@@ -123,3 +123,10 @@
   flex-direction: column;
   gap: var(--space-8);
 }
+
+/* AuthSwitchLink 예시: 버튼과 줄을 가운데에 모은다 */
+.authDemo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
