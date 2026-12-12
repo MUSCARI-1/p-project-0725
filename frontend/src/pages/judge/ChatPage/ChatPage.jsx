@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import PageLayout from "../../../components/layout/PageLayout";
 import PageContainer from "../../../components/layout/PageContainer";
 import Button from "../../../components/ui/Button";
@@ -27,6 +27,9 @@ import styles from "./ChatPage.module.css";
 export default function ChatPage() {
   const { policyId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  // 홈의 예시 질문처럼 다른 화면에서 질문을 들고 왔으면 그 질문을 바로 묻는다
+  const askedQuestion = policyId ? null : location.state?.question;
   const threadKey = policyId ?? GENERAL_THREAD;
   const { conditions, results, setConditions, updateResult } = useJudge();
   const [fetchedPolicy, setFetchedPolicy] = useState(null);
@@ -43,7 +46,7 @@ export default function ChatPage() {
 
   // 메뉴에서 /chat으로 들어왔는데 마지막 상담이 정책 상담이었다면 그 정책으로 이어 간다
   useEffect(() => {
-    if (policyId) return;
+    if (policyId || askedQuestion) return;
     const last = lastThreadKey();
     if (last && last !== GENERAL_THREAD) {
       navigate(`/chat/${encodeURIComponent(last)}`, { replace: true });
@@ -52,8 +55,13 @@ export default function ChatPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // 처음 대화는 useState에서 불러왔으니, 정책이 바뀌었을 때만 다시 불러온다
+  const loadedKeyRef = useRef(threadKey);
   useEffect(() => {
-    setMessages(loadThread(threadKey));
+    if (loadedKeyRef.current !== threadKey) {
+      loadedKeyRef.current = threadKey;
+      setMessages(loadThread(threadKey));
+    }
     if (!policyId || resultPolicy) return;
     let ignore = false;
     getPolicy(policyId)
@@ -65,6 +73,17 @@ export default function ChatPage() {
     // 정책이 바뀔 때만 다시 불러온다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [policyId]);
+
+  // 들고 온 질문은 한 번만 보낸다. 새로고침해도 다시 묻지 않게 주소의 state를 비운다.
+  const askedRef = useRef(false);
+  useEffect(() => {
+    if (!askedQuestion || askedRef.current) return;
+    askedRef.current = true;
+    navigate(location.pathname, { replace: true, state: null });
+    send(askedQuestion);
+    // 처음 들어올 때만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // 대화를 이 탭에 남긴다 (정책을 바꾼 직후 빈 대화로 덮어쓰지 않게 키를 같이 본다)
   const savedKeyRef = useRef(threadKey);

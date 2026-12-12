@@ -1,5 +1,6 @@
 from flask import current_app, jsonify
 
+from .. import limits
 from ..services import auth as auth_service
 from ..services import recommend as recommend_service
 from ..services import today as today_service
@@ -9,6 +10,7 @@ from . import bp
 
 
 @bp.post("/recommend")
+@limits.per_ip("LIMIT_AI")
 def recommend():
     cfg = current_app.config
     today = today_kst()

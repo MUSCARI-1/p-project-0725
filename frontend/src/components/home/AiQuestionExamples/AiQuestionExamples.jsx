@@ -3,7 +3,7 @@ import SectionHeader from "../../ui/SectionHeader";
 import { HOME } from "../../../utils/labels.js";
 import styles from "./AiQuestionExamples.module.css";
 
-// chatTo: AI 상담으로 이동하는 주소
+// chatTo: AI 상담으로 이동하는 주소. 예시 질문은 state로 넘겨서 상담 화면이 바로 묻는다
 export default function AiQuestionExamples({ chatTo = "#" }) {
   const { title, more, exampleLabel, examples } = HOME.ai;
 
@@ -20,7 +20,7 @@ export default function AiQuestionExamples({ chatTo = "#" }) {
       <ul className={styles.list}>
         {examples.map(({ question, answer }) => (
           <li key={question}>
-            <Link to={chatTo} className={styles.card}>
+            <Link to={chatTo} state={{ question }} className={styles.card}>
               <span className={styles.label}>
                 <span className={styles.q} aria-hidden="true">
                   Q

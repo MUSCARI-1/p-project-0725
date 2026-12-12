@@ -1,5 +1,7 @@
 from __future__ import annotations  # 타입 표시를 최신 문법으로 쓰기 위한 코드입니다
 
+from .privacy import mask  # 글 속 개인정보를 가리는 함수
+
 MARITAL = {"single": "미혼", "married": "기혼"}  # 결혼 여부 영어 값을 한글로 바꾸는 표입니다
 JOB = {"employed": "재직자", "unemployed": "미취업자", "self_employed": "자영업자", "startup": "(예비)창업자", "etc": "기타"}  # 취업 상태 영어 값을 한글로 바꾸는 표입니다
 EDU = {  # 학력 영어 값을 한글로 바꾸는 표입니다
@@ -31,5 +33,5 @@ def describe(profile: dict) -> str:  # 사용자 조건을 Gemini가 읽을 문�
         f"- 가구원 수: {v(profile.get('household_size'))}",  # 가구원 수
     ]
     if (profile.get("message") or "").strip():  # 사용자가 상황 설명을 썼으면
-        lines.append(f"- 사용자가 직접 쓴 상황: {profile['message'].strip()}")  # 그 문장도 추가합니다
+        lines.append(f"- 사용자가 직접 쓴 상황: {mask(profile['message'].strip())}")  # 그 문장도 추가합니다 (전화번호·이메일 등은 가림)
     return "\n".join(lines)  # 줄들을 하나의 글로 합쳐서 돌려줍니다
