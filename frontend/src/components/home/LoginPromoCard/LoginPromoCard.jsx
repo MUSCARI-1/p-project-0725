@@ -56,15 +56,12 @@ export default function LoginPromoCard({
         </p>
       </aside>
 
-      {/* 모바일: 정책 찾기 버튼 아래 한 줄 안내 */}
+      {/* 모바일: 정책 찾기 버튼 아래 안내 문구 (로그인 버튼은 헤더에 있다) */}
       <p
         className={`${styles.mobileNote} ${pending ? styles.pending : ""}`}
         aria-hidden={pending || undefined}
       >
-        {login.mobileNote}{" "}
-        <Link to={loginTo} className={styles.mobileLink}>
-          {login.loginButton}
-        </Link>
+        {login.mobileNote}
       </p>
     </>
   );

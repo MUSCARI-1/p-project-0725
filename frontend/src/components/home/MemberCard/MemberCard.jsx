@@ -112,17 +112,8 @@ export default function MemberCard({
         </nav>
       </aside>
 
-      {/* 모바일: 카드가 숨겨지고 헤더에도 로그아웃이 없어서, 정책 찾기 버튼 아래에 한 줄로 둔다 */}
-      <p className={styles.mobileNote}>
-        {greeting} ·{" "}
-        <button
-          type="button"
-          className={styles.mobileLogout}
-          onClick={onLogout}
-        >
-          {member.logout}
-        </button>
-      </p>
+      {/* 모바일: 카드가 숨겨져서 정책 찾기 버튼 아래에 인사말만 둔다 (로그아웃은 헤더에 있다) */}
+      <p className={styles.mobileNote}>{greeting}</p>
     </>
   );
 }

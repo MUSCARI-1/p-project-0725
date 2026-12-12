@@ -108,12 +108,7 @@
     font-size: var(--font-size-caption);
     line-height: var(--line-height-caption);
     color: var(--color-text-secondary);
-  }
-
-  .mobileLink {
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text-default);
-    text-decoration: underline;
+    word-break: keep-all;
   }
 }
 

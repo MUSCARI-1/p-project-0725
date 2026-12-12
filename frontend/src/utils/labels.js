@@ -40,7 +40,7 @@ export const HOME = {
     loginButton: "로그인",
     noAccount: "계정이 없나요?",
     signup: "회원가입",
-    mobileNote: "로그인 없이도 자격 판정까지 이용할 수 있어요 ·",
+    mobileNote: "로그인 없이도 자격 판정까지 이용할 수 있어요",
   },
   // 로그인 상태의 오른쪽 카드
   member: {
