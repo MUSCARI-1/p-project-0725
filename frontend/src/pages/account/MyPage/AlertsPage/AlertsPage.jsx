@@ -2,7 +2,11 @@ import { Link } from "react-router-dom";
 import Button from "../../../../components/ui/Button";
 import StatePanel from "../../../../components/ui/StatePanel";
 import DdayBadge from "../../../../components/policy/DdayBadge";
-import { getDeadlineDate, isUpcoming } from "../../../../utils/deadline.js";
+import {
+  DEADLINE_SOON_DAYS,
+  getDeadlineDate,
+  isDeadlineSoon,
+} from "../../../../utils/deadline.js";
 import { MYPAGE } from "../../../../utils/labels.js";
 import { ROUTES } from "../../../../utils/routes.js";
 import useMyPage from "../MyPageLayout/useMyPage.js";
@@ -17,7 +21,7 @@ export default function AlertsPage() {
   const { status } = favorites;
 
   const upcoming = favorites.items
-    .filter(isUpcoming)
+    .filter(isDeadlineSoon)
     .sort((a, b) => a.days_left - b.days_left);
 
   return (
@@ -33,7 +37,9 @@ export default function AlertsPage() {
         </div>
       </div>
 
-      <p className={styles.notice}>{MYPAGE.deadline.notice}</p>
+      <p className={styles.notice}>
+        {MYPAGE.deadline.notice(DEADLINE_SOON_DAYS)}
+      </p>
 
       {status === "loading" && (
         <p className={styles.loading} role="status" aria-busy="true">
@@ -57,7 +63,7 @@ export default function AlertsPage() {
       {status === "success" && upcoming.length === 0 && (
         <StatePanel
           kind="empty"
-          title={MYPAGE.deadline.emptyTitle}
+          title={MYPAGE.deadline.emptyTitle(DEADLINE_SOON_DAYS)}
           description={MYPAGE.deadline.emptyDescription}
           actions={
             <Button

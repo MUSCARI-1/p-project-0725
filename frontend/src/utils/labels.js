@@ -521,9 +521,10 @@ export const MYPAGE = {
   deadline: {
     title: "마감 임박",
     count: (count) => `${count}개`,
-    notice: "신청 마감이 가까운 순서로 보여 드려요. 알림은 보내지 않아요.",
-    emptyTitle: "마감이 남은 저장 정책이 없어요",
-    emptyDescription: "저장한 정책 중 신청 마감일이 남아 있는 정책이 여기에 나와요.",
+    notice: (days) =>
+      `${days}일 안에 마감되는 저장 정책이에요. 신청 마감이 가까운 순서로 보여 드려요. 알림은 보내지 않아요.`,
+    emptyTitle: (days) => `${days}일 안에 마감되는 저장 정책이 없어요`,
+    emptyDescription: "저장한 정책 중 신청 마감이 가까운 정책이 여기에 나와요.",
     deadlineDate: "마감일",
   },
   alerts: {

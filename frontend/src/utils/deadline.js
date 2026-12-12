@@ -5,7 +5,13 @@ export function getDeadlineDate(applyPeriod) {
   return match ? match[1] : null;
 }
 
-// 마감이 아직 지나지 않은 정책 (days_left가 0 이상). 상시 모집(null)과 마감된 정책(음수)은 마감 알림 대상이 아니다.
-// 마이페이지 마감 알림 화면과 홈 카드의 "마감 임박" 건수가 같은 기준을 쓴다
-export const isUpcoming = (policy) =>
-  typeof policy.days_left === "number" && policy.days_left >= 0;
+// "마감 임박"으로 보는 남은 일수의 끝값. 오늘(0일)부터 이 값까지가 마감 임박이다
+export const DEADLINE_SOON_DAYS = 30;
+
+// 마감 임박 정책: days_left가 0 이상 DEADLINE_SOON_DAYS 이하.
+// 상시 모집(null)과 마감된 정책(음수), 마감이 한참 남은 정책은 세지 않는다.
+// 홈 카드 건수, 마이페이지 요약·메뉴 건수, 마감 임박 목록이 모두 이 기준을 쓴다
+export const isDeadlineSoon = (policy) =>
+  typeof policy.days_left === "number" &&
+  policy.days_left >= 0 &&
+  policy.days_left <= DEADLINE_SOON_DAYS;

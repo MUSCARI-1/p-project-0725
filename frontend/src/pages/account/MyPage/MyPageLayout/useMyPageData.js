@@ -8,7 +8,7 @@ import {
 } from "../../../../api.js";
 import useAsync from "../../../../hooks/useAsync.js";
 import useSessionExpired from "../../../../hooks/useSessionExpired.js";
-import { isUpcoming } from "../../../../utils/deadline.js";
+import { isDeadlineSoon } from "../../../../utils/deadline.js";
 import { toMyPageMessage } from "../../../../utils/mypageErrors.js";
 
 // 한 번에 가져오는 관심 정책 수. 서버가 허용하는 최대값(백엔드 README: size 최대 100)
@@ -94,7 +94,7 @@ export default function useMyPageData(token) {
     alertsAsync.status === "success" && favoritesAsync.status === "success"
       ? items.filter(
           (policy) =>
-            isUpcoming(policy) &&
+            isDeadlineSoon(policy) &&
             alertSettings.policies[policy.policy_id]?.enabled,
         ).length
       : null;
@@ -110,10 +110,10 @@ export default function useMyPageData(token) {
     status: favoritesAsync.status,
     items,
     total,
-    // 마감이 남은 저장 정책 수 (홈 카드 "마감 임박"과 같은 기준)
+    // 마감 임박(30일 이내) 저장 정책 수. 홈 카드와 같은 기준
     deadlineCount:
       favoritesAsync.status === "success"
-        ? items.filter(isUpcoming).length
+        ? items.filter(isDeadlineSoon).length
         : null,
     reload: reloadFavoritesAll,
     unsave,
