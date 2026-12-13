@@ -12,10 +12,11 @@ import styles from "./PolicyCard.module.css";
 
 // 정책 카드
 // variant
-//  - result : 추천 결과 (판정 배지 + 근거 3줄 + 상세 보기)
+//  - result : 추천 결과 (판정 배지 + 근거 3줄 + 저장 + 상세 보기)
 //  - search : 검색 결과 (분야 + 요약 + 저장 + 상세 보기)
 //  - saved  : 저장한 정책 (마감 + 저장됨 + 상세 보기)
 //  - compact: 홈 목록·모바일 목록 (제목 한 줄 + 보조 줄)
+// onToggleSave(policy): 넘기면 저장 버튼을 보여 준다 (compact 제외)
 // policy: 백엔드 응답 그대로 (policy_id, name, category, summary, operating_org,
 //         eligibility, reasons, apply_period, days_left ...)
 export default function PolicyCard({
@@ -36,10 +37,12 @@ export default function PolicyCard({
   const Heading = `h${headingLevel}`;
   const tone = variant === "result" ? policy.eligibility : undefined;
 
+  const hasSave = Boolean(onToggleSave) && variant !== "compact";
   const classNames = [
     styles.card,
     styles[variant],
     tone && styles[tone],
+    hasSave && styles.hasSave,
     className,
   ]
     .filter(Boolean)
@@ -142,7 +145,7 @@ export default function PolicyCard({
       )}
 
       <div className={styles.actions}>
-        {variant !== "result" && onToggleSave && (
+        {hasSave && (
           <SaveButton
             isSaved={isSaved}
             onToggle={() => onToggleSave(policy)}

@@ -234,17 +234,21 @@
     display: none;
   }
 
+  /* 추천 결과는 저장 버튼이 있을 때만 오른쪽 위에 둔다 (상세 보기는 숨김) */
   .result .actions {
     display: none;
   }
 
+  .result.hasSave .actions,
   .search .actions,
   .saved .actions {
+    display: flex;
     position: absolute;
     top: var(--space-4);
     right: 0;
   }
 
+  .result.hasSave .info,
   .search .info,
   .saved .info {
     padding-right: calc(var(--size-control) + var(--space-2));
