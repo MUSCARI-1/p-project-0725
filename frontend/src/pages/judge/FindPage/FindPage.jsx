@@ -1,13 +1,15 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
 import PageLayout from "../../../components/layout/PageLayout";
 import PageContainer from "../../../components/layout/PageContainer";
 import Button from "../../../components/ui/Button";
+import Checkbox from "../../../components/ui/Checkbox";
 import ChipSelect from "../../../components/ui/ChipSelect";
 import IncomeInput from "../../../components/ui/IncomeInput";
 import ConditionChips from "../../../components/policy/ConditionChips";
-import { getRegions } from "../../../api";
+import { getMe, getRegions, updateMe } from "../../../api";
+import { useAuth } from "../../../contexts/AuthContext.jsx";
 import { useJudge } from "../../../contexts/JudgeContext";
 import { toIncomePayload, formatIncome } from "../../../utils/income";
 import { parseSentence } from "../../../utils/parseSentence";
@@ -19,6 +21,7 @@ import {
   JOB_STATUS,
   MARITAL_STATUS,
 } from "../../../utils/labels";
+import { ROUTES } from "../../../utils/routes.js";
 import styles from "./FindPage.module.css";
 
 const toOptions = (labels) =>
@@ -67,6 +70,54 @@ function formFromConditions(conditions) {
   };
 }
 
+// 만 나이 (백엔드 calc_age와 같은 계산)
+function ageFrom(birthDate, today = new Date()) {
+  const [y, m, d] = String(birthDate).split("-").map(Number);
+  if (!y || !m || !d) return null;
+  const beforeBirthday =
+    today.getMonth() + 1 < m ||
+    (today.getMonth() + 1 === m && today.getDate() < d);
+  return today.getFullYear() - y - (beforeBirthday ? 1 : 0);
+}
+
+// 내 정보(GET /api/me의 profile) → 입력칸 값. 없는 값은 비워 둔다
+function formFromProfile(profile) {
+  const age = profile.birth_date ? ageFrom(profile.birth_date) : null;
+  let income = EMPTY_FORM.income;
+  if (profile.annual_income != null) {
+    // 월 소득으로 저장한 값(월 × 12)만 월로 되돌린다. 12로 나누어떨어지지 않으면 반올림하다
+    // 다시 저장할 때마다 금액이 조금씩 바뀌므로 연 소득으로 보여 준다
+    income =
+      profile.income_is_estimated && profile.annual_income % 12 === 0
+        ? {
+            mode: "month",
+            amount: String(Math.round(profile.annual_income / 12)),
+          }
+        : { mode: "year", amount: String(profile.annual_income) };
+  }
+  return {
+    age: age != null ? String(age) : "",
+    sido: profile.region_code ? profile.region_code.slice(0, 2) : "",
+    regionCode: profile.region_code ?? "",
+    income,
+    jobStatus: profile.job_status ?? "",
+    education: profile.education ?? "",
+    maritalStatus: profile.marital_status ?? "",
+    categories: profile.categories ?? [],
+  };
+}
+
+const isBlank = (key, value) =>
+  key === "income"
+    ? value.mode !== "unknown" && !value.amount
+    : Array.isArray(value)
+      ? value.length === 0
+      : !value;
+
+// 내 정보에 조건을 저장한 적이 있는지 (생년월일은 마이페이지에서 따로 넣는다)
+const hasSavedConditions = (profile) =>
+  Boolean(profile?.region_code || profile?.job_status);
+
 function validate(form) {
   const errors = {};
   const age = Number(form.age);
@@ -101,7 +152,12 @@ export default function FindPage() {
   const [touched, setTouched] = useState(
     () => new Set(saved ? Object.keys(EMPTY_FORM) : []),
   );
-  const [found, setFound] = useState([]);
+  // 문장에서 찾은 조건 { 칸 이름: 값 }
+  const [found, setFound] = useState({});
+  // 직전 문장 분석 결과. 문장에서 어떤 조건이 바뀌었는지 알기 위해 둔다
+  const lastParsedRef = useRef({});
+  // 화면을 열 때의 문장. 이 문장 그대로면 직접 고친 칸을 덮어쓰지 않는다 (돌아왔을 때 고친 값 유지)
+  const initialMessageRef = useRef(message);
   const [regions, setRegions] = useState([]);
   const [regionError, setRegionError] = useState("");
   const [errors, setErrors] = useState({});
@@ -109,6 +165,50 @@ export default function FindPage() {
     Boolean(saved?.education || saved?.marital_status),
   );
   const optionalRef = useRef(null);
+
+  // 로그인했으면 내 정보로 빈 칸을 채우고, 찾은 조건을 내 정보에 저장할 수 있게 한다
+  const { token, isLoggedIn } = useAuth();
+  const [profile, setProfile] = useState(null);
+  const [filledFromProfile, setFilledFromProfile] = useState([]);
+  const [saveToProfile, setSaveToProfile] = useState(false);
+
+  useEffect(() => {
+    setProfile(null);
+    setFilledFromProfile([]);
+    if (!isLoggedIn || !token) return undefined;
+    let ignore = false;
+    getMe(token)
+      .then((me) => !ignore && setProfile(me.profile ?? null))
+      // 내 정보를 못 불러와도 직접 입력하면 된다
+      .catch(() => {});
+    return () => {
+      ignore = true;
+    };
+  }, [isLoggedIn, token]);
+
+  // 내 정보가 오면 사용자가 아직 손대지 않은 빈 칸만 채운다 (문장에서 찾은 값과 직접 고친 값이 먼저)
+  useEffect(() => {
+    if (!profile) return;
+    setSaveToProfile(hasSavedConditions(profile));
+    const fromProfile = formFromProfile(profile);
+    const next = {};
+    Object.keys(EMPTY_FORM).forEach((key) => {
+      if (key === "sido") return;
+      if (touched.has(key) || !isBlank(key, form[key])) return;
+      if (isBlank(key, fromProfile[key])) return;
+      next[key] = fromProfile[key];
+      if (key === "regionCode") next.sido = fromProfile.sido;
+    });
+    const keys = Object.keys(next).filter((key) => key !== "sido");
+    if (!keys.length) return;
+    setForm((prev) => ({ ...prev, ...next }));
+    setFilledFromProfile(keys);
+    if (next.education || next.maritalStatus || next.categories?.length) {
+      setIsOptionalOpen(true);
+    }
+    // 내 정보가 왔을 때 한 번만 채운다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile]);
 
   // 새로 고침했을 때 홈 문장으로 다시 초기화되지 않게 받은 state를 지운다
   useEffect(() => {
@@ -126,21 +226,27 @@ export default function FindPage() {
       );
   }, []);
 
-  // 문장을 쓰는 동안 잠깐 멈추면 조건을 찾아 비어 있는 칸을 채운다
+  // 문장을 쓰는 동안 잠깐 멈추면 조건을 찾아 칸을 채운다.
+  // 직접 고친 칸은 그대로 두지만, 문장에서 그 조건이 새로 나오거나 바뀌면 문장 쪽을 따른다
+  // (예: 나이 칸에 23을 넣은 뒤 문장에 "27살"이라고 쓰면 27로 바꾼다)
   useEffect(() => {
     const timer = setTimeout(() => {
       const parsed = parseSentence(message, regions);
+      const isEditedSentence = message !== initialMessageRef.current;
       const next = {};
-      const keys = [];
+      const foundNow = {};
       const apply = (key, value) => {
         if (value == null || (Array.isArray(value) && !value.length)) return;
-        keys.push(key);
-        if (!touched.has(key)) next[key] = value;
+        foundNow[key] = value;
+        const changed =
+          isEditedSentence &&
+          JSON.stringify(value) !== lastParsedRef.current[key];
+        if (!touched.has(key) || changed) next[key] = value;
       };
       apply("age", parsed.age);
       if (parsed.regionCode) {
         apply("regionCode", parsed.regionCode);
-        if (!touched.has("regionCode")) next.sido = parsed.sido;
+        if ("regionCode" in next) next.sido = parsed.sido;
       } else if (parsed.sido && !touched.has("regionCode")) {
         next.sido = parsed.sido;
       }
@@ -150,7 +256,13 @@ export default function FindPage() {
       apply("income", parsed.income);
       // 관심 분야는 자동으로 채우지 않는다. 백엔드에서 분야는 '거르는' 조건이라
       // 문장에 "알바"만 써도 일자리 정책만 남게 된다. 분야는 선택 조건에서 직접 고른다.
-      setFound(keys);
+      lastParsedRef.current = Object.fromEntries(
+        Object.entries(foundNow).map(([key, value]) => [
+          key,
+          JSON.stringify(value),
+        ]),
+      );
+      setFound(foundNow);
       if (Object.keys(next).length) setForm((prev) => ({ ...prev, ...next }));
     }, 400);
     return () => clearTimeout(timer);
@@ -169,30 +281,29 @@ export default function FindPage() {
 
   const sidoItem = regions.find((r) => r.code === form.sido);
 
-  // 문장에서 찾은 조건 중 지금 칸에 들어가 있는 것만 칩으로 보여 준다
+  // 문장에서 찾은 조건 중 지금 칸 값과 같은 것만 칩으로 보여 준다
+  // (직접 다른 값으로 고친 조건은 "문장에서 찾은 조건"이 아니므로 뺀다)
   const chips = useMemo(() => {
     const items = [];
-    if (found.includes("age") && form.age)
+    const same = (key) =>
+      key in found && JSON.stringify(found[key]) === JSON.stringify(form[key]);
+    if (same("age") && form.age)
       items.push({ key: "age", label: `${form.age}세` });
-    if (found.includes("regionCode") && form.regionCode) {
+    if (same("regionCode") && form.regionCode) {
       const sido = regions.find((r) => r.code === form.sido);
       const sigungu = sido?.sigungu.find((s) => s.code === form.regionCode);
       if (sigungu) items.push({ key: "regionCode", label: sigungu.name });
     }
-    if (found.includes("jobStatus") && form.jobStatus)
+    if (same("jobStatus") && form.jobStatus)
       items.push({ key: "jobStatus", label: JOB_STATUS[form.jobStatus] });
-    if (found.includes("education") && form.education)
+    if (same("education") && form.education)
       items.push({ key: "education", label: EDUCATION_SHORT[form.education] });
-    if (found.includes("maritalStatus") && form.maritalStatus)
+    if (same("maritalStatus") && form.maritalStatus)
       items.push({
         key: "maritalStatus",
         label: MARITAL_STATUS[form.maritalStatus],
       });
-    if (
-      found.includes("income") &&
-      form.income.mode !== "unknown" &&
-      form.income.amount
-    )
+    if (same("income") && form.income.mode !== "unknown" && form.income.amount)
       items.push({ key: "income", label: formatIncome(form.income) });
     return items;
   }, [found, form, regions]);
@@ -223,8 +334,15 @@ export default function FindPage() {
     }
 
     const sigungu = sidoItem?.sigungu.find((s) => s.code === form.regionCode);
+    // 나이를 내 정보의 생년월일 그대로 두었으면 생년월일로 보낸다 (백엔드가 생일까지 따져 나이를 계산한다)
+    const birthDate =
+      profile?.birth_date &&
+      String(ageFrom(profile.birth_date)) === String(Number(form.age))
+        ? profile.birth_date
+        : undefined;
     const body = {
       age: Number(form.age),
+      birth_date: birthDate,
       region_code: form.regionCode,
       region_name:
         sidoItem && sigungu ? `${sidoItem.name} ${sigungu.name}` : undefined,
@@ -240,6 +358,21 @@ export default function FindPage() {
     };
     setConditions(body);
     setResults([], null);
+
+    // 체크했으면 이번 조건을 내 정보에 저장한다. 결과 화면은 기다리지 않는다
+    if (isLoggedIn && token && saveToProfile) {
+      updateMe(token, {
+        region_code: body.region_code,
+        job_status: body.job_status,
+        education: body.education ?? null,
+        marital_status: body.marital_status ?? null,
+        categories: body.categories,
+        annual_income: body.annual_income,
+        income_is_estimated: body.income_is_estimated,
+      }).catch(() => {
+        // 저장에 실패해도 추천은 그대로 본다. 다음에 다시 저장하면 된다
+      });
+    }
     navigate("/results");
   };
 
@@ -259,6 +392,11 @@ export default function FindPage() {
             문장으로 쓰거나 항목을 직접 입력하세요. 필수 조건 4가지만 있으면
             바로 찾을 수 있어요.
           </p>
+          {filledFromProfile.length > 0 && (
+            <p className={styles.profileNote} role="status">
+              내 정보로 빈 칸을 채웠어요. 여기서 고친 값은 이번 검색에만 쓰여요.
+            </p>
+          )}
         </header>
 
         <form className={styles.form} onSubmit={handleSubmit} noValidate>
@@ -284,7 +422,7 @@ export default function FindPage() {
                   onAdd={openOptional}
                 />
                 <p className={styles.foundNote}>
-                  {chips.length || found.length
+                  {chips.length || Object.keys(found).length
                     ? "틀린 조건은 지우거나 아래에서 고쳐 주세요. 판정은 이 조건으로 진행돼요."
                     : "문장에서 찾은 조건이 아직 없어요. 아래 칸에 직접 입력해 주세요."}
                 </p>
@@ -503,6 +641,33 @@ export default function FindPage() {
               </div>
             )}
           </section>
+
+          {isLoggedIn && profile && (
+            <div className={styles.saveProfile}>
+              <Checkbox
+                checked={saveToProfile}
+                onChange={setSaveToProfile}
+                label="이 조건을 내 정보에 저장하기"
+              />
+              <p className={styles.saveProfileNote}>
+                다음에 정책 찾기를 열면 자동으로 채우고, 홈의 오늘의 추천에도
+                써요.
+                {!profile.birth_date && (
+                  <>
+                    {" "}
+                    오늘의 추천은{" "}
+                    <Link
+                      to={ROUTES.mypageProfile}
+                      className={styles.inlineLink}
+                    >
+                      내 정보
+                    </Link>
+                    에 생년월일도 있어야 볼 수 있어요.
+                  </>
+                )}
+              </p>
+            </div>
+          )}
 
           <div className={styles.submit}>
             <Button type="submit" size="lg">

@@ -4,8 +4,10 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
+import { useAuth } from "./AuthContext.jsx";
 
 // 판정 흐름(조건 입력 → 추천 결과 → 정책 상세 → AI 상담)이 함께 쓰는 상태
 // - conditions: 추천 요청 바디와 같은 모양 (age, region_code, annual_income ...)
@@ -16,6 +18,22 @@ const STORAGE_KEY = "1934.judge";
 
 const JudgeContext = createContext(null);
 
+const EMPTY_STATE = { conditions: null, results: [], meta: null };
+
+// 로그아웃하거나 다른 계정으로 바뀌면 함께 지우는, 판정 흐름 화면이 남긴 값
+// (같은 컴퓨터를 다른 사람이 쓸 때 앞사람의 조건·대화가 보이지 않게)
+const SESSION_KEYS = ["1934.chat", "1934.results.view"];
+const LOCAL_KEYS = ["1934.chat.sessionPolicy"];
+
+function clearSavedFlow() {
+  try {
+    SESSION_KEYS.forEach((key) => sessionStorage.removeItem(key));
+    LOCAL_KEYS.forEach((key) => localStorage.removeItem(key));
+  } catch {
+    // 저장 공간이 막혀 있으면 지울 것도 없다
+  }
+}
+
 function load() {
   try {
     return JSON.parse(sessionStorage.getItem(STORAGE_KEY)) ?? {};
@@ -25,12 +43,22 @@ function load() {
 }
 
 export function JudgeProvider({ children }) {
-  const [state, setState] = useState(() => ({
-    conditions: null,
-    results: [],
-    meta: null,
-    ...load(),
-  }));
+  const [state, setState] = useState(() => ({ ...EMPTY_STATE, ...load() }));
+
+  // 로그인했던 사람이 로그아웃하거나(토큰 만료 포함) 다른 계정으로 바뀌면 조건·결과·상담 기록을 비운다.
+  // 로그인하지 않고 입력하던 값은 로그인해도 그대로 이어서 쓴다.
+  const { user, isAuthLoading } = useAuth();
+  const userId = user?.id ?? null;
+  const prevUserIdRef = useRef(null);
+  useEffect(() => {
+    if (isAuthLoading) return;
+    const prev = prevUserIdRef.current;
+    prevUserIdRef.current = userId;
+    if (prev !== null && prev !== userId) {
+      clearSavedFlow();
+      setState(EMPTY_STATE);
+    }
+  }, [userId, isAuthLoading]);
 
   useEffect(() => {
     try {

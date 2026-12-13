@@ -11,6 +11,7 @@ import { ChevronDown } from "lucide-react";
 import PageLayout from "../../../components/layout/PageLayout";
 import PageContainer from "../../../components/layout/PageContainer";
 import Button from "../../../components/ui/Button";
+import LoginPromptModal from "../../../components/ui/LoginPromptModal";
 import StatePanel from "../../../components/ui/StatePanel";
 import Tabs from "../../../components/ui/Tabs";
 import SortSelect from "../../../components/ui/SortSelect";
@@ -19,7 +20,10 @@ import JudgeProgress from "../../../components/policy/JudgeProgress";
 import PolicyCard from "../../../components/policy/PolicyCard";
 import SkeletonCard from "../../../components/policy/SkeletonCard";
 import { recommend } from "../../../api";
+import { useAuth } from "../../../contexts/AuthContext.jsx";
 import { useJudge } from "../../../contexts/JudgeContext";
+import useFavoriteIds from "../../../hooks/useFavoriteIds.js";
+import useSessionExpired from "../../../hooks/useSessionExpired.js";
 import { formatIncome, toIncomePayload } from "../../../utils/income";
 import {
   CATEGORIES,
@@ -128,6 +132,41 @@ export default function ResultsPage() {
   const scrollRef = useRef(savedView?.scrollY ?? 0);
   const restoredRef = useRef(false);
   const [changedIds, setChangedIds] = useState(new Set());
+
+  // 관심 정책 저장: 로그인했으면 바로 저장·해제, 아니면 로그인 안내 팝업
+  const { isAuthLoading } = useAuth();
+  const favorites = useFavoriteIds();
+  const handleExpired = useSessionExpired();
+  const [isLoginPromptOpen, setIsLoginPromptOpen] = useState(false);
+  const [saveNotice, setSaveNotice] = useState("");
+
+  useEffect(() => {
+    if (!saveNotice) return undefined;
+    const timer = setTimeout(() => setSaveNotice(""), 4000);
+    return () => clearTimeout(timer);
+  }, [saveNotice]);
+
+  const toggleSave = async (policy) => {
+    // 로그인 확인 중에는 눌러도 로그인 팝업이 잘못 뜨지 않게 무시한다
+    if (isAuthLoading) return;
+    if (!favorites.isLoggedIn) {
+      setIsLoginPromptOpen(true);
+      return;
+    }
+    const wasSaved = favorites.isSaved(policy.policy_id);
+    setSaveNotice("");
+    try {
+      await favorites.toggle(policy.policy_id);
+    } catch (error) {
+      // 로그인이 만료됐으면 로그인 화면으로 보낸다 (로그인하면 이 결과 화면으로 돌아온다)
+      if (handleExpired(error)) return;
+      setSaveNotice(
+        wasSaved
+          ? `"${policy.name}" 저장을 해제하지 못했어요. 다시 시도해 주세요.`
+          : `"${policy.name}"을(를) 저장하지 못했어요. 다시 시도해 주세요.`,
+      );
+    }
+  };
   const requestRef = useRef(0);
 
   const needsFetch =
@@ -517,6 +556,12 @@ export default function ResultsPage() {
                 </p>
               )}
 
+            {saveNotice && (
+              <p className={styles.saveNotice} role="alert">
+                {saveNotice}
+              </p>
+            )}
+
             {!isLoading &&
               visible.map((policy) => {
                 const isChanged = changedIds.has(policy.policy_id);
@@ -527,6 +572,8 @@ export default function ResultsPage() {
                     policy={policy}
                     variant="result"
                     headingLevel={2}
+                    isSaved={favorites.isSaved(policy.policy_id)}
+                    onToggleSave={toggleSave}
                     className={isChanged ? styles.changed : undefined}
                   >
                     {isChanged || canRetry ? (
@@ -569,6 +616,12 @@ export default function ResultsPage() {
           </section>
         </div>
       </PageContainer>
+
+      <LoginPromptModal
+        isOpen={isLoginPromptOpen}
+        onClose={() => setIsLoginPromptOpen(false)}
+        reason="save"
+      />
     </PageLayout>
   );
 }

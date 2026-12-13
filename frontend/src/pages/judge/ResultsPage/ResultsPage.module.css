@@ -146,6 +146,17 @@
   min-width: 0;
 }
 
+/* 저장 실패 안내 (잠깐 보였다 사라짐) */
+.saveNotice {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-subtle);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-danger);
+}
+
 .noMatch {
   margin: 0;
   padding: var(--space-8) 0;

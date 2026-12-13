@@ -357,6 +357,43 @@
   cursor: pointer;
 }
 
+/* 내 정보로 채웠다는 안내 */
+.profileNote {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-brand-subtle);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-default);
+}
+
+/* 이 조건을 내 정보에 저장하기 */
+.saveProfile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-6);
+}
+
+.saveProfileNote {
+  margin: 0;
+  padding-left: 28px;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+}
+
+.inlineLink {
+  color: var(--color-text-brand);
+  font-weight: var(--font-weight-bold);
+}
+
+.inlineLink:focus-visible {
+  outline: 2px solid var(--color-text-brand);
+  outline-offset: 2px;
+}
+
 .submit {
   margin-top: var(--space-7);
 }
