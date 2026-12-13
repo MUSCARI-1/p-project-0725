@@ -7,6 +7,7 @@ const BASE = import.meta.env.VITE_API_BASE ?? "";
 //   status     HTTP 상태 코드 (서버에 닿지 못한 네트워크 오류는 없음)
 //   code       백엔드 에러 코드 (body.error: UNAUTHORIZED, EMAIL_TAKEN, TOO_MANY_REQUESTS ...)
 //              네트워크 오류는 "NETWORK_ERROR"
+//              성공(2xx)인데 본문이 JSON이 아니면 "INVALID_RESPONSE"
 //   retryAfter Retry-After 헤더(초). 429일 때 몇 초 뒤에 다시 되는지. 없으면 undefined
 // options.token을 주면 Authorization: Bearer 헤더를 붙인다.
 async function request(path, { token, headers, ...options } = {}) {
@@ -25,7 +26,19 @@ async function request(path, { token, headers, ...options } = {}) {
     if (error.name !== "AbortError") error.code = "NETWORK_ERROR";
     throw error;
   }
-  const body = await res.json().catch(() => ({}));
+  let parseError;
+  const body = await res.json().catch((error) => {
+    parseError = error;
+    return {};
+  });
+  // 성공 응답인데 읽지 못하면 빈 데이터를 성공으로 넘기지 않는다
+  if (res.ok && parseError) {
+    if (parseError.name === "AbortError") throw parseError;
+    const error = new Error("서버 응답을 읽지 못했어요. 잠시 후 다시 시도해 주세요.");
+    error.status = res.status;
+    error.code = "INVALID_RESPONSE";
+    throw error;
+  }
   if (!res.ok) {
     const error = new Error(body.message || `요청 실패 (${res.status})`);
     error.status = res.status;
