@@ -664,6 +664,12 @@ def _engine_answer(info: dict, recommend, page: int = 1) -> dict | None:  # 엔�
             continue
         names.add(r["name"])
         shown.append(r)
+    def _special(r: dict) -> bool:  # 장애인·자립준비청년처럼 되물을 수 없는 특정 대상 정책인지 (엔진이 '대상' 조건을 모름으로 판정했고, 정해진 질문으로 물을 수 없는 경우)
+        for x in r.get("reasons") or []:
+            if x.get("result") == "unknown" and x.get("condition") == "대상" and not any(k in (x.get("detail") or "") for k in ASKS):
+                return True
+        return False
+    shown.sort(key=_special)  # 특정 대상 정책은 목록 뒤로 보냅니다 (빼지는 않음: 그 대상인 사람도 있으니까. 같은 쪽 안에서 순서만 바꿈)
     hidden = sum(1 for r in out.get("results", []) if r.get("eligibility") not in ELIG_KO)
     total, start = out.get("total", 0), (page - 1) * ENGINE_SIZE + 1
     if page > 1 and start > total:  # 더 보여 줄 게 없으면

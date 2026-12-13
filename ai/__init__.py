@@ -8,4 +8,6 @@ else:  # 키가 없으면 (키 없는 팀원)
     def understand_message(message: str) -> dict:  # 키가 없을 때 쓰는 가짜 '조건 뽑기' 함수입니다
         return {}  # 아무것도 이해하지 못한 것으로 둡니다 (화면에 '이렇게 이해했어요'가 안 나옴)
 
-__all__ = ["rank_policies", "judge_policies", "answer_question", "understand_message", "keywords_from_chat"]  # 백엔드가 'import ai'로 쓸 수 있는 함수 5개입니다
+from .privacy import mask as mask_personal_info  # 글 속 전화번호·이메일·주민번호를 가리는 함수 (키 없이도 동작, 대화 저장 전에 쓰라고 내보냄)
+
+__all__ = ["rank_policies", "judge_policies", "answer_question", "understand_message", "keywords_from_chat", "mask_personal_info"]  # 백엔드가 'import ai'로 쓸 수 있는 함수 6개입니다
