@@ -161,14 +161,8 @@ export const SEARCH = {
     updated: "최근 수정순",
   },
   card: {
-    detail: "상세 보기",
-    save: (name) => `${name} 저장`,
-    unsave: (name) => `${name} 저장 취소`,
-    saveFailed: "저장하지 못했어요. 다시 시도해 주세요",
-    unsaveFailed: "저장을 해제하지 못했어요. 다시 시도해 주세요",
-    ddayPrefix: "마감 ",
-    periodPrefix: "신청 기간 ",
-    periodAlways: "상시 신청",
+    saveFailed: (name) => `"${name}"을(를) 저장하지 못했어요. 다시 시도해 주세요.`,
+    unsaveFailed: (name) => `"${name}" 저장을 해제하지 못했어요. 다시 시도해 주세요.`,
   },
   state: {
     emptyTitle: "조건에 맞는 정책을 찾지 못했어요",
