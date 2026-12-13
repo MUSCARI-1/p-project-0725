@@ -236,8 +236,13 @@ export const LANDING = {
     situation:
       "서울 사는 26살이고 졸업 후 구직 중이에요. 주 2회 알바를 하고 있어요.",
     conditionLabel: "AI가 이해한 조건",
-    conditions: ["구직 중", "대학 졸업", "일자리", "알바"],
-    dday: "마감 D-12",
+    conditions: [
+      { key: "job", label: "구직 중" },
+      { key: "education", label: "대학 졸업" },
+      { key: "category", label: "일자리" },
+      { key: "parttime", label: "알바" },
+    ],
+    daysLeft: 12,
     policyName: "[정책명] 청년 월세 지원",
     reasons: [
       "나이 19~39세 조건 충족",
@@ -247,12 +252,6 @@ export const LANDING = {
     evidence: "근거 · “[공고문의 소득 기준 문장]”",
     floatEvidence: "원문 근거 확인",
     floatAlarm: "마감 D-7 확인",
-  },
-  // 판정 결과 배지
-  eligibility: {
-    eligible: "가능",
-    check: "확인 필요",
-    ineligible: "불가",
   },
   meaning: {
     eyebrow: "이름에 담긴 뜻",

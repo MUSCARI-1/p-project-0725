@@ -5,10 +5,10 @@ import Button from "../../../../components/ui/Button";
 import { useAuth } from "../../../../contexts/AuthContext.jsx";
 import { LANDING } from "../../../../utils/labels.js";
 import { ROUTES } from "../../../../utils/routes.js";
-import LandingEligibilityBadge from "../LandingEligibilityBadge";
-import LandingConditionChips from "../LandingConditionChips";
-import LandingReasonItem from "../LandingReasonItem";
-import LandingDdayBadge from "../LandingDdayBadge";
+import ConditionChips from "../../../../components/policy/ConditionChips";
+import DdayBadge from "../../../../components/policy/DdayBadge";
+import EligibilityBadge from "../../../../components/policy/EligibilityBadge";
+import ReasonItem from "../../../../components/policy/ReasonItem";
 import styles from "./HeroSection.module.css";
 
 // 첫 화면
@@ -78,19 +78,24 @@ export default function HeroSection({ onShowSteps }) {
             <p className={`${styles.label} ${styles.labelSpaced}`}>
               {preview.conditionLabel}
             </p>
-            <LandingConditionChips items={preview.conditions} />
+            {/* 칩 위에 제목이 이미 있어서 ConditionChips의 제목은 뺀다 */}
+            <ConditionChips
+              label={null}
+              items={preview.conditions}
+              className={styles.chips}
+            />
 
             <div className={styles.result}>
               <div className={styles.resultHead}>
-                <LandingEligibilityBadge status="eligible" />
-                <LandingDdayBadge text={preview.dday} />
+                <EligibilityBadge value="eligible" />
+                <DdayBadge daysLeft={preview.daysLeft} />
               </div>
               <h2 className={styles.policyName}>{preview.policyName}</h2>
-              <div className={styles.reasons}>
+              <ul className={styles.reasons}>
                 {preview.reasons.map((reason) => (
-                  <LandingReasonItem key={reason}>{reason}</LandingReasonItem>
+                  <ReasonItem key={reason} result="met" text={reason} />
                 ))}
-              </div>
+              </ul>
               <p className={styles.evidence}>{preview.evidence}</p>
             </div>
           </div>
