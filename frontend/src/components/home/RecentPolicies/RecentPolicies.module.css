@@ -8,6 +8,15 @@
   display: none;
 }
 
+.emptyText {
+  margin: 0;
+  padding-block: var(--space-4);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--color-text-secondary);
+  word-break: keep-all;
+}
+
 .list {
   margin: 0;
   padding: 0;

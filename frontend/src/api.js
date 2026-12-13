@@ -131,3 +131,7 @@ export const removeFavorite = (token, policyId) =>
 // 회원 탈퇴. 비밀번호가 틀리면 401이 아니라 400(INVALID_REQUEST)이다
 export const deleteMe = (token, password) =>
   request("/api/me", { method: "DELETE", token, body: JSON.stringify({ password }) });
+
+// 오늘의 추천 정책 + 나에게 맞는 새 정책 (토큰 필요). 생년월일이 없으면 status가 "profile_needed"
+// 응답 모양은 backend/README.md의 "GET /api/me/today"
+export const getToday = (token) => request("/api/me/today", { token });

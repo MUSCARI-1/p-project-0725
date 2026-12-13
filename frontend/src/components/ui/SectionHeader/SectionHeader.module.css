@@ -25,6 +25,20 @@
   overflow-wrap: break-word;
 }
 
+/* 보조 문구가 길면 제목 아래로 내려간다 */
+.hasAside {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+}
+
+.aside {
+  margin-left: auto;
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-caption);
+  color: var(--color-text-secondary);
+  word-break: keep-all;
+}
+
 .more {
   flex-shrink: 0;
   font-size: var(--font-size-body);
