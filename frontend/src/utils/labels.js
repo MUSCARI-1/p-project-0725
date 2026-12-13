@@ -134,7 +134,6 @@ export const HOME = {
   recent: {
     title: "최근 등록된 정책",
     more: "전체 보기",
-    newBadge: "NEW",
     periodPrefix: "신청 기간 ",
     empty: {
       title: "최근 등록된 정책이 없어요",

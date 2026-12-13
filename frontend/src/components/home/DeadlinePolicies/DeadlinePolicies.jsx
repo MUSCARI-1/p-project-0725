@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import SectionHeader from "../../ui/SectionHeader";
 import SectionState from "../SectionState";
+import CategoryTag from "../../policy/CategoryTag";
 import { HOME } from "../../../utils/labels.js";
 import styles from "./DeadlinePolicies.module.css";
 
@@ -43,9 +44,11 @@ export default function DeadlinePolicies({
         <ul className={styles.list}>
           {policies.map((policy) => (
             <li key={policy.id}>
-              {/* TODO: A 담당 PolicyCard, DdayBadge, CategoryTag로 교체 */}
               <Link to={getPolicyTo(policy)} className={styles.card}>
-                <span className={styles.tag}>{policy.category}</span>
+                <CategoryTag
+                  category={policy.category}
+                  className={styles.tag}
+                />
                 <span className={styles.dday}>{policy.dday}</span>
                 <span className={styles.name}>
                   {policy.name}

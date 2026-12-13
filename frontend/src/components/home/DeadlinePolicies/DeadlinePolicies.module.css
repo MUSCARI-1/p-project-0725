@@ -77,7 +77,8 @@
   overflow: hidden;
 }
 
-.tag,
+/* 분야 태그는 모바일에서만 (배지의 display보다 우선하도록 .card를 붙임) */
+.card .tag,
 .metaMobile {
   display: none;
 }
@@ -110,16 +111,9 @@
     background: none;
   }
 
-  .tag {
-    display: inline-block;
+  .card .tag {
+    display: inline-flex;
     align-self: flex-start;
-    padding: 0 var(--space-2);
-    /* 피그마 모서리 5px → radius-xs(6) */
-    border-radius: var(--radius-xs);
-    background: var(--color-bg-muted);
-    font-size: var(--font-size-caption);
-    line-height: var(--line-height-caption);
-    color: var(--color-text-secondary);
   }
 
   .dday,

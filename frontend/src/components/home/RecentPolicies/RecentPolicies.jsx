@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import SectionHeader from "../../ui/SectionHeader";
 import SectionState from "../SectionState";
+import CategoryTag from "../../policy/CategoryTag";
+import NewBadge from "../../policy/NewBadge";
 import { HOME } from "../../../utils/labels.js";
 import styles from "./RecentPolicies.module.css";
 
@@ -18,7 +20,7 @@ export default function RecentPolicies({
   title = HOME.recent.title,
   emptyText,
 }) {
-  const { more, newBadge, empty } = HOME.recent;
+  const { more, empty } = HOME.recent;
   const isEmpty = status === "success" && policies.length === 0;
 
   return (
@@ -53,13 +55,10 @@ export default function RecentPolicies({
         <ul className={styles.list}>
           {policies.map((policy) => (
             <li key={policy.id} className={styles.item}>
-              {/* TODO: A 담당 PolicyCard(compact), CategoryTag, NewBadge로 교체 */}
               <Link to={getPolicyTo(policy)} className={styles.row}>
                 <span className={styles.tags}>
-                  <span className={styles.newTag}>{newBadge}</span>
-                  {policy.category && (
-                    <span className={styles.tag}>{policy.category}</span>
-                  )}
+                  <NewBadge />
+                  <CategoryTag category={policy.category} />
                 </span>
                 <span className={styles.name}>
                   {policy.name}
@@ -69,9 +68,12 @@ export default function RecentPolicies({
                   </span>
                 </span>
                 <span className={styles.meta}>
-                  <span className={styles.category}>{policy.category}</span>
+                  <CategoryTag
+                    category={policy.category}
+                    className={styles.category}
+                  />
                   <span className={styles.period}>{policy.period}</span>
-                  <span className={styles.newText}>{newBadge}</span>
+                  <NewBadge className={styles.newText} />
                 </span>
               </Link>
             </li>
