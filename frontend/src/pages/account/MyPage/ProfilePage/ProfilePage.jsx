@@ -166,7 +166,11 @@ function ProfileForm({ me, onSaved }) {
       <section className={styles.section}>
         <div className={styles.conditionHeader}>
           <h3 className={styles.sectionTitle}>{text.conditions.title}</h3>
-          <Link to={ROUTES.find} className={styles.editLink}>
+          <Link
+            to={ROUTES.find}
+            state={{ editProfile: true }}
+            className={styles.editLink}
+          >
             {text.conditions.editLink}
           </Link>
         </div>

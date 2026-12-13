@@ -103,7 +103,8 @@ function formFromProfile(profile) {
     jobStatus: profile.job_status ?? "",
     education: profile.education ?? "",
     maritalStatus: profile.marital_status ?? "",
-    categories: profile.categories ?? [],
+    // 관심 분야는 내 정보에 두지 않는다. 한 번 고른 분야가 남으면 오늘의 추천이 계속 그 분야로 좁혀진다
+    categories: [],
   };
 }
 
@@ -144,7 +145,12 @@ export default function FindPage() {
     const value = location.state?.message;
     return typeof value === "string" && value.trim() ? value.trim() : null;
   });
-  const saved = homeMessage ? null : conditions;
+  // 마이페이지 "조건 수정"에서 오면 (navigate("/find", { state: { editProfile: true } }))
+  // 이전 조건 대신 내 정보로 채워서 시작하고, 고친 값을 내 정보에 저장하도록 체크해 둔다
+  const [isEditingProfile] = useState(
+    () => location.state?.editProfile === true,
+  );
+  const saved = homeMessage || isEditingProfile ? null : conditions;
 
   const [message, setMessage] = useState(homeMessage ?? saved?.message ?? "");
   const [form, setForm] = useState(() => formFromConditions(saved));
@@ -189,7 +195,7 @@ export default function FindPage() {
   // 내 정보가 오면 사용자가 아직 손대지 않은 빈 칸만 채운다 (문장에서 찾은 값과 직접 고친 값이 먼저)
   useEffect(() => {
     if (!profile) return;
-    setSaveToProfile(hasSavedConditions(profile));
+    setSaveToProfile(isEditingProfile || hasSavedConditions(profile));
     const fromProfile = formFromProfile(profile);
     const next = {};
     Object.keys(EMPTY_FORM).forEach((key) => {
@@ -212,6 +218,7 @@ export default function FindPage() {
 
   // 새로 고침했을 때 홈 문장으로 다시 초기화되지 않게 받은 state를 지운다
   useEffect(() => {
+    // (마이페이지에서 온 표시는 남겨 둔다. 새로 고침해도 내 정보로 다시 채우면 되기 때문이다)
     if (location.state?.message) {
       navigate(location.pathname, { replace: true, state: null });
     }
@@ -323,6 +330,17 @@ export default function FindPage() {
     );
   };
 
+  // 내 정보로 채웠다는 안내. 체크박스가 켜져 있으면 고친 값이 내 정보에도 저장된다고 알린다
+  let profileNote = "";
+  if (filledFromProfile.length > 0) {
+    profileNote = saveToProfile
+      ? "내 정보로 빈 칸을 채웠어요. 고친 값은 찾기를 누르면 내 정보에도 저장돼요."
+      : "내 정보로 빈 칸을 채웠어요. 여기서 고친 값은 이번 검색에만 쓰여요.";
+  } else if (isEditingProfile && profile) {
+    profileNote =
+      "내 정보에 저장된 조건이 없어요. 입력하고 찾기를 누르면 내 정보에 저장돼요.";
+  }
+
   const handleSubmit = (event) => {
     event.preventDefault();
     const nextErrors = validate(form);
@@ -366,7 +384,8 @@ export default function FindPage() {
         job_status: body.job_status,
         education: body.education ?? null,
         marital_status: body.marital_status ?? null,
-        categories: body.categories,
+        // 관심 분야는 저장하지 않는다 (예전에 저장된 분야도 비운다)
+        categories: [],
         annual_income: body.annual_income,
         income_is_estimated: body.income_is_estimated,
       }).catch(() => {
@@ -392,9 +411,9 @@ export default function FindPage() {
             문장으로 쓰거나 항목을 직접 입력하세요. 필수 조건 4가지만 있으면
             바로 찾을 수 있어요.
           </p>
-          {filledFromProfile.length > 0 && (
+          {profileNote && (
             <p className={styles.profileNote} role="status">
-              내 정보로 빈 칸을 채웠어요. 여기서 고친 값은 이번 검색에만 쓰여요.
+              {profileNote}
             </p>
           )}
         </header>
@@ -643,29 +662,37 @@ export default function FindPage() {
           </section>
 
           {isLoggedIn && profile && (
-            <div className={styles.saveProfile}>
+            <div
+              className={`${styles.saveProfile} ${
+                saveToProfile ? styles.saveProfileOn : ""
+              }`}
+            >
               <Checkbox
                 checked={saveToProfile}
                 onChange={setSaveToProfile}
                 label="이 조건을 내 정보에 저장하기"
+                aria-describedby={`${id}-save-note`}
+                className={styles.saveProfileCheck}
               />
-              <p className={styles.saveProfileNote}>
-                다음에 정책 찾기를 열면 자동으로 채우고, 홈의 오늘의 추천에도
-                써요.
-                {!profile.birth_date && (
-                  <>
-                    {" "}
-                    오늘의 추천은{" "}
-                    <Link
-                      to={ROUTES.mypageProfile}
-                      className={styles.inlineLink}
-                    >
-                      내 정보
-                    </Link>
-                    에 생년월일도 있어야 볼 수 있어요.
-                  </>
-                )}
+              {/* 체크 상태에 따라 무엇이 저장되는지 바로 알려 준다 */}
+              <p
+                id={`${id}-save-note`}
+                className={styles.saveProfileNote}
+                aria-live="polite"
+              >
+                {saveToProfile
+                  ? "찾기를 누르면 이 조건이 내 정보에 저장돼요. 다음에 정책 찾기를 열면 자동으로 채우고, 홈의 오늘의 추천에도 써요."
+                  : "이번 검색에만 쓰고 내 정보는 바꾸지 않아요."}
               </p>
+              {saveToProfile && !profile.birth_date && (
+                <p className={styles.saveProfileNote}>
+                  오늘의 추천은{" "}
+                  <Link to={ROUTES.mypageProfile} className={styles.inlineLink}>
+                    내 정보
+                  </Link>
+                  에 생년월일도 있어야 볼 수 있어요.
+                </p>
+              )}
             </div>
           )}
 
