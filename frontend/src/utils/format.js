@@ -27,3 +27,14 @@ export function toCountText(count) {
   if (typeof count !== "number" || !Number.isFinite(count)) return undefined;
   return formatCount(count);
 }
+
+// 공고 원문 인용을 보기 좋게: 줄 앞의 글머리 기호(ㅇ, ○, •, -, * 등)를 떼고 공백을 하나로 줄인다
+// 문장 내용은 바꾸지 않는다 (화면에 보여 줄 때만 사용)
+export function tidyQuote(text = "") {
+  return text
+    .split("\n")
+    .map((line) => line.replace(/^\s*[ㅇ○●◦•·▪■□※\-*]+\s+/, "").trim())
+    .filter(Boolean)
+    .join(" ")
+    .replace(/\s{2,}/g, " ");
+}

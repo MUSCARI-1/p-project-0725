@@ -249,6 +249,20 @@ def test_chat(client):
     assert client.post("/api/chat", json={"question": ""}).status_code == 400
 
 
+def test_chat_passes_apply_info(client, monkeypatch):
+    # 상담 AI가 '신청 기간은 언제예요?'에 답하려면 신청 기간·담당 기관이 넘어가야 한다
+    seen = {}
+
+    def fake(question, policy, history, region_code=None, recommend=None):
+        seen["policy"] = policy
+        return {"answer": "임시 답변", "sources": []}
+
+    monkeypatch.setattr(ai, "answer_question", fake)
+    assert client.post("/api/chat", json={"question": "신청 기간은 언제예요?", "policy_id": "P2"}).status_code == 200
+    for key in ("apply_period_code", "apply_start", "apply_end", "supervising_org", "operating_org", "apply_url"):
+        assert key in seen["policy"]
+
+
 def test_chat_history_is_trimmed(client, monkeypatch):
     # 이전 대화는 AI 프롬프트에 그대로 들어가서 길이만큼 요금이 나간다
     seen = {}

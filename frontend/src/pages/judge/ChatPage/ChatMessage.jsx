@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, RotateCcw } from "lucide-react";
 import EligibilityBadge from "../../../components/policy/EligibilityBadge";
 import { uniqueSources } from "./chatUtils.js";
+import { tidyQuote } from "../../../utils/format";
 import styles from "./ChatMessage.module.css";
 
 // 대화 한 줄. role: user | assistant | error | typing
@@ -106,11 +107,11 @@ function SourceLine({ source, compact = false }) {
       <figcaption className={styles.sourceTitle}>
         참고한 원문{source.name ? ` · ${source.name}` : ""}
         {compact && source.text && (
-          <span className={styles.sourceTextInline}> · “{source.text}”</span>
+          <span className={styles.sourceTextInline}> · “{tidyQuote(source.text)}”</span>
         )}
       </figcaption>
       {!compact && source.text && (
-        <blockquote className={styles.sourceText}>“{source.text}”</blockquote>
+        <blockquote className={styles.sourceText}>“{tidyQuote(source.text)}”</blockquote>
       )}
       {source.url && (
         <a
