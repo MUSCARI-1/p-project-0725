@@ -2,7 +2,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import LandingPage from "./pages/entry/LandingPage";
 import HomePage from "./pages/entry/HomePage";
 import SearchPage from "./pages/entry/SearchPage";
-import NotFoundPage from "./pages/entry/NotFoundPage.jsx";
+import NotFoundPage from "./pages/entry/NotFoundPage";
 import LoginPage from "./pages/account/LoginPage";
 import SignupPage from "./pages/account/SignupPage";
 import RequireAuth from "./components/layout/RequireAuth";
