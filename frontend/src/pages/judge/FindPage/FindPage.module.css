@@ -368,17 +368,36 @@
   color: var(--color-text-default);
 }
 
-/* 이 조건을 내 정보에 저장하기 */
+/* 이 조건을 내 정보에 저장하기: 찾기 버튼 위 상자. 켜면 초록으로 바뀐다 */
 .saveProfile {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   margin-top: var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-default);
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
 }
 
+.saveProfileOn {
+  border-color: var(--color-border-brand);
+  background: var(--color-bg-brand-subtle);
+}
+
+/* 상자 안에서는 체크박스 줄을 글자 높이로 줄여 위아래 여백을 같게 한다 (누르는 영역은 글자까지 포함) */
+.saveProfileCheck {
+  min-height: auto;
+  font-weight: var(--font-weight-bold);
+}
+
+/* 설명은 체크박스 글자와 줄을 맞춘다 (상자 너비 + 간격) */
 .saveProfileNote {
   margin: 0;
-  padding-left: 28px;
+  padding-left: calc(var(--space-5) + var(--space-2));
   font-size: var(--font-size-caption);
   line-height: var(--line-height-caption);
   color: var(--color-text-secondary);

@@ -20,15 +20,20 @@ const JudgeContext = createContext(null);
 
 const EMPTY_STATE = { conditions: null, results: [], meta: null };
 
-// 로그아웃하거나 다른 계정으로 바뀌면 함께 지우는, 판정 흐름 화면이 남긴 값
+// 로그아웃하거나 다른 계정으로 바뀌면 함께 지우는 값 (판정 흐름 화면, 최근 검색어, 서류 체크리스트)
 // (같은 컴퓨터를 다른 사람이 쓸 때 앞사람의 조건·대화가 보이지 않게)
 const SESSION_KEYS = ["1934.chat", "1934.results.view"];
-const LOCAL_KEYS = ["1934.chat.sessionPolicy"];
+const LOCAL_KEYS = ["1934.chat.sessionPolicy", "1934.recentSearches"];
+// 정책 상세의 제출 서류 체크리스트 (정책마다 1934.documents.<정책ID>)
+const LOCAL_PREFIXES = ["1934.documents."];
 
 function clearSavedFlow() {
   try {
     SESSION_KEYS.forEach((key) => sessionStorage.removeItem(key));
     LOCAL_KEYS.forEach((key) => localStorage.removeItem(key));
+    Object.keys(localStorage)
+      .filter((key) => LOCAL_PREFIXES.some((prefix) => key.startsWith(prefix)))
+      .forEach((key) => localStorage.removeItem(key));
   } catch {
     // 저장 공간이 막혀 있으면 지울 것도 없다
   }
