@@ -63,8 +63,6 @@
 
 .newText {
   margin-left: var(--space-2);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text-brand);
 }
 
 .tags,
@@ -99,21 +97,6 @@
     gap: var(--space-1);
   }
 
-  .newTag,
-  .tag {
-    padding: 0 var(--space-2);
-    /* 피그마 모서리 5px → radius-xs(6) */
-    border-radius: var(--radius-xs);
-    background: var(--color-bg-muted);
-    font-size: var(--font-size-caption);
-    line-height: var(--line-height-caption);
-    color: var(--color-text-secondary);
-  }
-
-  .newTag {
-    font-weight: var(--font-weight-bold);
-  }
-
   .chevron {
     display: inline;
     font-weight: var(--font-weight-regular);
@@ -124,8 +107,9 @@
     display: block;
   }
 
-  .category,
-  .newText {
+  /* 모바일은 위쪽 태그 줄에 있어서 여기서는 숨긴다 (배지의 display보다 우선하도록 .meta를 붙임) */
+  .meta .category,
+  .meta .newText {
     display: none;
   }
 }

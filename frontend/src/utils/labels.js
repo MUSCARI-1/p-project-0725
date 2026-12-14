@@ -134,7 +134,6 @@ export const HOME = {
   recent: {
     title: "최근 등록된 정책",
     more: "전체 보기",
-    newBadge: "NEW",
     periodPrefix: "신청 기간 ",
     empty: {
       title: "최근 등록된 정책이 없어요",
@@ -161,14 +160,8 @@ export const SEARCH = {
     updated: "최근 수정순",
   },
   card: {
-    detail: "상세 보기",
-    save: (name) => `${name} 저장`,
-    unsave: (name) => `${name} 저장 취소`,
-    saveFailed: "저장하지 못했어요. 다시 시도해 주세요",
-    unsaveFailed: "저장을 해제하지 못했어요. 다시 시도해 주세요",
-    ddayPrefix: "마감 ",
-    periodPrefix: "신청 기간 ",
-    periodAlways: "상시 신청",
+    saveFailed: (name) => `"${name}"을(를) 저장하지 못했어요. 다시 시도해 주세요.`,
+    unsaveFailed: (name) => `"${name}" 저장을 해제하지 못했어요. 다시 시도해 주세요.`,
   },
   state: {
     emptyTitle: "조건에 맞는 정책을 찾지 못했어요",
@@ -236,8 +229,13 @@ export const LANDING = {
     situation:
       "서울 사는 26살이고 졸업 후 구직 중이에요. 주 2회 알바를 하고 있어요.",
     conditionLabel: "AI가 이해한 조건",
-    conditions: ["구직 중", "대학 졸업", "일자리", "알바"],
-    dday: "마감 D-12",
+    conditions: [
+      { key: "job", label: "구직 중" },
+      { key: "education", label: "대학 졸업" },
+      { key: "category", label: "일자리" },
+      { key: "parttime", label: "알바" },
+    ],
+    daysLeft: 12,
     policyName: "[정책명] 청년 월세 지원",
     reasons: [
       "나이 19~39세 조건 충족",
@@ -247,12 +245,6 @@ export const LANDING = {
     evidence: "근거 · “[공고문의 소득 기준 문장]”",
     floatEvidence: "원문 근거 확인",
     floatAlarm: "마감 D-7 확인",
-  },
-  // 판정 결과 배지
-  eligibility: {
-    eligible: "가능",
-    check: "확인 필요",
-    ineligible: "불가",
   },
   meaning: {
     eyebrow: "이름에 담긴 뜻",

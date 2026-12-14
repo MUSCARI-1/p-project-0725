@@ -2,7 +2,7 @@ import PageContainer from "../../../../components/layout/PageContainer";
 import Toggle from "../../../../components/ui/Toggle";
 import { LANDING } from "../../../../utils/labels.js";
 import LandingSectionHeader from "../LandingSectionHeader";
-import LandingEligibilityBadge from "../LandingEligibilityBadge";
+import EligibilityBadge from "../../../../components/policy/EligibilityBadge";
 import styles from "./FeaturesSection.module.css";
 
 // 카드마다 위쪽 미리보기 그림. LANDING.features.items의 key와 짝
@@ -21,9 +21,9 @@ function Preview({ type }) {
   if (type === "check") {
     return (
       <>
-        <LandingEligibilityBadge status="eligible" />
-        <LandingEligibilityBadge status="check" />
-        <LandingEligibilityBadge status="ineligible" />
+        <EligibilityBadge value="eligible" />
+        <EligibilityBadge value="check_needed" />
+        <EligibilityBadge value="ineligible" />
       </>
     );
   }
