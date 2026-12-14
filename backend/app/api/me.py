@@ -8,9 +8,10 @@ from ..errors import invalid, not_found
 from ..extensions import db
 from ..models import Policy, UserFavorite
 from ..services import auth as auth_service
+from ..services import chats as chats_service
 from ..services import serializers
 from ..services import today as today_service
-from ..services.validators import parse_delete_account_request, parse_profile_update
+from ..services.validators import parse_chat_consent, parse_delete_account_request, parse_profile_update
 from ..utils import int_value, json_body, today_kst
 from . import bp
 
@@ -43,13 +44,36 @@ def get_today():
 @bp.patch("/me")
 def update_me():
     user = auth_service.current_user()
-    changes = parse_profile_update(json_body(), today_kst())
+    body = json_body()
+    changes = parse_profile_update(body, today_kst())
     for key, value in changes.items():
         setattr(user, key, value)
     if changes:
         user.profile_updated_at = datetime.now()
+    _apply_chat_consent(user, parse_chat_consent(body))
     db.session.commit()
     return jsonify(serializers.user_me(user))
+
+
+def _apply_chat_consent(user, consent: bool | None) -> None:
+    """대화 내용 저장·활용 동의를 반영한다. 동의는 프로필 값이 아니라서 profile_updated_at을 건드리지 않는다.
+
+    시각은 답이 바뀔 때와 처음 물어봤을 때만 새로 찍는다. 프론트가 프로필을 저장할 때마다
+    같은 값을 함께 보내도 '마지막으로 답한 시각'이 밀리지 않게 하려는 것이다.
+    """
+    if consent is None:
+        return
+    if consent == user.chat_consent and user.chat_consent_at is not None:
+        return
+    if user.chat_consent and not consent:
+        # 철회하면 대화에서 모아 둔 값도 함께 지운다. 남겨 두면 철회한 뒤에도 추천에 쓰이게 된다.
+        # 오늘의 추천 캐시는 input_hash에 keywords가 들어가서 저절로 다시 계산된다
+        user.ai_keywords = []
+        user.ai_keywords_updated_at = None
+        # 저장해 둔 대화도 지운다. 동의 없이 남은 대화 기록이 있으면 철회한 의미가 없다
+        chats_service.delete_all(user)
+    user.chat_consent = consent
+    user.chat_consent_at = datetime.now()
 
 
 def _policy_or_404(policy_id: str) -> Policy:
@@ -106,3 +130,24 @@ def remove_favorite(policy_id: str):
         db.session.delete(row)
         db.session.commit()
     return jsonify(policy_id=policy_id, favorited=False)
+
+
+# ---------- 챗봇 대화 기록 ----------
+# 동의(chat_consent)한 회원의 대화만 쌓인다. 동의하지 않았으면 목록이 늘 비어 있고,
+# 그 상태로도 챗봇은 그대로 동작한다. 동의를 철회하면 쌓였던 대화도 함께 지워진다.
+
+
+@bp.get("/me/chats")
+def list_chats():
+    return jsonify(chats_service.list_sessions(auth_service.current_user()))
+
+
+@bp.get("/me/chats/<int:session_id>")
+def read_chat(session_id):
+    return jsonify(chats_service.read_session(auth_service.current_user(), session_id))
+
+
+@bp.delete("/me/chats/<int:session_id>")
+def delete_chat(session_id):
+    chats_service.delete_session(auth_service.current_user(), session_id)
+    return jsonify(deleted=True)

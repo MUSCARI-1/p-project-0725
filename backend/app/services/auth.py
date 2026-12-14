@@ -90,11 +90,14 @@ def current_user() -> User:
 
 
 def delete_user(user: User) -> None:
-    """회원과 그 회원의 데이터(관심 정책, 저장된 오늘의 추천)를 모두 지운다.
+    """회원과 그 회원의 데이터(관심 정책, 저장된 오늘의 추천, 챗봇 대화)를 모두 지운다.
 
     SQLite는 외래키 CASCADE가 꺼져 있어서 딸린 행을 직접 지운다. 지운 뒤 그 회원의 토큰은 모두 401이 된다.
     """
+    from . import chats  # chats가 이 파일을 불러서, 파일 맨 위에서 부르면 서로 꼬인다
+
     db.session.execute(delete(UserFavorite).where(UserFavorite.user_id == user.id))
     db.session.execute(delete(DailyRecommendation).where(DailyRecommendation.user_id == user.id))
+    chats.delete_all(user)
     db.session.delete(user)
     db.session.commit()

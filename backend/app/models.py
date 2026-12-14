@@ -107,6 +107,13 @@ class User(db.Model):
     ai_keywords: Mapped[list] = mapped_column(JSON, default=list)
     ai_keywords_updated_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
 
+    # 대화 내용을 저장해 두고 맞춤 추천에 쓰는 것에 동의했는지. 기본은 동의 안 함이다.
+    # chat_consent_at은 마지막으로 동의·철회를 누른 시각이고, None이면 아직 물어본 적이 없다는 뜻이다.
+    # False 하나로는 '거절했다'와 '아직 안 물어봤다'를 구분할 수 없어서 시각을 같이 둔다.
+    # 거절한 사람에게 동의 팝업을 다시 띄우지 않으려면 그 구분이 필요하다.
+    chat_consent: Mapped[bool] = mapped_column(Boolean, default=False)
+    chat_consent_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+
 
 # GET /api/me/today 결과를 회원마다 하루 동안 저장해 둔다. 추천 한 번에 AI를 불러 몇 초씩 걸려서다.
 # 날짜가 바뀌거나, 프로필·관심 단어가 바뀌거나(input_hash), 정책을 새로 받으면 다시 계산한다
@@ -128,4 +135,33 @@ class UserFavorite(db.Model):
     policy_id: Mapped[str] = mapped_column(
         String(30), ForeignKey("policies.policy_id", ondelete="CASCADE"), primary_key=True
     )
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+
+
+# 챗봇 대화 한 건이다. 화면 왼쪽 목록에서 고르면 그 대화를 이어서 볼 수 있게 저장한다.
+# 동의(users.chat_consent)한 회원만 저장하고, 게스트 대화는 저장하지 않는다.
+class ChatSession(db.Model):
+    __tablename__ = "chat_sessions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    # 목록에 보여 줄 이름이다. 첫 질문 앞부분을 잘라서 쓴다
+    title: Mapped[str] = mapped_column(String(100), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+    # 목록을 최근 대화 순으로 정렬하는 기준이다. 말이 오갈 때마다 갱신한다
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now, index=True)
+
+
+# 대화 안의 말 한 마디다. role 은 user 또는 assistant 로, POST /api/chat 의 history 와 같은 모양이다.
+# 그래야 저장한 대화를 변환 없이 history 로 되돌려 보낼 수 있다
+class ChatMessage(db.Model):
+    __tablename__ = "chat_messages"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    session_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("chat_sessions.id", ondelete="CASCADE"), index=True
+    )
+    role: Mapped[str] = mapped_column(String(10))
+    # 긴 답변이 들어오므로 Text 를 쓴다. 저장 전에 길이를 자른다
+    content: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)

@@ -121,6 +121,11 @@ def user_me(u: User) -> dict:
         # AI가 뽑은 값이라 profile 바깥에 둔다. 추천 요청 바디에 넣어 보내는 값이 아니다
         "ai_keywords": u.ai_keywords or [],
         "ai_keywords_updated_at": u.ai_keywords_updated_at.isoformat() if u.ai_keywords_updated_at else None,
+        # 대화 내용 저장·활용 동의다. 추천 요청에 넣어 보내는 값이 아니라서 profile 바깥에 둔다.
+        # chat_consent_at이 None이면 아직 물어본 적이 없다는 뜻이고, 화면은 그때만 동의를 묻는다.
+        # false면서 시각이 있으면 거절한 것이므로 다시 묻지 않는다
+        "chat_consent": bool(u.chat_consent),
+        "chat_consent_at": u.chat_consent_at.isoformat() if u.chat_consent_at else None,
     }
 
 

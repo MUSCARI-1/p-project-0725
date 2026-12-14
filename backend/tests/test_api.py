@@ -305,6 +305,8 @@ def test_chat_survives_ai_error(client, monkeypatch):
         "sources": [],
         "conditions": [],
         "quick_replies": [],
+        # 게스트라 저장하지 않았다는 뜻이다. 회원이어도 동의 전이면 null이다
+        "session_id": None,
     }
 
     # 빈 답이 와도 빈 말풍선 대신 안내 문장을 준다

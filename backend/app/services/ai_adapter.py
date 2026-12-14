@@ -118,6 +118,22 @@ def understand_message(message: str) -> dict | None:
     return understood
 
 
+def keywords_from_chat(messages: list[str]) -> list[str]:
+    """챗봇에서 사용자가 한 말들로 관심 단어를 뽑는다. 「오늘의 추천」 정렬에 쓴다.
+
+    추천 요청의 상황 문장만 쓰던 것을 챗봇 대화까지 넓힌 것이다.
+    실패하면 빈 목록을 돌려준다. 호출한 쪽은 빈 목록일 때 예전 단어를 덮어쓰지 않는다.
+    """
+    if not messages:
+        return []
+    try:
+        raw = ai.keywords_from_chat(messages)
+    except Exception:
+        log.exception("ai.keywords_from_chat 실패 → 관심 단어 없음으로 응답")
+        return []
+    return _str_list(raw, MAX_KEYWORDS)
+
+
 def refresh_search_index(echo=print) -> int | None:
     """정책 수집 뒤 AI 검색 색인(Chroma)에 새 정책·바뀐 정책을 반영한다. 안 바뀐 정책은 건너뛴다.
 

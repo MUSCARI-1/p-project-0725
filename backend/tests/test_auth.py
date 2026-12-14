@@ -120,6 +120,56 @@ def test_me_profile_invalid(client, auth):
     assert client.get("/api/me", headers=auth).get_json()["ai_keywords"] == []
 
 
+def test_chat_consent_three_states(client, auth):
+    # 1) 아직 물어본 적 없음: false이면서 시각이 없다. 화면은 이때만 동의를 묻는다
+    body = client.get("/api/me", headers=auth).get_json()
+    assert body["chat_consent"] is False
+    assert body["chat_consent_at"] is None
+
+    # 2) 거절: false인데 시각이 생긴다. 거절한 사람에게 다시 묻지 않으려면 이 구분이 필요하다
+    refused = client.patch("/api/me", headers=auth, json={"chat_consent": False}).get_json()
+    assert refused["chat_consent"] is False
+    assert refused["chat_consent_at"] is not None
+
+    # 3) 동의
+    agreed = client.patch("/api/me", headers=auth, json={"chat_consent": True}).get_json()
+    assert agreed["chat_consent"] is True
+    assert agreed["chat_consent_at"] is not None
+
+
+def test_chat_consent_time_is_server_side(client, auth):
+    # 동의 시각은 '언제 동의받았는지'를 따질 근거라서 클라이언트가 정하지 못한다
+    body = client.patch(
+        "/api/me", headers=auth, json={"chat_consent": True, "chat_consent_at": "2000-01-01T00:00:00"}
+    ).get_json()
+    assert body["chat_consent_at"] is not None
+    assert not body["chat_consent_at"].startswith("2000")
+
+
+def test_chat_consent_same_answer_keeps_time(client, auth):
+    first = client.patch("/api/me", headers=auth, json={"chat_consent": True}).get_json()["chat_consent_at"]
+    # 프론트가 프로필을 저장할 때마다 같은 값을 함께 보내도 '마지막으로 답한 시각'이 밀리면 안 된다
+    again = client.patch("/api/me", headers=auth, json={"chat_consent": True, "birth_date": "1999-05-12"}).get_json()
+    assert again["chat_consent_at"] == first
+
+
+def test_chat_consent_is_not_a_profile_field(client, auth):
+    # 동의는 추천 요청에 넣어 보내는 값이 아니라서 profile 바깥에 둔다
+    body = client.get("/api/me", headers=auth).get_json()
+    assert "chat_consent" not in body["profile"]
+    # 프로필을 안 바꾸고 동의만 바꾸면 profile_updated_at도 움직이지 않아야 한다
+    client.patch("/api/me", headers=auth, json={"birth_date": "1999-05-12"})
+    before = client.get("/api/me", headers=auth).get_json()["profile"]
+    client.patch("/api/me", headers=auth, json={"chat_consent": True})
+    assert client.get("/api/me", headers=auth).get_json()["profile"] == before
+
+
+def test_chat_consent_invalid(client, auth):
+    assert client.patch("/api/me", headers=auth, json={"chat_consent": "yes"}).status_code == 400
+    assert client.patch("/api/me", headers=auth, json={"chat_consent": 1}).status_code == 400
+    assert client.patch("/api/me", headers=auth, json={"chat_consent": None}).status_code == 400
+
+
 def test_favorites(client, auth):
     assert client.get("/api/me/favorites", headers=auth).get_json()["total"] == 0
 
