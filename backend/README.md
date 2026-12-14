@@ -398,6 +398,8 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 
 저장은 덤이라서, 저장에 실패해도 챗봇 답변은 그대로 나간다.
 
+**저장하기 전에 전화번호·이메일·주민번호를 가린다**(`ai.mask_personal_info`). Gemini로 보낼 때만 가리고 저장할 때 안 가리면, 외부로는 안 나가도 우리 DB에 평문으로 남는다. 목록 제목도 가린 글에서 만든다. 지역·나이·금액은 정책을 찾는 데 필요해서 가리지 않는다.
+
 #### `GET /api/me/chats` — 목록
 
 ```json

@@ -64,6 +64,10 @@ def save_turn(user: User | None, session_id: int | None, question: str, answer: 
     """
     if user is None or not user.chat_consent:
         return None
+    # 전화번호·이메일·주민번호는 가리고 저장한다. Gemini로 보낼 때만 가리고 저장할 때 안 가리면
+    # 외부로는 안 나가도 우리 DB에 평문으로 남는다. 목록 제목도 가린 글에서 만든다
+    question = ai_adapter.mask_personal_info(question)
+    answer = ai_adapter.mask_personal_info(answer)
     try:
         if session_id is None:
             row = ChatSession(user_id=user.id, title=_title_from(question))

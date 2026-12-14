@@ -118,6 +118,16 @@ def understand_message(message: str) -> dict | None:
     return understood
 
 
+def mask_personal_info(text: str) -> str:
+    """글에서 전화번호·이메일·주민번호를 가린다. 대화를 DB에 저장하기 전에 쓴다.
+
+    AI 쪽이 Gemini로 보내기 전에 쓰는 것과 같은 함수다. 보내는 쪽만 가리고 저장하는 쪽을
+    두면, 외부로는 안 나가도 우리 DB에 평문으로 남는다.
+    키가 없어도 도는 정규식이라 실패할 일이 없어서 try/except를 두지 않는다.
+    """
+    return ai.mask_personal_info(text)
+
+
 def keywords_from_chat(messages: list[str]) -> list[str]:
     """챗봇에서 사용자가 한 말들로 관심 단어를 뽑는다. 「오늘의 추천」 정렬에 쓴다.
 
