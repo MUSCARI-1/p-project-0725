@@ -35,6 +35,8 @@ CASES = [
     ([], "월세로 50만원 나가는데 소득은 없어. 지원 있어?", "find", None, {"income": 0}),
     ([], "엄마가 수원 사시고 나는 분당 사는 23살이야. 월세 지원 있어?", "find", "분당", {"age": 23}),
     ([], "동생은 대학생이고 나는 분당 사는 25살 직장인이야. 목돈 모으는 거 있어?", "find", "분당", {"own_not": "동생"}),
+    ([], "분당 사는 23살인데 화순으로 이사 갈 거야. 거기 월세 지원 있어?", "find", "분당", {"want": "화순"}),
+    ([], "형은 부산 살고 나는 분당 사는 23살이야. 월세 지원 있어?", "find", "분당", {"want": None}),
     ([], "청년도약계좌 알려줘", "policy", None),
     ([], "곡성군 청년 월세 지원사업 알려줘", "policy", None),
     ([], "청년 월세 지원 받으려면 뭐가 필요해요?", "policy", None),
@@ -59,10 +61,10 @@ def main() -> None:
         inc = _verified_income(r, users) if r else None
         from ..agent import _own_text
         own = _own_text(r, users) if r else ""
-        mine_ok = ("age" not in exp or age == exp["age"]) and ("income" not in exp or (inc and inc[0] == exp["income"])) and ("own_not" not in exp or exp["own_not"] not in own)  # 본인 나이·소득을 맞게 골랐는지, 다른 사람 말이 본인 근거에 섞이지 않았는지
+        mine_ok = ("age" not in exp or age == exp["age"]) and ("income" not in exp or (inc and inc[0] == exp["income"])) and ("own_not" not in exp or exp["own_not"] not in own) and ("want" not in exp or (exp["want"] or None) == ((getattr(r, "wanted_place", None) or None) if r else None) or (exp["want"] and exp["want"] in ((r.wanted_place or "") if r else "")))  # 본인 나이·소득을 맞게 골랐는지, 다른 사람 말이 본인 근거에 섞이지 않았는지
         ok = got == want and lives_ok and mine_ok
         ok_n += ok
-        print(f"{'✅' if ok else '❌'} {question} → {got} (기대 {want}) 사는 곳={r.lives_in if r else None} 말한 조건={[(m.condition, m.quote) for m in r.mentioned] if r else None} 주제={r.topic if r else None} 본인 나이={age} 본인 연소득={inc} 본인 근거={own if r else None}")
+        print(f"{'✅' if ok else '❌'} {question} → {got} (기대 {want}) 사는 곳={r.lives_in if r else None} 말한 조건={[(m.condition, m.quote) for m in r.mentioned] if r else None} 주제={r.topic if r else None} 본인 나이={age} 본인 연소득={inc} 본인 근거={own if r else None} 보고 싶은 지역={getattr(r, 'wanted_place', None) if r else None}")
     print(f"\n갈림길 {ok_n}/{len(CASES)} 맞음 | {time.time() - t0:.0f}초")
 
 

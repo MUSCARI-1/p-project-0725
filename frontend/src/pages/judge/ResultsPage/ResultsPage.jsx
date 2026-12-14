@@ -34,7 +34,7 @@ import {
 } from "../../../utils/labels";
 import styles from "./ResultsPage.module.css";
 
-const PAGE_SIZE = 30;
+const PAGE_SIZE = 20; // 한 페이지에 보여 줄 정책 수 (백엔드 MAX_PAGE_SIZE 30 이하)
 
 const SORT_OPTIONS = [
   { value: "recommended", label: "추천순" },
