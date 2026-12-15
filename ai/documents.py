@@ -106,11 +106,11 @@ def main() -> None:  # 실행 옵션을 읽어 정리합니다
 
 
 def _all_ids() -> list[str]:  # DB에 있는 모든 정책 번호를 읽습니다
-    from sqlalchemy import create_engine, text  # DB를 읽기 위한 도구
+    from sqlalchemy import text  # DB를 읽기 위한 도구
 
     from . import settings  # DB 주소
 
-    with create_engine(settings.DATABASE_URL).connect() as conn:  # DB에 접속해서
+    with settings.engine().connect() as conn:  # DB에 접속해서
         return [r[0] for r in conn.execute(text("SELECT policy_id FROM policies ORDER BY policy_id"))]  # 정책 번호 전부
 
 

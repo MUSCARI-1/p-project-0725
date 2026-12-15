@@ -65,7 +65,7 @@ npm run dev
 ```
 
 처음 `python run.py`를 실행하면 DB 파일(`backend/local.db`)을 만들고 정책 데이터를 자동으로 받아옵니다. 30초에서 1분 정도 걸리고, 그다음부터는 바로 켜집니다.
-개발 중에는 SQLite를 써서 따로 설치할 것이 없고, 배포할 때는 `.env`의 `DATABASE_URL`에 MySQL 주소를 넣습니다.
+개발 중에는 SQLite를 써서 따로 설치할 것이 없고, 배포할 때는 `.env`의 `DATABASE_URL`에 MySQL 주소를 넣습니다. 서버에 올리는 방법은 [deploy/README.md](deploy/README.md)에 있습니다.
 
 ### 테스트
 
@@ -74,7 +74,14 @@ cd backend
 python -m pytest -q
 ```
 
-PR을 올리면 GitHub Actions가 Python 3.11~3.14에서 같은 테스트를 자동으로 실행합니다.
+PR을 올리면 GitHub Actions가 Python 3.11~3.14에서 같은 테스트를 자동으로 실행하고, 배포 DB와 같은 MySQL 8.4에서도 한 번 더 실행합니다.
+
+내 PC에서 MySQL로 돌려 보려면 테스트 전용 DB를 만들고 주소를 넘깁니다. 테스트가 끝날 때마다 모든 테이블을 지우므로 실제 DB 주소는 넣지 않습니다.
+
+```bash
+cd backend
+TEST_DATABASE_URL="mysql+pymysql://root:비밀번호@127.0.0.1:3306/youth_policy_test?charset=utf8mb4" python -m pytest -q
+```
 
 ## 처리 흐름
 

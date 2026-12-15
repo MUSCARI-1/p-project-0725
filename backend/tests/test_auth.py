@@ -238,7 +238,8 @@ def test_deleted_users_token_does_not_open_new_account(client, auth):
     old_id = db.session.scalar(db.select(User.id))
     client.delete("/api/me", json={"password": SIGNUP["password"]}, headers=auth)
     new = signup(client, email="new@example.com").get_json()
-    assert new["user"]["id"] == old_id  # 정말 같은 번호를 다시 받았다
+    if new["user"]["id"] != old_id:
+        pytest.skip("이 DB(MySQL 등)는 지운 번호를 다시 주지 않아서 확인할 상황이 생기지 않는다")
     assert client.get("/api/me", headers=auth).status_code == 401
     me = client.get("/api/me", headers={"Authorization": f"Bearer {new['token']}"})
     assert me.get_json()["email"] == "new@example.com"
@@ -252,7 +253,8 @@ def test_old_token_does_not_open_account_recreated_with_same_email(client, auth)
     old_id = db.session.scalar(db.select(User.id))
     client.delete("/api/me", json={"password": SIGNUP["password"]}, headers=auth)
     new = signup(client).get_json()
-    assert new["user"]["id"] == old_id
+    if new["user"]["id"] != old_id:
+        pytest.skip("이 DB(MySQL 등)는 지운 번호를 다시 주지 않아서 확인할 상황이 생기지 않는다")
     assert client.get("/api/me", headers=auth).status_code == 401
     assert client.get("/api/me", headers={"Authorization": f"Bearer {new['token']}"}).status_code == 200
 

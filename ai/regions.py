@@ -5,7 +5,7 @@ import json  # 지역 목록 파일(JSON)을 읽기 위한 모듈입니다
 import logging  # 읽기 실패 이유를 남기기 위한 모듈입니다
 from functools import lru_cache  # 지역 목록을 한 번만 읽고 재사용하기 위한 도구입니다
 
-from sqlalchemy import create_engine, text  # 백엔드 DB의 policy_regions 표를 읽기 위한 도구입니다
+from sqlalchemy import text  # 백엔드 DB의 policy_regions 표를 읽기 위한 도구입니다
 
 from . import settings  # DB 주소와 레포 경로를 가져옵니다
 
@@ -39,5 +39,5 @@ def local_ids(policy_ids: list[str], region_code: str) -> set[str]:  # 정책 �
     ids = {f"p{i}": v for i, v in enumerate(policy_ids)}  # SQL에 안전하게 넣기 위한 정책 번호 자리표시
     regs = {f"r{i}": v for i, v in enumerate(codes)}  # SQL에 안전하게 넣기 위한 지역 코드 자리표시
     sql = text(f"SELECT DISTINCT policy_id FROM policy_regions WHERE policy_id IN ({', '.join(':' + k for k in ids)}) AND region_code IN ({', '.join(':' + k for k in regs)})")  # 지역이 맞는 정책만 고르는 SQL
-    with create_engine(settings.DATABASE_URL).connect() as conn:  # DB에 접속해서
+    with settings.engine().connect() as conn:  # DB에 접속해서
         return {r.policy_id for r in conn.execute(sql, {**ids, **regs})}  # 번호만 돌려줍니다

@@ -1,9 +1,11 @@
 from __future__ import annotations  # 타입 표시를 최신 문법으로 쓰기 위한 코드입니다
 
 import os  # 환경변수(.env 값)를 읽기 위한 모듈입니다
+from functools import lru_cache  # DB 엔진을 한 번만 만들고 재사용하기 위한 도구입니다
 from pathlib import Path  # 폴더·파일 경로를 다루기 위한 모듈입니다
 
 from dotenv import load_dotenv  # .env 파일을 읽어 주는 함수입니다
+from sqlalchemy import Engine, create_engine  # 백엔드 DB에 접속하기 위한 도구입니다
 
 ROOT_DIR = Path(__file__).resolve().parent.parent  # 레포 맨 위 폴더(p-project-0725) 경로입니다
 load_dotenv(ROOT_DIR / ".env")  # 맨 위 폴더의 .env 파일을 읽어 오는 코드입니다
@@ -23,4 +25,9 @@ CHROMA_DIR = str(ROOT_DIR / "chroma_db")  # 벡터 DB 파일을 저장할 폴더
 COLLECTION = "policies"  # 벡터 DB 안에서 정책을 모아 둘 이름(테이블 같은 것)입니다
 
 DATABASE_URL = os.getenv("DATABASE_URL") or f"sqlite:///{(ROOT_DIR / 'backend' / 'local.db').as_posix()}"  # 백엔드 DB 주소입니다 (없으면 backend/local.db)
+
+
+@lru_cache(maxsize=1)  # 프로그램 전체에서 하나만 만들어 같이 씁니다
+def engine() -> Engine:  # 백엔드 DB 접속 엔진입니다 (부를 때마다 새로 만들면 MySQL에서 매번 새 연결을 맺고, 다 쓴 연결이 쌓여 DB 연결 한도에 걸립니다)
+    return create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=3600)  # 끊긴 연결은 쓰기 전에 확인해서 버리고, 1시간 지난 연결은 새로 맺습니다 (백엔드 config와 같은 값)
 CHAT_USE_ENGINE = os.getenv("CHAT_USE_ENGINE", "1") == "1"  # [시험] AI 상담이 나이·지역을 알면 정책 찾기와 같은 추천 엔진(DB 필터·규칙·정렬·자격 판단)으로 찾을지입니다 (끄면 비슷한 정책 검색만 씀)

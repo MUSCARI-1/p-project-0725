@@ -17,6 +17,10 @@ from app.config import TestConfig
 from app.extensions import db
 from app.services.sync import upsert_policies
 
+# 테스트는 끝날 때마다 모든 테이블을 지운다. 실수로 실제 DB 주소를 넣었으면 시작하지 않는다
+if os.getenv("TEST_DATABASE_URL") and os.getenv("TEST_DATABASE_URL") == os.getenv("DATABASE_URL"):
+    raise RuntimeError("TEST_DATABASE_URL이 DATABASE_URL과 같습니다. 테스트 전용 DB 주소를 넣어 주세요.")
+
 
 def _ago(days: int) -> str:
     # days 필터는 '오늘 기준 최근 N일'이라서 고정 날짜를 쓰면 시간이 지나며 테스트가 깨진다

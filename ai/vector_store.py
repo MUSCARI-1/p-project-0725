@@ -7,7 +7,7 @@ from functools import lru_cache  # 벡터 DB 연결을 한 번만 만들고 재�
 
 from langchain_chroma import Chroma  # Chroma 벡터 DB를 LangChain에서 쓰게 해 주는 클래스입니다
 from langchain_core.documents import Document  # 벡터 DB에 넣을 '문서' 한 개를 표현하는 클래스입니다
-from sqlalchemy import create_engine, text  # 백엔드 DB에 SQL로 접속하기 위한 도구입니다
+from sqlalchemy import text  # 백엔드 DB에 SQL로 접속하기 위한 도구입니다
 
 from . import settings  # 설정값(DB 주소, 벡터 DB 폴더 등)을 가져옵니다
 from .llm import get_embeddings  # 문장을 벡터로 바꾸는 임베딩 모델을 가져옵니다
@@ -37,11 +37,10 @@ def _open_store() -> Chroma:  # 실제로 벡터 DB를 여는 함수입니다 (g
 
 
 def load_policies(limit: int | None = None) -> list[dict]:  # 백엔드 DB에서 정책 목록을 읽어 오는 함수입니다
-    engine = create_engine(settings.DATABASE_URL)  # 백엔드 DB에 접속할 준비를 하는 코드입니다
     sql = f"SELECT {', '.join(POLICY_COLUMNS)} FROM policies ORDER BY policy_id"  # 필요한 칸만 읽는 SQL 문입니다
     if limit:  # 개수 제한이 있으면 (테스트용)
         sql += f" LIMIT {int(limit)}"  # 그 개수만큼만 읽도록 SQL에 붙입니다
-    with engine.connect() as conn:  # DB에 접속해서
+    with settings.engine().connect() as conn:  # DB에 접속해서
         return [dict(r._mapping) for r in conn.execute(text(sql))]  # 한 줄씩 dict로 바꿔 목록으로 돌려줍니다
 
 
@@ -120,9 +119,8 @@ def load_by_ids(ids: list[str]) -> list[dict]:  # 정책 번호 목록으로 DB�
     if not ids:  # 번호가 하나도 없으면
         return []  # 빈 목록을 돌려줍니다
     cols = POLICY_COLUMNS + ["documents_text", "apply_method", "screening_method", "etc", "ref_url", "apply_url", "apply_period_code", "apply_start", "apply_end", "supervising_org", "operating_org"]  # 챗봇 답변에 필요한 칸까지 읽습니다
-    engine = create_engine(settings.DATABASE_URL)  # 백엔드 DB에 접속할 준비를 합니다
     marks = ", ".join(f":id{i}" for i in range(len(ids)))  # SQL에 번호를 안전하게 넣기 위한 자리표시(:id0, :id1 …)를 만듭니다
     sql = text(f"SELECT {', '.join(cols)} FROM policies WHERE policy_id IN ({marks})")  # 해당 번호의 정책만 읽는 SQL 문입니다
-    with engine.connect() as conn:  # DB에 접속해서
+    with settings.engine().connect() as conn:  # DB에 접속해서
         rows = {r.policy_id: dict(r._mapping) for r in conn.execute(sql, {f"id{i}": v for i, v in enumerate(ids)})}  # 결과를 {번호: 정책} 형태로 만듭니다
     return [rows[i] for i in ids if i in rows]  # 처음 받은 번호 순서대로 정책을 돌려줍니다
