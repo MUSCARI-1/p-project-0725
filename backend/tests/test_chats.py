@@ -165,7 +165,36 @@ def test_old_sessions_are_pruned(client, consented, monkeypatch):
     assert [r["title"] for r in listed["results"]] == ["질문 4", "질문 3", "질문 2"]
 
 
-# ---------- 5. 대화에서 관심 단어 뽑기 ----------
+# ---------- 5. 개인정보 가리기 ----------
+
+def test_personal_info_is_masked_before_saving(client, consented):
+    # Gemini로 보낼 때만 가리고 저장할 때 안 가리면, 외부로는 안 나가도 우리 DB에 평문으로 남는다
+    sid = ask(client, consented, question="010-1234-5678로 연락주세요 abc@gmail.com 이에요")["session_id"]
+    saved = client.get(f"/api/me/chats/{sid}", headers=consented).get_json()
+    content = saved["messages"][0]["content"]
+    assert "010-1234-5678" not in content
+    assert "abc@gmail.com" not in content
+    assert "[전화번호]" in content and "[이메일]" in content
+    # 목록 제목도 가린 글에서 만든다. 제목은 대화를 안 열어도 보이는 자리라 더 눈에 띈다
+    assert "010-1234-5678" not in saved["title"]
+    assert "010-1234-5678" not in client.get("/api/me/chats", headers=consented).get_json()["results"][0]["title"]
+
+
+def test_resident_number_is_masked(client, consented):
+    sid = ask(client, consented, question="제 주민번호는 990512-1234567 입니다")["session_id"]
+    content = client.get(f"/api/me/chats/{sid}", headers=consented).get_json()["messages"][0]["content"]
+    assert "990512-1234567" not in content
+    assert "[주민번호]" in content
+
+
+def test_masking_keeps_the_rest(client, consented):
+    # 지역·나이·금액은 정책을 찾는 데 필요해서 가리지 않는다
+    sid = ask(client, consented, question="은평구 사는 27살이고 월 200만원 법니다")["session_id"]
+    content = client.get(f"/api/me/chats/{sid}", headers=consented).get_json()["messages"][0]["content"]
+    assert content == "은평구 사는 27살이고 월 200만원 법니다"
+
+
+# ---------- 6. 대화에서 관심 단어 뽑기 ----------
 
 def test_keywords_from_chat_after_three_messages(client, consented, monkeypatch):
     calls = []

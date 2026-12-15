@@ -1,8 +1,18 @@
-from datetime import datetime, timedelta
+import os
 
-import pytest
+# 테스트는 늘 가짜 AI(ai/stub.py)로 돈다. .env에 Gemini 키가 있는 사람은 이 줄이 없으면
+# 테스트가 진짜 Gemini를 불러서, 가짜 AI의 정해진 응답을 기대하는 테스트가 깨지고
+# 15초면 끝나던 것이 3분 가까이 걸린다. 무료 한도도 테스트가 갉아먹는다.
+# ai/settings.py의 load_dotenv()는 이미 있는 환경변수를 덮어쓰지 않아서 이 값이 이긴다.
+# 진짜 AI로 하는 검사는 ai/eval/ 의 스크립트가 따로 맡는다.
+# app·ai를 불러오기 전에 두어야 한다. 불러오는 순간 키가 있는지 없는지가 정해진다
+os.environ["GEMINI_API_KEY"] = ""
 
-from app import create_app
+from datetime import datetime, timedelta  # noqa: E402
+
+import pytest  # noqa: E402
+
+from app import create_app  # noqa: E402
 from app.config import TestConfig
 from app.extensions import db
 from app.services.sync import upsert_policies
