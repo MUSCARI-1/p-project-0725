@@ -5,7 +5,7 @@ export { detectIncome } from "../../../utils/income";
 export const POLICY_SUGGESTIONS = [
   "신청 기간은 언제예요?",
   "필요한 서류는요?",
-  "다른 정책과 같이 받을 수 있나요?",
+  "누가 신청할 수 있어요?",
 ];
 
 export const GENERAL_SUGGESTIONS = [

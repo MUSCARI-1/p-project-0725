@@ -152,4 +152,10 @@ def policy_for_ai(p: Policy) -> dict:
         "screening_method": p.screening_method,
         "etc": p.etc,
         "ref_url": p.ref_url,
+        "apply_url": p.apply_url,
+        "apply_period_code": p.apply_period_code,
+        "apply_start": p.apply_start.isoformat() if p.apply_start else None,
+        "apply_end": p.apply_end.isoformat() if p.apply_end else None,
+        "supervising_org": p.supervising_org,
+        "operating_org": p.operating_org,
     }

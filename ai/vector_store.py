@@ -119,7 +119,7 @@ def search(query: str, k: int = 3) -> list[str]:  # 챗봇용: 질문과 비슷�
 def load_by_ids(ids: list[str]) -> list[dict]:  # 정책 번호 목록으로 DB에서 정책 내용을 읽는 함수입니다 (챗봇용)
     if not ids:  # 번호가 하나도 없으면
         return []  # 빈 목록을 돌려줍니다
-    cols = POLICY_COLUMNS + ["documents_text", "apply_method", "screening_method", "etc", "ref_url"]  # 챗봇 답변에 필요한 칸까지 읽습니다
+    cols = POLICY_COLUMNS + ["documents_text", "apply_method", "screening_method", "etc", "ref_url", "apply_url", "apply_period_code", "apply_start", "apply_end", "supervising_org", "operating_org"]  # 챗봇 답변에 필요한 칸까지 읽습니다
     engine = create_engine(settings.DATABASE_URL)  # 백엔드 DB에 접속할 준비를 합니다
     marks = ", ".join(f":id{i}" for i in range(len(ids)))  # SQL에 번호를 안전하게 넣기 위한 자리표시(:id0, :id1 …)를 만듭니다
     sql = text(f"SELECT {', '.join(cols)} FROM policies WHERE policy_id IN ({marks})")  # 해당 번호의 정책만 읽는 SQL 문입니다

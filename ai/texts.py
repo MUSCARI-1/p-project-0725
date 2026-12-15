@@ -37,8 +37,30 @@ def judge_text(p: dict, with_documents: bool = False) -> str:  # 자격 판단�
     return _join([(k, v) for k, v in _parts(p) if keep(k, v)])  # 항목 단위로 뺍니다 (값 안에 줄바꿈이 있어도 통째로 빠짐)
 
 
-def prompt_text(p: dict) -> str:  # 정책 하나를 'Gemini에게 보여 줄 본문'으로 만드는 함수입니다 (챗봇·조건 판단 공용, 모든 항목)
-    return _join(_parts(p))  # 모든 항목
+def prompt_text(p: dict) -> str:  # 정책 하나를 '상담 AI에게 보여 줄 본문'으로 만드는 함수입니다 (모든 항목 + 신청 기간·담당 기관·링크)
+    return _join(_parts(p) + _apply_parts(p))  # 자격 판단(judge_text)에는 신청 기간·담당 기관이 필요 없어서 상담 본문에만 붙입니다
+
+
+APPLY_PERIOD_TEXT = {"0057002": "상시 모집", "0057003": "마감"}  # 온통청년 신청 기간 코드 (0057001은 기간을 정해 모집)
+
+
+def _period(p: dict) -> str:  # 신청 기간을 글로 만듭니다 (예: '2026-03-02 ~ 2026-03-31', '상시 모집')
+    code = p.get("apply_period_code")
+    if code in APPLY_PERIOD_TEXT:
+        return APPLY_PERIOD_TEXT[code]
+    start, end = (str(p.get(k) or "")[:10] for k in ("apply_start", "apply_end"))  # 날짜만 (시간은 버림)
+    if start or end:
+        return f"{start or '?'} ~ {end or '?'}"
+    return ""  # 모르면 비워 둡니다 (빈 항목은 본문에서 빠짐)
+
+
+def _apply_parts(p: dict) -> list[tuple]:  # 신청 안내 항목입니다 (상담에서 '신청 기간은?', '어디에 물어봐요?'에 답하기 위함)
+    org = " / ".join(dict.fromkeys(x for x in [p.get("supervising_org"), p.get("operating_org")] if x))  # 주관·운영 기관 (같으면 한 번만)
+    return [
+        ("신청 기간", _period(p)),
+        ("담당 기관", org),
+        ("신청 링크", p.get("apply_url") or p.get("ref_url")),
+    ]
 
 
 def _join(parts: list[tuple]) -> str:  # 항목들을 '- 이름: 값' 줄로 합칩니다
