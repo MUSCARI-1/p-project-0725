@@ -52,8 +52,10 @@ class Config:
 
 class TestConfig(Config):
     TESTING = True
-    SQLALCHEMY_DATABASE_URI = "sqlite://"
-    SQLALCHEMY_ENGINE_OPTIONS = {}
+    # 기본은 메모리 SQLite다. TEST_DATABASE_URL을 주면 그 DB(배포와 같은 MySQL)로 같은 테스트를 돌린다.
+    # 테스트가 끝날 때마다 모든 테이블을 지우므로 반드시 테스트 전용 DB를 넣는다
+    SQLALCHEMY_DATABASE_URI = os.getenv("TEST_DATABASE_URL") or "sqlite://"
+    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True} if os.getenv("TEST_DATABASE_URL") else {}
     YOUTHCENTER_API_KEY = "test-key"
     JWT_SECRET = "test-secret-" + "0" * 32  # HS256은 32바이트 미만 키를 취약하다고 본다
     # 테스트는 같은 클라이언트로 요청을 많이 보내서 끈다. 횟수 제한 테스트만 켜서 쓴다

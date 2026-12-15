@@ -1,0 +1,13 @@
+# 매일 새벽 4시(한국 시각)에 youth-policy-sync.service를 실행한다
+# 설치: sudo cp deploy/youth-policy-sync.* /etc/systemd/system/ && sudo systemctl enable --now youth-policy-sync.timer
+# 다음 실행 시각 보기: systemctl list-timers youth-policy-sync.timer
+[Unit]
+Description=youth-policy: 매일 정책 갱신
+
+[Timer]
+OnCalendar=*-*-* 04:00:00 Asia/Seoul
+# 서버가 꺼져 있어서 놓쳤으면 켜질 때 한 번 돌린다
+Persistent=true
+
+[Install]
+WantedBy=timers.target

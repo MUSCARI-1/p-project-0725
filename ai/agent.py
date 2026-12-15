@@ -12,7 +12,7 @@ from typing import Literal, Optional  # 정해진 값만 허용하는 타입을 
 from pydantic import BaseModel, Field  # Gemini 답을 정해진 JSON 모양으로 받기 위한 도구입니다
 from functools import lru_cache  # 지역 목록을 한 번만 만들고 재사용하기 위한 도구입니다
 
-from sqlalchemy import create_engine, text  # 직전 답에 나온 정책 이름을 DB에서 찾기 위한 도구입니다
+from sqlalchemy import text  # 직전 답에 나온 정책 이름을 DB에서 찾기 위한 도구입니다
 
 from . import regions, settings  # 지역 파일 경로·DB 주소를 가져옵니다
 from .chat import FALLBACK, Answer, _find, _sources, _valid_region  # 기존 챗봇의 검색·답 모양을 그대로 씁니다
@@ -396,14 +396,15 @@ def _shown_ids(last_bot: str, region_code: str | None = None) -> list[str]:  # �
         return []
     listed = [m.group(1).strip() for m in re.finditer(r"(?m)^\s*\d+\.\s*(.+?)\s+-\s", last_bot)]  # 답의 '1. 정책 이름 - …' 줄에서 이름을 그대로 읽습니다 (순서 = 번호)
     try:
-        with create_engine(settings.DATABASE_URL).connect() as conn:
+        with settings.engine().connect() as conn:
             if listed:  # 목록이 있으면 그 이름과 똑같은 정책만 찾습니다 (긴 이름 안에 든 다른 정책 이름이 끼어들지 않게)
                 marks = ", ".join(f":n{i}" for i in range(len(listed)))
                 found = conn.execute(text(f"SELECT policy_id, name FROM policies WHERE name IN ({marks})"), {f"n{i}": v for i, v in enumerate(listed)})
                 rows = [(listed.index(r.name), r.policy_id, r.name) for r in found]
             else:  # 목록 모양이 아니면 예전처럼 답 글 안에 이름이 나온 정책을 찾습니다
-                sql = text("SELECT policy_id, name FROM policies WHERE LENGTH(name) >= 4 AND INSTR(:t, name) > 0")
-                rows = [(last_bot.find(r.name), r.policy_id, r.name) for r in conn.execute(sql, {"t": last_bot[:3000]})]
+                sql = text("SELECT policy_id, name FROM policies WHERE INSTR(:t, name) > 0")
+                # 짧은 이름은 다른 글에 우연히 섞여 잡히므로 4글자 이상만 씁니다. SQL의 LENGTH는 MySQL에서 글자가 아니라 바이트(한글 1자 = 3)를 세서 여기서 셉니다
+                rows = [(last_bot.find(r.name), r.policy_id, r.name) for r in conn.execute(sql, {"t": last_bot[:3000]}) if len(r.name) >= 4]
     except Exception as e:
         log.warning("직전 정책 찾기 실패: %s: %s", type(e).__name__, e)
         return []
@@ -545,7 +546,7 @@ def _supervisors(ids: list[str]) -> dict[str, str]:  # 정책 번호별 주관 �
         return {}
     marks = ", ".join(f":id{i}" for i in range(len(ids)))
     try:
-        with create_engine(settings.DATABASE_URL).connect() as conn:
+        with settings.engine().connect() as conn:
             return {r.policy_id: r.supervising_org or "" for r in conn.execute(text(f"SELECT policy_id, supervising_org FROM policies WHERE policy_id IN ({marks})"), {f"id{i}": v for i, v in enumerate(ids)})}
     except Exception as e:
         log.warning("주관 기관 읽기 실패, 지역 확인 없이 진행: %s: %s", type(e).__name__, e)

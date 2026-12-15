@@ -8,5 +8,7 @@ cryptography==43.0.3
 PyJWT==2.15.1
 python-dotenv>=1.2.2
 requests==2.32.3
+# 배포 서버에서 Flask를 띄우는 실행기 (리눅스 전용. 윈도우 개발에서는 python run.py 를 그대로 쓴다)
+gunicorn==27.0.1
 pytest==8.3.3
 greenlet==3.1.1; python_version < "3.10"
