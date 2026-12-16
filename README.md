@@ -17,6 +17,7 @@
 backend/      Flask API 서버, DB, 온통청년 정책 수집
 ai/           AI 모듈: 정렬, 자격 판단, AI 상담, 조건 뽑기 (Gemini 키가 없으면 임시 응답)
 frontend/     React(Vite) 화면
+deploy/       배포 설정 (AWS EC2 + RDS, nginx, gunicorn, 정책 자동 갱신)과 배포 방법
 .env.example  환경변수 양식 (.env는 커밋하지 않습니다)
 ```
 
@@ -49,6 +50,10 @@ frontend/     React(Vite) 화면
    npm install
    cd ..
    ```
+4. Gemini 키를 넣었다면 백엔드를 한 번 실행해 정책을 받은 뒤 AI 검색 색인을 만듭니다. 몇 분 걸리고, 중간에 끊겨도 다시 실행하면 이어서 합니다.
+   ```bash
+   python -m ai.build_index
+   ```
 
 ### 실행할 때마다
 
@@ -65,7 +70,7 @@ npm run dev
 ```
 
 처음 `python run.py`를 실행하면 DB 파일(`backend/local.db`)을 만들고 정책 데이터를 자동으로 받아옵니다. 30초에서 1분 정도 걸리고, 그다음부터는 바로 켜집니다.
-개발 중에는 SQLite를 써서 따로 설치할 것이 없고, 배포할 때는 `.env`의 `DATABASE_URL`에 MySQL 주소를 넣습니다. 서버에 올리는 방법은 [deploy/README.md](deploy/README.md)에 있습니다.
+개발 중에는 SQLite를 써서 따로 설치할 것이 없습니다. 배포 서버는 MySQL을 씁니다 (아래 '배포').
 
 ### 테스트
 
@@ -74,7 +79,7 @@ cd backend
 python -m pytest -q
 ```
 
-PR을 올리면 GitHub Actions가 Python 3.11~3.14에서 같은 테스트를 자동으로 실행하고, 배포 DB와 같은 MySQL 8.4에서도 한 번 더 실행합니다.
+테스트는 97개입니다. PR을 올리거나 `main`에 push하면 GitHub Actions가 Python 3.11~3.14와 MySQL 8.4에서 자동으로 돌립니다. MySQL에서는 SQLite에서만 생기는 경우를 보는 테스트 2개를 건너뜁니다.
 
 내 PC에서 MySQL로 돌려 보려면 테스트 전용 DB를 만들고 주소를 넘깁니다. 테스트가 끝날 때마다 모든 테이블을 지우므로 실제 DB 주소는 넣지 않습니다.
 
@@ -96,6 +101,25 @@ TEST_DATABASE_URL="mysql+pymysql://root:비밀번호@127.0.0.1:3306/youth_policy
 - API 명세: [backend/README.md](backend/README.md)
 - AI 모듈 입출력: [ai/README.md](ai/README.md)
 
+## 배포
+
+AWS EC2 서버 한 대와 RDS(MySQL 8.4)로 배포했습니다. 자세한 방법은 [deploy/README.md](deploy/README.md)에 있습니다.
+
+```
+브라우저 ──http──▶ [EC2: nginx] ─┬─ /        → 프론트 빌드 결과
+                                └─ /api/... → gunicorn (Flask + AI 모듈) ──▶ [RDS: MySQL 8.4]
+```
+
+- DB는 EC2에서만 접속할 수 있게 막아 두었습니다.
+- 매일 새벽 4시에 정책을 다시 받고 AI 검색 색인을 갱신합니다.
+- 발표 기간에만 운영합니다. 도메인과 HTTPS는 붙이지 않았습니다.
+
+`main`에 머지해도 서버에는 자동으로 반영되지 않습니다. 서버에 접속해서 아래를 실행하면 코드를 받아 다시 빌드하고 재시작합니다.
+
+```bash
+cd ~/p-project && bash deploy/update.sh
+```
+
 ## 업데이트를 받은 뒤 오류가 날 때
 
 `git pull` 뒤에 서버가 안 켜지거나 전에 없던 오류가 나면 아래를 순서대로 해 봅니다.
@@ -109,6 +133,7 @@ TEST_DATABASE_URL="mysql+pymysql://root:비밀번호@127.0.0.1:3306/youth_policy
    rm local.db
    python run.py
    ```
+   배포 서버의 DB는 지우면 회원 데이터가 사라지므로, [deploy/README.md](deploy/README.md)의 '테이블이 바뀌었을 때'를 보고 컬럼을 직접 추가합니다.
 
 ## 협업 규칙
 
@@ -133,6 +158,9 @@ TEST_DATABASE_URL="mysql+pymysql://root:비밀번호@127.0.0.1:3306/youth_policy
 | 백엔드 | PyMySQL | 배포용 MySQL 연결 |
 | 백엔드 | requests, python-dotenv | 온통청년 API 호출, 환경변수 읽기 |
 | 백엔드 | pytest | 자동 테스트 |
+| 배포 | gunicorn | 서버에서 Flask 실행 |
+| 배포 | nginx | 화면 파일 전달, API 요청 중계 |
+| 배포 | AWS EC2, AWS RDS (MySQL 8.4) | 서버, 데이터베이스 |
 | 프론트엔드 | React, React DOM, React Router | 화면 구성과 페이지 이동 |
 | 프론트엔드 | Vite, @vitejs/plugin-react | 개발 서버와 빌드 |
 | 프론트엔드 | lucide-react | 아이콘 |
