@@ -17,7 +17,7 @@ import { getMeta, searchPolicies } from "../../../api.js";
 import { formatDday, toCountText } from "../../../utils/format.js";
 import { HOME } from "../../../utils/labels.js";
 import { ROUTES } from "../../../utils/routes.js";
-import { goToFind } from "../../../utils/situationHandoff.js";
+import { goToChat } from "../../../utils/situationHandoff.js";
 import styles from "./HomePage.module.css";
 
 const LIST_SIZE = 3;
@@ -93,7 +93,7 @@ export default function HomePage() {
         <div className={styles.top}>
           <HeroCard
             policyCount={policyCount}
-            onSubmit={(text) => goToFind(navigate, text)}
+            onSubmit={(text) => goToChat(navigate, text)}
           />
           {/* 로그인 상태는 계정 카드, 아니면 로그인 안내 카드. 확인 중에는 안내 카드의 자리만 잡는다 */}
           {isLoggedIn ? (

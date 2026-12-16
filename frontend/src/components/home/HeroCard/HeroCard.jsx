@@ -32,7 +32,8 @@ export default function HeroCard({ policyCount, onSubmit }) {
     added.forEach((phrase) => {
       result = result ? `${result} ${phrase}` : phrase;
     });
-    setText(result);
+    // AI 상담은 500자까지 받는다 (입력칸의 maxLength는 칩으로 붙인 문구까지는 막지 못한다)
+    setText(result.slice(0, 500));
   };
 
   const handleSubmit = (event) => {
@@ -57,6 +58,7 @@ export default function HeroCard({ policyCount, onSubmit }) {
         multiline
         placeholder={HOME.hero.inputPlaceholder}
         value={text}
+        maxLength={500}
         onChange={(event) => setText(event.target.value)}
       />
 
