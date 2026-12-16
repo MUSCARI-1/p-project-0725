@@ -48,7 +48,7 @@ export default function HeroSection({ onShowSteps }) {
             ))}
           </p>
           <div className={styles.buttons}>
-            <Button as={Link} to={ROUTES.home} size="lg" className={styles.button}>
+            <Button as={Link} to={ROUTES.chat} size="lg" className={styles.button}>
               {hero.primary}
             </Button>
             <Button

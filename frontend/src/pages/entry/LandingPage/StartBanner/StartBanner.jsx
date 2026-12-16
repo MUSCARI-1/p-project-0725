@@ -33,7 +33,7 @@ export default function StartBanner() {
                 {start.description}
               </p>
             )}
-            <Button as={Link} to={ROUTES.home} size="lg" className={styles.button}>
+            <Button as={Link} to={ROUTES.chat} size="lg" className={styles.button}>
               {start.button}
             </Button>
           </div>
